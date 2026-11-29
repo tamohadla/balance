@@ -168,7 +168,7 @@ async function mutate(action, line, values, target) {
     if (action === 'edit_group') {
       const { data, error } = await supabase
         .from('stock_entry_groups')
-        .update({ note: values.note, revision: Number(active.revision) + 1 })
+        .update({ ...values, revision: Number(active.revision) + 1 })
         .eq('id', active.id)
         .eq('revision', active.revision)
         .is('deleted_at', null)
@@ -203,8 +203,52 @@ $('groups').onclick = (e) => {
 };
 $('closeGroup').onclick = () => $('groupDialog').close();
 $('cancelEdit').onclick = () => $('editDialog').close();
+let editedParty;
+let partySearchVersion = 0;
+let partySearchTimer;
+
+function showEditedParty(party) {
+  editedParty = party;
+  partySearchVersion++;
+  $('editPartySearch').value = party.name || '';
+  $('editPartyResults').replaceChildren();
+  $('editPartyStatus').textContent = '';
+}
+
+$('editPartySearch').oninput = () => {
+  if (busy) return;
+  editedParty = undefined;
+  const query = $('editPartySearch').value.trim();
+  const version = ++partySearchVersion;
+  clearTimeout(partySearchTimer);
+  $('editPartyResults').replaceChildren();
+  $('editPartyStatus').textContent = query ? 'جارٍ البحث…' : '';
+  if (!query) return;
+  partySearchTimer = setTimeout(async () => {
+    const { data, error } = await supabase.rpc('search_stock_entry_parties', {
+      p_type: type,
+      p_search: query,
+    });
+    if (version !== partySearchVersion || !$('editGroupDialog').open || busy) return;
+    $('editPartyStatus').textContent = error ? 'تعذر البحث.' : data?.length ? '' : 'لا توجد نتائج.';
+    if (error) return;
+    for (const party of data || []) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'secondary';
+      button.textContent = [party.name, party.brand_name].filter(Boolean).join(' · ');
+      button.onclick = () => showEditedParty(party);
+      $('editPartyResults').append(button);
+    }
+  }, 220);
+};
+
+const cashParty = $('editCashParty');
+if (cashParty) cashParty.onclick = () => showEditedParty({ name: 'زبون نقدي', cash: true });
+
 $('editGroup').onclick = () => {
   if (!admin || !active || busy) return;
+  showEditedParty({ id: active.party_id, name: active.party_name, cash: active.cash_customer });
   $('editGroupNote').value = active.note || '';
   $('editGroupMsg').textContent = '';
   $('editGroupDialog').showModal();
@@ -214,11 +258,24 @@ $('editGroupForm').onsubmit = (e) => {
   e.preventDefault();
   if (!admin || !active) return;
   const note = $('editGroupNote').value.trim() || null;
-  if (note === (active.note || null)) {
+  if (!editedParty) {
+    $('editGroupMsg').textContent = 'اختر الاسم من نتائج البحث.';
+    return;
+  }
+  const partyId = editedParty.id ?? null;
+  const cash = Boolean(editedParty.cash);
+  const partyChanged =
+    partyId !== (active.party_id ?? null) || cash !== Boolean(active.cash_customer);
+  if (!partyChanged && note === (active.note || null)) {
     $('editGroupDialog').close();
     return;
   }
-  mutate('edit_group', null, { note }, $('editGroupMsg'));
+  mutate(
+    'edit_group',
+    null,
+    { note, ...(partyChanged ? { party_id: partyId, cash_customer: cash } : {}) },
+    $('editGroupMsg'),
+  );
 };
 for (const id of ['groupDialog', 'editDialog', 'editGroupDialog'])
   $(id).addEventListener('cancel', (e) => {

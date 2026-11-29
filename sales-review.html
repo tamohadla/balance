@@ -100,6 +100,12 @@
       <dialog id="editGroupDialog" class="entry-dialog edit-dialog">
         <form id="editGroupForm">
           <h2>تعديل المجموعة</h2>
+          <label
+            >الزبون<input id="editPartySearch" type="search" maxlength="150" autocomplete="off"
+          /></label>
+          <div id="editPartyResults"></div>
+          <p id="editPartyStatus" role="status"></p>
+          <button id="editCashParty" type="button" class="secondary">زبون نقدي</button>
           <label>المرجع أو الملاحظة<input id="editGroupNote" maxlength="2000" /></label>
           <p id="editGroupMsg" role="status"></p>
           <div class="entry-save">
@@ -140,6 +146,6 @@
       </dialog>
     </main>
     <script type="module" src="js/session-ui.js?v=code-quality-1"></script>
-    <script type="module" src="js/moves-review.js?v=entry-party-1"></script>
+    <script type="module" src="js/moves-review.js?v=edit-party-1"></script>
   </body>
 </html>
