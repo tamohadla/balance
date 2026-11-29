@@ -29,6 +29,7 @@ export function createStockEntryDraft({
   todayISO,
   clearPrefill,
   setPrefill,
+  restoreParty,
   prefillKey,
   addRow,
   lock,
@@ -50,6 +51,7 @@ export function createStockEntryDraft({
     const state = getState();
     if (!ready || state.busy || state.pending || !state.admin) return;
     const draft = snapshot();
+    if (state.party) draft.party = state.party;
     try {
       if (
         draft.prefill ||
@@ -122,6 +124,7 @@ export function createStockEntryDraft({
         clearPrefill();
         const prefill = saved.prefill || null;
         setPrefill(prefill);
+        restoreParty?.(saved.party);
         if (prefill) storage.setItem(prefillKey, JSON.stringify(prefill));
         $('move_date').value = saved.date || todayISO();
         $('groupNote').value = saved.note || '';

@@ -32,6 +32,7 @@
       </div>
       <nav class="stock-tabs" aria-label="صفحات المبيعات">
         <a href="sales.html" aria-current="page">إدخال المبيعات</a
+        ><a href="sales.html?return=1">إدخال مرتجع مبيعات</a
         ><a href="sales-review.html">السجل والمراجعة</a>
       </nav>
       <p id="msg" role="status" class="stock-message"></p>
@@ -68,6 +69,18 @@
                 <button id="entryCashCustomer" class="secondary" type="button">زبون نقدي</button>
               </div>
             </div>
+            <div id="originalPicker" hidden>
+              <label
+                >ربط بفاتورة أصلية (اختياري)<input
+                  type="search"
+                  maxlength="150"
+                  placeholder="رقم الفاتورة أو مرجعها"
+              /></label>
+              <button type="button" class="secondary">بحث عن الفاتورة</button>
+              <p role="status"></p>
+              <div data-results></div>
+            </div>
+            <div id="originalInfo" hidden></div>
             <div id="orderPrefillNotice" class="notice" hidden></div>
             <div class="section-heading">
               <div>

@@ -32,6 +32,7 @@
       </div>
       <nav class="stock-tabs" aria-label="صفحات المشتريات">
         <a href="purchases.html" aria-current="page">إدخال المشتريات</a
+        ><a href="purchases.html?return=1">إدخال مرتجع مشتريات</a
         ><a href="purchases-review.html">السجل والمراجعة</a>
       </nav>
       <p id="msg" role="status" class="stock-message"></p>
@@ -67,6 +68,18 @@
                 <div id="entryPartyResults"></div>
               </div>
             </div>
+            <div id="originalPicker" hidden>
+              <label
+                >ربط بفاتورة أصلية (اختياري)<input
+                  type="search"
+                  maxlength="150"
+                  placeholder="رقم الفاتورة أو مرجعها"
+              /></label>
+              <button type="button" class="secondary">بحث عن الفاتورة</button>
+              <p role="status"></p>
+              <div data-results></div>
+            </div>
+            <div id="originalInfo" hidden></div>
             <div id="orderPrefillNotice" class="notice" hidden></div>
             <div class="section-heading">
               <div>

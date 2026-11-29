@@ -169,7 +169,7 @@ export function createInventoryView({
       const html = `
         <tr>
           <td>${escapeHtml(formatDate(m.move_date))}</td>
-          <td>${m.entry_group_id ? `<a href="${m.type === 'purchase' ? 'purchases' : 'sales'}-review.html?group=${encodeURIComponent(m.entry_group_id)}">${escapeHtml(moveTypeLabel(m.type))} ←</a>` : escapeHtml(moveTypeLabel(m.type))}</td>
+          <td>${m.entry_group_id ? `<a href="${m.type === 'purchase' ? 'purchases' : 'sales'}-review.html?group=${encodeURIComponent(m.entry_group_id)}">${escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))} ←</a>` : escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))}</td>
           <td>${deltaMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))}</td>
           <td>${deltaRolls}</td>
           <td>${runningMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))} / ${runningRolls} توب</td>

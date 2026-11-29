@@ -9,6 +9,7 @@ const groups = [
     'المشتريات',
     [
       ['purchases.html', 'إدخال مشتريات'],
+      ['purchases.html?return=1', 'إدخال مرتجع مشتريات'],
       ['purchases-review.html', 'سجل المشتريات'],
     ],
   ],
@@ -16,6 +17,7 @@ const groups = [
     'المبيعات',
     [
       ['sales.html', 'إدخال مبيعات'],
+      ['sales.html?return=1', 'إدخال مرتجع مبيعات'],
       ['sales-review.html', 'سجل المبيعات'],
     ],
   ],
@@ -52,7 +54,9 @@ const groups = [
   ],
 ];
 export function buildHeader(access, logout) {
-  const current = location.pathname.split('/').pop() || 'index.html';
+  const page = location.pathname.split('/').pop() || 'index.html';
+  const current =
+    new URLSearchParams(location.search).get('return') === '1' ? page + '?return=1' : page;
   // Put the unified reports entry immediately after Home. Reuse existing
   // section permissions, and support staff with only one report type.
   const reportHome = canAccessPage(access.member, 'sales-report.html')
@@ -108,7 +112,7 @@ export function buildHeader(access, logout) {
     toggle.setAttribute('aria-expanded', String(open));
   });
   for (const [href, text, icon] of visibleMainLinks) {
-    if (!canAccessPage(access.member, href)) continue;
+    if (!canAccessPage(access.member, href.split('?')[0])) continue;
     const a = link(href, '', 'site-nav__link');
     if (reportHome === href && ['sales-report.html', 'purchases-report.html'].includes(current)) {
       a.setAttribute('aria-current', 'page');
@@ -119,7 +123,7 @@ export function buildHeader(access, logout) {
     nav.append(a);
   }
   for (const [title, allLinks] of groups) {
-    const links = allLinks.filter(([href]) => canAccessPage(access.member, href));
+    const links = allLinks.filter(([href]) => canAccessPage(access.member, href.split('?')[0]));
     if (!links.length) continue;
     const details = el('details');
     const summary = el('summary', '', title),

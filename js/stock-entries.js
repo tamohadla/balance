@@ -2,7 +2,11 @@ import { supabase } from './supabaseClient.js';
 export { readAllRows as allRows } from './core/pagination.js';
 export async function saveEntry(request) {
   const { data, error } = await supabase.rpc(
-    'p_cash_customer' in request ? 'create_stock_entry_with_party' : 'create_stock_entry',
+    'p_original' in request
+      ? 'create_stock_return'
+      : 'p_cash_customer' in request
+        ? 'create_stock_entry_with_party'
+        : 'create_stock_entry',
     request,
   );
   if (error) throw error;
@@ -20,6 +24,10 @@ export async function changeEntry(group, action, line = null, values = null) {
 }
 export function entryError(error) {
   const m = error?.message || '';
+  if (m.includes('RETURN_EXCEEDS_ORIGINAL'))
+    return 'تجاوزت الكمية أو الأتواب المتاح للإرجاع في الفاتورة الأصلية.';
+  if (m.includes('RETURN_ORIGINAL_MISMATCH'))
+    return 'راجع طرف الفاتورة الأصلية والمرتجعات المرتبطة بها.';
   if (m.includes('ORDER_ALREADY_SOLD'))
     return 'هذا الطلب منفذ بالفعل. راجع الطلب والمبيعات المرتبطة به قبل تسجيل بيع آخر.';
   if (m.includes('ORDER_ITEMS_CHANGED'))
