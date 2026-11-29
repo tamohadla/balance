@@ -699,3 +699,8 @@
     overflow: visible;
   }
 }
+
+.return-badge {
+  color: #792d43;
+  background: #f9e5ec;
+}

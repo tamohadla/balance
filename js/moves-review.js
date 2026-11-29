@@ -5,6 +5,7 @@ import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import { escapeHtml as esc, materialLabel, unitLabel, getThumbnailImageUrl } from './shared.js';
 import { allRows, changeEntry, entryError, quantities } from './stock-entries.js';
+import { bindOriginalPicker } from './stock-entry/original-picker.js';
 const $ = (id) => document.getElementById(id),
   type = document.body.dataset.moveType,
   admin = canManage((await requireAccess()).member, type === 'sale' ? 'sales' : 'purchases');
@@ -53,6 +54,7 @@ function filtered() {
     const date = new Date(g.created_at),
       day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     return (
+      (!$('invoiceKind').value || Boolean(g.is_return) === ($('invoiceKind').value === 'return')) &&
       !g.deleted_at &&
       linesOf(g.id).length &&
       (source === 'all' || g.source === source || (source === 'excel' && g.source === 'import')) &&
@@ -83,7 +85,7 @@ function render() {
         .slice(page * size, (page + 1) * size)
         .map(
           (g) =>
-            `<article class="group-card"><div><span class="pill">${sources[g.source]}</span><h3>${esc(g.note || g.source_file_name || `مجموعة ${g.id.slice(0, 8).toUpperCase()}`)}</h3><div class="group-meta">${type === 'purchase' ? 'المورد' : 'الزبون'}: ${esc(g.party_name || 'غير محدد')}<br>${esc(stamp(g.created_at))}<br>أدخلها: ${esc(g.created_by_name || 'غير مسجل — بيانات قديمة')}</div></div><div class="group-totals"><strong>${linesOf(g.id).length} بند</strong><br>${totals(linesOf(g.id))}</div><button data-open="${g.id}" class="secondary">عرض التفاصيل ←</button></article>`,
+            `<article class="group-card"><div>${g.is_return ? '<strong class="pill return-badge">' + returnLabel + ' #' + g.id.slice(0, 8) + '</strong> ' : ''}<span class="pill">${sources[g.source]}</span><h3>${esc(g.note || g.source_file_name || `مجموعة ${g.id.slice(0, 8).toUpperCase()}`)}</h3><div class="group-meta">${type === 'purchase' ? 'المورد' : 'الزبون'}: ${esc(g.party_name || 'غير محدد')}<br>${esc(stamp(g.created_at))}<br>أدخلها: ${esc(g.created_by_name || 'غير مسجل — بيانات قديمة')}</div></div><div class="group-totals"><strong>${linesOf(g.id).length} بند</strong><br>${totals(linesOf(g.id))}</div><button data-open="${g.id}" class="secondary">عرض التفاصيل ←</button></article>`,
         )
         .join('')
     : '<div class="empty-state">لا توجد مجموعات مطابقة.<br>جرّب تغيير البحث أو الفلاتر.</div>';
@@ -130,12 +132,30 @@ async function load() {
     $('btnReload').disabled = false;
   }
 }
+const returnLabel = type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات';
+const clearOriginalSearch = bindOriginalPicker(
+  $('originalPicker'),
+  type,
+  () => active && { id: active.party_id, cash: active.cash_customer },
+  (id) => mutate('edit_group', null, { original_group_id: id }, $('dialogMsg')),
+);
+$('invoiceKind').onchange = () => {
+  page = 0;
+  render();
+};
 function showGroup(id) {
   active = groups.find((g) => g.id === id);
   if (!active || !linesOf(id).length) {
     $('groupDialog').close();
     return;
   }
+  clearOriginalSearch();
+  $('originalPicker').hidden = !admin || !active.is_return || Boolean(active.original_group_id);
+  $('originalLink').hidden = !active.original_group_id;
+  $('originalLink').href = '?group=' + encodeURIComponent(active.original_group_id || '');
+  $('newReturn').hidden = !admin || active.is_return;
+  $('newReturn').href =
+    (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1&original=' + encodeURIComponent(id);
   const groupLines = linesOf(id);
   const lines =
     type === 'sale'
@@ -150,7 +170,7 @@ function showGroup(id) {
     active.source_file_name ||
     `مجموعة ${id.slice(0, 8).toUpperCase()}`;
   $('dialogMeta').textContent =
-    `${sources[active.source]} · ${stamp(active.created_at)} · أدخلها: ${active.created_by_name || 'غير مسجل'}${active.updated_by_name ? ' · آخر تحديث: ' + active.updated_by_name + '، ' + stamp(active.updated_at) : ''}`;
+    `${active.is_return ? returnLabel + ' #' + id.slice(0, 8) + ' · ' : ''}${sources[active.source]} · ${stamp(active.created_at)} · أدخلها: ${active.created_by_name || 'غير مسجل'}${active.updated_by_name ? ' · آخر تحديث: ' + active.updated_by_name + '، ' + stamp(active.updated_at) : ''}`;
   $('groupLines').innerHTML =
     `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأثواب</th><th>ملاحظة</th>${admin ? '<th>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${admin ? `<td><button class="secondary" data-edit="${l.id}">تعديل</button><button class="danger" data-delete="${l.id}">حذف</button></td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
   $('editGroup').hidden = !admin;
@@ -304,8 +324,10 @@ $('groupLines').onclick = (e) => {
     $('editItem').textContent =
       `${materialLabel(editing.items)} · ${editing.items?.color_code || ''}`;
     $('editDate').value = editing.move_date;
-    $('editQty').value = type === 'purchase' ? editing.qty_main_in : editing.qty_main_out;
-    $('editRolls').value = type === 'purchase' ? editing.qty_rolls_in : editing.qty_rolls_out;
+    $('editQty').value = Math.abs(type === 'purchase' ? editing.qty_main_in : editing.qty_main_out);
+    $('editRolls').value = Math.abs(
+      type === 'purchase' ? editing.qty_rolls_in : editing.qty_rolls_out,
+    );
     $('editNote').value = editing.note || '';
     $('editMaterial').innerHTML = editItems
       .concat(editItems.some((i) => i.id === editing.item_id) ? [] : [editing.items])
@@ -412,6 +434,7 @@ $('resetReview').onclick = () => {
   for (const id of ['search', 'from', 'to']) $(id).value = '';
   $('dateBasis').value = 'entry';
   source = 'all';
+  $('invoiceKind').value = '';
   page = 0;
   document
     .querySelectorAll('[data-source]')

@@ -54,11 +54,15 @@ function itemName(m) {
 }
 function title(g) {
   if (!g) return defaultTitle;
+  const label = g.is_return
+    ? (type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') + ' #' + g.id.slice(0, 8) + ' · '
+    : '';
   return (
-    g.party_name ||
-    g.note ||
-    g.source_file_name ||
-    defaultTitle + ' #' + g.id.slice(0, 8).toUpperCase()
+    label +
+    (g.party_name ||
+      g.note ||
+      g.source_file_name ||
+      defaultTitle + ' #' + g.id.slice(0, 8).toUpperCase())
   );
 }
 function unit(m) {
@@ -153,7 +157,7 @@ async function load() {
         supabase
           .from('stock_entry_groups')
           .select(
-            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_name',
+            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_name,is_return',
           )
           .eq('type', type)
           .is('deleted_at', null)
@@ -248,7 +252,11 @@ function applyFilters() {
   }
   filteredMoves = moves.filter((m) => {
     const g = groupIndex.get(m.entry_group_id);
-    if (!g) return false;
+    if (
+      !g ||
+      ($('invoiceKind').value && Boolean(g.is_return) !== ($('invoiceKind').value === 'return'))
+    )
+      return false;
     if (source && g.source !== source) return false;
     if (employee && g.created_by_name !== employee) return false;
     if (cat && m.items?.main_category !== cat) return false;
@@ -283,9 +291,17 @@ function renderStats() {
   const stat = [
     ['المجموعات', fmt(filteredGroups.length), ''],
     ['بنود الحركة', fmt(filteredMoves.length), ''],
-    ['إجمالي الوزن', fmt(t.u.get('kg') || 0), 'كغ'],
-    ['إجمالي الأطوال', fmt(t.u.get('m') || 0), 'متر'],
-    ['إجمالي الأثواب', fmt(t.rolls), 'ثوب'],
+    ...[
+      [
+        'الإجمالي قبل المرتجعات',
+        totals(filteredMoves.filter((m) => !groupIndex.get(m.entry_group_id).is_return)),
+      ],
+      [
+        'المرتجعات',
+        totals(filteredMoves.filter((m) => groupIndex.get(m.entry_group_id).is_return)),
+      ],
+      ['الصافي', t],
+    ].map(([label, amount]) => [label, unitText(amount) + ' · ' + fmt(amount.rolls), 'ثوب']),
   ];
   $('stats').innerHTML = stat
     .map(
@@ -422,7 +438,13 @@ function renderGroups(rows) {
           '</td><td>' +
           safe(g.created_by_name || 'غير مسجل') +
           '</td><td><span class="source-pill">' +
-          safe(sources[g.source] || g.source || '—') +
+          safe(
+            g.is_return
+              ? type === 'sale'
+                ? 'مرتجع مبيعات'
+                : 'مرتجع مشتريات'
+              : sources[g.source] || g.source || '—',
+          ) +
           '</span></td><td class="num">' +
           fmt(lines.length) +
           '</td><td class="num">' +
@@ -642,7 +664,15 @@ function bind() {
         render();
       }),
   );
-  for (const id of ['search', 'subCategory', 'employee', 'source', 'dateBasis', 'sort'])
+  for (const id of [
+    'search',
+    'subCategory',
+    'employee',
+    'source',
+    'invoiceKind',
+    'dateBasis',
+    'sort',
+  ])
     $(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
       visibleCount = REPORT_BATCH_SIZE;
       render();

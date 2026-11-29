@@ -32,10 +32,18 @@
       </div>
       <nav class="stock-tabs" aria-label="صفحات المشتريات">
         <a href="purchases.html">إدخال المشتريات</a
+        ><a href="purchases.html?return=1">إدخال مرتجع مشتريات</a
         ><a href="purchases-review.html" aria-current="page">السجل والمراجعة</a>
       </nav>
       <p id="msg" role="status" class="stock-message"></p>
       <section class="entry-panel review-filters">
+        <label
+          >نوع الفاتورة<select id="invoiceKind">
+            <option value="">الكل</option>
+            <option value="ordinary">الفواتير العادية</option>
+            <option value="return">المرتجعات</option>
+          </select></label
+        >
         <div class="search-field">
           <label for="search">بحث في المجموعات والمواد</label
           ><input id="search" type="search" placeholder="المادة، الموظف، المرجع أو اسم الملف…" />
@@ -88,6 +96,19 @@
           <button id="closeGroup" class="secondary" aria-label="إغلاق التفاصيل">إغلاق ✕</button>
         </header>
         <div id="dialogMeta" class="helper"></div>
+        <div id="originalPicker" hidden>
+          <label
+            >ربط بفاتورة أصلية (اختياري)<input
+              type="search"
+              maxlength="150"
+              placeholder="رقم الفاتورة أو مرجعها"
+          /></label>
+          <button type="button" class="secondary">بحث عن الفاتورة</button>
+          <p role="status"></p>
+          <div data-results></div>
+        </div>
+        <a class="secondary" id="newReturn" hidden>إنشاء مرتجع</a>
+        <a id="originalLink" hidden>عرض الفاتورة الأصلية</a>
         <p id="dialogMsg" role="status"></p>
         <div id="groupLines"></div>
         <footer>

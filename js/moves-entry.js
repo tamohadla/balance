@@ -11,18 +11,36 @@ import {
 } from './shared.js';
 import { allRows, saveEntry, entryError, quantities } from './stock-entries.js';
 import { initMovesBulkImport } from './movesBulkImport.js';
+import { bindOriginalPicker } from './stock-entry/original-picker.js';
+const params = new URLSearchParams(location.search);
+const isReturn = params.get('return') === '1';
+const originalId = isReturn ? params.get('original') : null;
+let remaining = null;
 const $ = (id) => document.getElementById(id),
   type = document.body.dataset.moveType,
   review = type === 'sale' ? 'sales-review.html' : 'purchases-review.html';
 const access = await requireAccess(),
   admin = canManage(access.member, type === 'sale' ? 'sales' : 'purchases');
 let pendingOrderId = null;
-const draftKey = `stock-entry-draft:${access.user.id}:${type}`;
+const returnScope = isReturn ? ':return:' + (originalId || 'direct') : '';
+if (isReturn) {
+  const heading = type === 'sale' ? 'إدخال مرتجع مبيعات' : 'إدخال مرتجع مشتريات';
+  document.title = heading + ' | BALANCE';
+  document.querySelector('h1').textContent = heading;
+  document.querySelector('.stock-heading p').textContent =
+    'أدخل الكمية وعدد الأتواب المرتجعة بالموجب.';
+  document.querySelector('.import-panel').hidden = true;
+  document.querySelectorAll('.stock-tabs a').forEach((a) => {
+    if (a.search) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+}
+const draftKey = `stock-entry-draft:${access.user.id}:${type}${returnScope}`;
 let items = [],
   busy = false,
   pending = null,
   prefill = null;
-const pendingKey = `stock-entry-pending:${access.user.id}:${type}`,
+const pendingKey = `stock-entry-pending:${access.user.id}:${type}${returnScope}`,
   prefillKey = 'sales_prefill_from_order';
 const fmt = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 });
 function message(text, error = false) {
@@ -35,7 +53,10 @@ const draft = createStockEntryDraft({
   $,
   storage: localStorage,
   key: draftKey,
-  getState: () => ({ busy, pending, admin, prefill }),
+  getState: () => ({ busy, pending, admin, prefill, party: entryParty }),
+  restoreParty: (party) => {
+    if (!originalId && party) showEntryParty(party);
+  },
   document,
   eventTarget: window,
   todayISO,
@@ -85,6 +106,17 @@ function addRow(line = {}) {
       `${item.item_name} · ${item.color_code || ''} ${item.color_name || ''}`;
     input.value = `${materialLabel(item)} · ${item.color_code || ''} ${item.color_name || ''}`;
     input.setCustomValidity('');
+    if (remaining?.has(item.id)) {
+      const left = remaining.get(item.id);
+      row.querySelector('.selected-item').textContent +=
+        ' · المتاح للإرجاع: ' +
+        fmt(left.qty_main) +
+        ' ' +
+        unitLabel(item.unit_type) +
+        ' · ' +
+        fmt(left.qty_rolls) +
+        ' ثوب';
+    }
     row.querySelector('.unit').textContent = unitLabel(item.unit_type);
     const img = row.querySelector('.entry-image');
     img.replaceChildren();
@@ -103,6 +135,7 @@ function addRow(line = {}) {
   function open() {
     const q = input.value.trim().toLowerCase();
     const found = items
+      .filter((i) => !remaining || Number(remaining.get(i.id)?.qty_main) > 0)
       .filter((i) =>
         `${materialLabel(i)} ${i.color_code} ${i.color_name}`.toLowerCase().includes(q),
       )
@@ -218,15 +251,28 @@ function lock(value) {
   $('saveEntry').textContent = value ? 'جارٍ حفظ المجموعة…' : 'حفظ المجموعة';
 }
 let entryParty = null;
+const clearOriginalSearch = bindOriginalPicker(
+  $('originalPicker'),
+  type,
+  () => entryParty,
+  (id) => {
+    const url = new URL(location.href);
+    url.searchParams.set('original', id);
+    location.assign(url);
+  },
+);
+$('originalPicker').hidden = !isReturn || Boolean(originalId);
 let partySearchVersion = 0;
 let partySearchTimer;
 
 function showEntryParty(party = null) {
+  clearOriginalSearch();
   entryParty = party;
   partySearchVersion++;
   $('entryPartyResults').replaceChildren();
   $('entryPartySearch').value = party?.name || '';
   $('entryPartyStatus').textContent = party ? 'تم اختيار: ' + party.name : '';
+  persistDraft();
 }
 
 async function searchEntryParties(query, version) {
@@ -253,6 +299,7 @@ async function searchEntryParties(query, version) {
 $('entryPartySearch').oninput = () => {
   const query = $('entryPartySearch').value.trim();
   entryParty = null;
+  clearOriginalSearch();
   const version = ++partySearchVersion;
   clearTimeout(partySearchTimer);
   $('entryPartyResults').replaceChildren();
@@ -274,6 +321,13 @@ $('btnCancel').onclick = () => {
   if (!confirm('تفريغ بنود الإدخال الحالية؟ لن يحذف هذا أي مجموعة محفوظة.')) return;
   if (pending) {
     message('هناك محاولة حفظ لم تُحسم. أعد محاولة الحفظ أو راجع السجل قبل بدء مجموعة جديدة.', true);
+    return;
+  }
+  if (originalId) {
+    $('rows').replaceChildren();
+    $('groupNote').value = '';
+    localStorage.removeItem(draftKey);
+    location.assign(location.pathname + '?return=1');
     return;
   }
   clearPrefill();
@@ -302,9 +356,9 @@ $('moveForm').addEventListener('submit', async (e) => {
       throw new Error('اختر الاسم من نتائج البحث.');
     const request = {
       p_type: type,
-      p_source: 'manual',
+      ...(isReturn ? { p_original: originalId } : { p_source: 'manual' }),
       p_note: $('groupNote').value.trim() || null,
-      p_file: null,
+      ...(!isReturn ? { p_file: null } : {}),
       p_lines: lines,
       ...(!pendingOrderId && !prefill?.order_id && entryParty
         ? { p_party_id: entryParty.id ?? null, p_cash_customer: Boolean(entryParty.cash) }
@@ -357,8 +411,11 @@ $('moveForm').addEventListener('submit', async (e) => {
       prefill.lines.forEach((l) =>
         addRow({ ...l, note: `من طلب: ${prefill.customer_name || ''}` }),
       );
-    else addRow();
-    completed(id);
+    else if (!originalId) addRow();
+    if (originalId) {
+      localStorage.removeItem(draftKey);
+      location.assign(review + '?group=' + encodeURIComponent(id));
+    } else completed(id);
   } catch (error) {
     if (error?.code && !['57014', '08000', '08006'].includes(error.code)) {
       localStorage.removeItem(pendingKey);
@@ -371,15 +428,38 @@ $('moveForm').addEventListener('submit', async (e) => {
   }
 });
 try {
-  items = await allRows(() =>
-    supabase
+  items = await allRows(() => {
+    const query = supabase
       .from('items')
       .select(
         'id,main_category,sub_category,item_name,color_code,color_name,unit_type,image_path,is_active',
       )
-      .eq('is_active', true)
-      .order('id'),
-  );
+      .order('id');
+    return isReturn ? query : query.eq('is_active', true);
+  });
+  if (originalId) {
+    const { data: g, error } = await supabase
+      .from('stock_entry_groups')
+      .select('id,party_id,party_name,cash_customer,note')
+      .eq('id', originalId)
+      .eq('type', type)
+      .eq('is_return', false)
+      .is('deleted_at', null)
+      .single();
+    if (error) throw error;
+    const result = await supabase.rpc('stock_return_remaining', { p_original: originalId });
+    if (result.error) throw result.error;
+    remaining = new Map(result.data.map((row) => [row.item_id, row]));
+    showEntryParty({ id: g.party_id, name: g.party_name || 'غير محدد', cash: g.cash_customer });
+    lockEntryParty();
+    $('originalInfo').hidden = false;
+    $('originalInfo').textContent =
+      'الفاتورة الأصلية #' +
+      g.id.slice(0, 8) +
+      ' · ' +
+      (g.note || '') +
+      ' — اختر من أصنافها المرتجعة.';
+  }
   if (!admin) {
     $('entryFields').disabled = true;
     $('saveEntry').disabled = true;
@@ -387,7 +467,11 @@ try {
     $('btnBulkImport').disabled = true;
     message('حسابك يتيح المراجعة. إدخال حركات المخزون متاح للمستخدم المخوّل فقط.');
   }
-  if (type === 'sale' && new URL(location.href).searchParams.get('prefill') === 'order') {
+  if (
+    !isReturn &&
+    type === 'sale' &&
+    new URL(location.href).searchParams.get('prefill') === 'order'
+  ) {
     try {
       prefill = JSON.parse(localStorage.getItem(prefillKey) || 'null');
     } catch {}
@@ -431,13 +515,14 @@ try {
     addRow(item ? { item_id: item } : {});
   }
   draft.mount();
-  initMovesBulkImport({
-    moveType: type,
-    msgEl: $('msg'),
-    dateInput: $('move_date'),
-    onDone: completed,
-    userId: access.user.id,
-  });
+  if (!isReturn)
+    initMovesBulkImport({
+      moveType: type,
+      msgEl: $('msg'),
+      dateInput: $('move_date'),
+      onDone: completed,
+      userId: access.user.id,
+    });
 } catch (e) {
   message(entryError(e), true);
   $('saveEntry').disabled = true;

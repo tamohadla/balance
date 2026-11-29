@@ -11,7 +11,11 @@ test('all migrations and SQL regression scripts run together in isolated Postgre
       .sort();
     assert.deepEqual(applied, expected);
 
-    for (const script of ['atomic-workflows.sql', 'workspace-improvements.sql']) {
+    for (const script of [
+      'atomic-workflows.sql',
+      'workspace-improvements.sql',
+      'stock-returns.sql',
+    ]) {
       await t.test(script, async () => {
         // These are the existing rollback scripts, executed without replacing
         // functions, suppressing failures or requiring a running Supabase project.
