@@ -54,7 +54,12 @@ function itemName(m) {
 }
 function title(g) {
   if (!g) return defaultTitle;
-  return g.note || g.source_file_name || defaultTitle + ' #' + g.id.slice(0, 8).toUpperCase();
+  return (
+    g.party_name ||
+    g.note ||
+    g.source_file_name ||
+    defaultTitle + ' #' + g.id.slice(0, 8).toUpperCase()
+  );
 }
 function unit(m) {
   return m.items?.unit_type || 'other';
@@ -147,7 +152,9 @@ async function load() {
       allRows(() =>
         supabase
           .from('stock_entry_groups')
-          .select('id,type,source,created_at,created_by_name,note,source_file_name,deleted_at')
+          .select(
+            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_name',
+          )
           .eq('type', type)
           .is('deleted_at', null)
           .order('created_at', { ascending: false }),
@@ -257,6 +264,7 @@ function applyFilters() {
       m.items?.sub_category,
       m.note,
       g.note,
+      g.party_name,
       g.source_file_name,
       g.created_by_name,
       g.id,

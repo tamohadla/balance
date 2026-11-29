@@ -54,6 +54,20 @@
                   placeholder="فاتورة، اسم عميل، أو مرجع داخلي…"
               /></label>
             </div>
+            <div class="entry-meta">
+              <label
+                >الزبون<input
+                  id="entryPartySearch"
+                  type="search"
+                  maxlength="150"
+                  autocomplete="off"
+              /></label>
+              <div>
+                <p id="entryPartyStatus" role="status"></p>
+                <div id="entryPartyResults"></div>
+                <button id="entryCashCustomer" class="secondary" type="button">زبون نقدي</button>
+              </div>
+            </div>
             <div id="orderPrefillNotice" class="notice" hidden></div>
             <div class="section-heading">
               <div>
@@ -92,6 +106,6 @@
     </main>
     <script type="module" src="js/session-ui.js?v=code-quality-1"></script>
     <script src="vendor/xlsx-0.20.3.min.js"></script>
-    <script type="module" src="js/moves-entry.js?v=code-quality-1"></script>
+    <script type="module" src="js/moves-entry.js?v=entry-party-1"></script>
   </body>
 </html>
