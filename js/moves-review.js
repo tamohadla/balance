@@ -60,7 +60,7 @@ function filtered() {
         ? linesOf(g.id).some((l) => (!from || l.move_date >= from) && (!to || l.move_date <= to))
         : (!from || day >= from) && (!to || day <= to)) &&
       (!q ||
-        `${g.id} ${g.note || ''} ${g.source_file_name || ''} ${g.created_by_name || ''} ${linesOf(
+        `${g.id} ${g.party_name || ''} ${g.note || ''} ${g.source_file_name || ''} ${g.created_by_name || ''} ${linesOf(
           g.id,
         )
           .map((l) => `${materialLabel(l.items)} ${l.items?.color_code || ''} ${l.note || ''}`)
@@ -83,7 +83,7 @@ function render() {
         .slice(page * size, (page + 1) * size)
         .map(
           (g) =>
-            `<article class="group-card"><div><span class="pill">${sources[g.source]}</span><h3>${esc(g.note || g.source_file_name || `مجموعة ${g.id.slice(0, 8).toUpperCase()}`)}</h3><div class="group-meta">${esc(stamp(g.created_at))}<br>أدخلها: ${esc(g.created_by_name || 'غير مسجل — بيانات قديمة')}</div></div><div class="group-totals"><strong>${linesOf(g.id).length} بند</strong><br>${totals(linesOf(g.id))}</div><button data-open="${g.id}" class="secondary">عرض التفاصيل ←</button></article>`,
+            `<article class="group-card"><div><span class="pill">${sources[g.source]}</span><h3>${esc(g.note || g.source_file_name || `مجموعة ${g.id.slice(0, 8).toUpperCase()}`)}</h3><div class="group-meta">${type === 'purchase' ? 'المورد' : 'الزبون'}: ${esc(g.party_name || 'غير محدد')}<br>${esc(stamp(g.created_at))}<br>أدخلها: ${esc(g.created_by_name || 'غير مسجل — بيانات قديمة')}</div></div><div class="group-totals"><strong>${linesOf(g.id).length} بند</strong><br>${totals(linesOf(g.id))}</div><button data-open="${g.id}" class="secondary">عرض التفاصيل ←</button></article>`,
         )
         .join('')
     : '<div class="empty-state">لا توجد مجموعات مطابقة.<br>جرّب تغيير البحث أو الفلاتر.</div>';
@@ -145,7 +145,10 @@ function showGroup(id) {
         ).map(({ line }) => line)
       : groupLines;
   $('dialogTitle').textContent =
-    active.note || active.source_file_name || `مجموعة ${id.slice(0, 8).toUpperCase()}`;
+    active.party_name ||
+    active.note ||
+    active.source_file_name ||
+    `مجموعة ${id.slice(0, 8).toUpperCase()}`;
   $('dialogMeta').textContent =
     `${sources[active.source]} · ${stamp(active.created_at)} · أدخلها: ${active.created_by_name || 'غير مسجل'}${active.updated_by_name ? ' · آخر تحديث: ' + active.updated_by_name + '، ' + stamp(active.updated_at) : ''}`;
   $('groupLines').innerHTML =

@@ -1,7 +1,10 @@
 import { supabase } from './supabaseClient.js';
 export { readAllRows as allRows } from './core/pagination.js';
 export async function saveEntry(request) {
-  const { data, error } = await supabase.rpc('create_stock_entry', request);
+  const { data, error } = await supabase.rpc(
+    'p_cash_customer' in request ? 'create_stock_entry_with_party' : 'create_stock_entry',
+    request,
+  );
   if (error) throw error;
   return data;
 }
@@ -27,6 +30,7 @@ export function entryError(error) {
     return 'عدّل مستخدم آخر هذه المجموعة. أعد تحميلها وراجع أحدث البيانات قبل المحاولة.';
   if (m.includes('ENTRY_REQUEST_CONFLICT'))
     return 'تعذرت إعادة استخدام طلب الحفظ. راجع السجل للتأكد من نتيجة المحاولة السابقة.';
+  if (m.includes('INVALID_ENTRY_PARTY')) return 'اختر زبونًا أو موردًا صالحًا من نتائج البحث.';
   if (m.includes('INVALID_ENTRY'))
     return 'تحقق من المواد والتواريخ والكميات. لم تُحفظ أي بنود من هذه المحاولة.';
   if (m.includes('ACCESS_DENIED') || m.includes('row-level security'))

@@ -217,6 +217,56 @@ function lock(value) {
   $('btnBulkImport').disabled = value;
   $('saveEntry').textContent = value ? 'جارٍ حفظ المجموعة…' : 'حفظ المجموعة';
 }
+let entryParty = null;
+let partySearchVersion = 0;
+let partySearchTimer;
+
+function showEntryParty(party = null) {
+  entryParty = party;
+  partySearchVersion++;
+  $('entryPartyResults').replaceChildren();
+  $('entryPartySearch').value = party?.name || '';
+  $('entryPartyStatus').textContent = party ? 'تم اختيار: ' + party.name : '';
+}
+
+async function searchEntryParties(query, version) {
+  const { data, error } = await supabase.rpc('search_stock_entry_parties', {
+    p_type: type,
+    p_search: query,
+  });
+  if (version !== partySearchVersion) return;
+  const results = $('entryPartyResults');
+  if (error || !data?.length) {
+    $('entryPartyStatus').textContent = error ? 'تعذر البحث.' : 'لا توجد نتائج.';
+    return;
+  }
+  for (const party of data) {
+    const option = document.createElement('button');
+    option.type = 'button';
+    option.className = 'secondary';
+    option.textContent = [party.name, party.brand_name].filter(Boolean).join(' · ');
+    option.onclick = () => showEntryParty(party);
+    results.append(option);
+  }
+}
+
+$('entryPartySearch').oninput = () => {
+  const query = $('entryPartySearch').value.trim();
+  entryParty = null;
+  const version = ++partySearchVersion;
+  clearTimeout(partySearchTimer);
+  $('entryPartyResults').replaceChildren();
+  $('entryPartyStatus').textContent = query ? 'جارٍ البحث…' : '';
+  if (query) partySearchTimer = setTimeout(() => searchEntryParties(query, version), 220);
+};
+const cashButton = $('entryCashCustomer');
+if (cashButton) cashButton.onclick = () => showEntryParty({ name: 'زبون نقدي', cash: true });
+
+function lockEntryParty() {
+  $('entryPartySearch').disabled = true;
+  if (cashButton) cashButton.disabled = true;
+}
+
 $('move_date').value = todayISO();
 $('addRow').onclick = $('addRowBottom').onclick = () =>
   addRow().querySelector('.itemSearch').focus();
@@ -229,6 +279,9 @@ $('btnCancel').onclick = () => {
   clearPrefill();
   $('rows').replaceChildren();
   $('groupNote').value = '';
+  showEntryParty();
+  $('entryPartySearch').disabled = false;
+  if (cashButton) cashButton.disabled = false;
   addRow();
 };
 $('moveForm').addEventListener('submit', async (e) => {
@@ -245,12 +298,17 @@ $('moveForm').addEventListener('submit', async (e) => {
         note: row.querySelector('.lineNote').value.trim() || null,
       };
     });
+    if (!pendingOrderId && !prefill?.order_id && !entryParty && $('entryPartySearch').value.trim())
+      throw new Error('اختر الاسم من نتائج البحث.');
     const request = {
       p_type: type,
       p_source: 'manual',
       p_note: $('groupNote').value.trim() || null,
       p_file: null,
       p_lines: lines,
+      ...(!pendingOrderId && !prefill?.order_id && entryParty
+        ? { p_party_id: entryParty.id ?? null, p_cash_customer: Boolean(entryParty.cash) }
+        : {}),
     };
     if (pending && JSON.stringify({ ...pending, p_id: undefined }) !== JSON.stringify(request)) {
       message(
@@ -264,7 +322,11 @@ $('moveForm').addEventListener('submit', async (e) => {
     try {
       localStorage.setItem(
         pendingKey,
-        JSON.stringify({ request: pending, order_id: pendingOrderId }),
+        JSON.stringify({
+          request: pending,
+          order_id: pendingOrderId,
+          party_name: entryParty?.name,
+        }),
       );
     } catch {
       throw new Error('تعذر حفظ حماية إعادة المحاولة في المتصفح. أتح مساحة تخزين ثم حاول مجددًا.');
@@ -286,6 +348,9 @@ $('moveForm').addEventListener('submit', async (e) => {
     pending = null;
     if (!prefill || pendingOrderId === prefill.order_id) clearPrefill();
     pendingOrderId = null;
+    showEntryParty();
+    $('entryPartySearch').disabled = false;
+    if (cashButton) cashButton.disabled = false;
     $('rows').replaceChildren();
     $('groupNote').value = '';
     if (prefill?.lines?.length)
@@ -332,13 +397,25 @@ try {
     const saved = JSON.parse(localStorage.getItem(pendingKey) || 'null');
     pending = saved?.request || saved;
     pendingOrderId = saved?.order_id || null;
+    if (pending?.p_party_id || pending?.p_cash_customer)
+      showEntryParty({
+        id: pending.p_party_id,
+        cash: pending.p_cash_customer,
+        name: saved.party_name || 'الاسم المختار',
+      });
   } catch {}
   if (pending) {
+    if (pendingOrderId) {
+      showEntryParty({ name: prefill?.customer_name || 'الزبون من الطلب' });
+      lockEntryParty();
+    }
     $('move_date').value = pending.p_lines[0]?.move_date || todayISO();
     $('groupNote').value = pending.p_note || '';
     pending.p_lines.forEach(addRow);
     message('استُعيدت محاولة الحفظ السابقة. اضغط حفظ للتحقق وإكمالها دون تكرار المجموعة.');
   } else if (prefill?.lines?.length) {
+    showEntryParty({ name: prefill.customer_name || 'غير محدد' });
+    lockEntryParty();
     $('orderPrefillNotice').hidden = false;
     $('orderPrefillNotice').textContent =
       `مبيعات من طلب: ${prefill.customer_name || ''}. أدخل الكميات الفعلية؛ سيبقى الطلب محفوظًا هنا حتى نجاح الحفظ أو تفريغ الإدخال.`;
