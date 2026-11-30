@@ -1,0 +1,38 @@
+name: One-time report group Prettier
+on:
+  push:
+    branches:
+      - maintenance/prettier-report-groups-dec2026
+permissions:
+  contents: write
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Format only changed report files
+        run: |
+          npx prettier --write \
+            js/reports-preview.js \
+            sales-report.html \
+            purchases-report.html \
+            sales-report-preview.html \
+            purchases-report-preview.html \
+            sales-report-test.html \
+            purchases-report-test.html \
+            tests/report-aggregates.test.mjs
+      - name: Save to temporary branch only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add js/reports-preview.js sales-report.html purchases-report.html sales-report-preview.html purchases-report-preview.html sales-report-test.html purchases-report-test.html tests/report-aggregates.test.mjs
+          if ! git diff --cached --quiet; then
+            git commit -m 'Format new grouped report files'
+            git push origin HEAD:maintenance/prettier-report-groups-dec2026
+          fi
