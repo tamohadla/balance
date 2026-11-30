@@ -235,6 +235,7 @@
 }
 .report-modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 5px;
   padding: 4px;
   border-radius: 11px;
@@ -242,6 +243,7 @@
   background: #eff5f7;
 }
 .report-modes button {
+  flex: 1 1 auto;
   border: 0;
   color: #57717c;
   background: transparent;
@@ -474,7 +476,7 @@
     width: 100%;
   }
   .report-modes button {
-    flex: 1;
+    flex: 1 1 calc(50% - 5px);
   }
   .report-nav {
     gap: 15px;

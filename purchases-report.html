@@ -115,6 +115,10 @@
         <div class="report-modes" role="group" aria-label="طريقة العرض">
           <button type="button" data-mode="groups" aria-pressed="true">حسب المجموعات</button>
           <button type="button" data-mode="items" aria-pressed="false">الأصناف المجمّعة</button>
+          <button type="button" data-mode="parties" aria-pressed="false">مجمّع حسب المورد</button>
+          <button type="button" data-mode="subcategories" aria-pressed="false">
+            مجمّع حسب المجموعة الفرعية
+          </button>
         </div>
         <button id="toggleAllDetails" type="button" class="btn-quiet" aria-pressed="false">
           فتح كل التفاصيل
@@ -145,6 +149,6 @@
       </p>
     </main>
     <script type="module" src="js/session-ui.js?v=reports-auth-1"></script>
-    <script type="module" src="js/reports-preview.js?v=party-bulk-1"></script>
+    <script type="module" src="js/reports-preview.js?v=aggregate-modes-1"></script>
   </body>
 </html>

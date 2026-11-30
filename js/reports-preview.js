@@ -2,6 +2,8 @@ import { supabase } from './supabaseClient.js';
 import { escapeHtml as esc, materialLabel } from './core/text-utils.js';
 import { thumbnailPath } from './image-variants.js';
 import { REPORT_BATCH_SIZE, visibleReportRows, nextReportRows } from './report-visible.js';
+import { aggregateReportLines } from './report-aggregates.js';
+import { renderReportAggregates } from './report-aggregate-view.js';
 import {
   REPORT_PARTY_UNASSIGNED,
   reportPartyName,
@@ -404,13 +406,38 @@ function buildRows() {
         name: title(g),
       };
     });
-  } else
+  } else if (mode === 'items') {
     displayRows = sorted(buildItems(), (r) => ({
       date: r.last,
       quantity: r.lines.reduce((z, m) => z + getMain(m), 0),
       rolls: r.lines.reduce((z, m) => z + getRolls(m), 0),
       name: itemName(r.m),
     }));
+  } else {
+    const byParty = mode === 'parties';
+    const entryDates = $('dateBasis').value === 'entry';
+    displayRows = sorted(
+      aggregateReportLines(filteredMoves, (m) => {
+        const group = groupIndex.get(m.entry_group_id);
+        const party = reportPartyName(group);
+        const main = m.items?.main_category || 'غير محددة';
+        const sub = m.items?.sub_category || 'غير محددة';
+        return {
+          key: byParty ? reportPartyValue(group) : JSON.stringify([main, sub]),
+          name: byParty ? party || (type === 'sale' ? 'بدون زبون' : 'بدون مورد') : sub,
+          subtitle: byParty ? '' : main,
+          quantity: getMain(m),
+          rolls: getRolls(m),
+          unit: unit(m),
+          isReturn: Boolean(group.is_return),
+          date: entryDates ? group.created_at : m.move_date,
+          groupId: group.id,
+          itemId: m.item_id,
+        };
+      }),
+      (r) => ({ date: r.last, quantity: r.quantity, rolls: r.rolls, name: r.name }),
+    );
+  }
 }
 function groupDetail(lines) {
   return (
@@ -564,7 +591,25 @@ function render() {
   $('reportResult').innerHTML = displayRows.length
     ? mode === 'groups'
       ? renderGroups(rows)
-      : renderItems(rows)
+      : mode === 'items'
+        ? renderItems(rows)
+        : renderReportAggregates(rows, {
+            mode,
+            type,
+            expanded,
+            allDetailsOpen,
+            groupIndex,
+            isReportDetailOpen,
+            fmt,
+            safe,
+            title,
+            dateStamp,
+            itemCell,
+            itemName,
+            quantityDisplay,
+            rollDisplay,
+            unitText,
+          })
     : '<div class="empty-state"><strong>لا توجد حركات مطابقة</strong>يمكنك تغيير الفترة أو إزالة بعض الفلاتر.</div>';
   const bulkButton = $('toggleAllDetails');
   bulkButton.textContent = allDetailsOpen ? 'إغلاق كل التفاصيل' : 'فتح كل التفاصيل';
@@ -578,7 +623,12 @@ function render() {
   $('resultCount').textContent =
     fmt(displayRows.length) +
     ' ' +
-    (mode === 'groups' ? 'مجموعة' : 'صنف') +
+    {
+      groups: 'مجموعة',
+      items: 'صنف',
+      parties: type === 'sale' ? 'زبون' : 'مورد',
+      subcategories: 'مجموعة فرعية',
+    }[mode] +
     ' · ' +
     fmt(filteredMoves.length) +
     ' بند';
@@ -611,7 +661,7 @@ function downloadCsv() {
       ],
     ];
     for (const g of displayRows)
-      for (const m of filteredMoves.filter((x) => x.entry_group_id === g.id)) {
+      for (const m of filteredGroupMoves.get(g.id) || []) {
         data.push([
           g.id,
           title(g),
@@ -628,7 +678,7 @@ function downloadCsv() {
           m.note || '',
         ]);
       }
-  } else {
+  } else if (mode === 'items') {
     data = [
       [
         'الصنف',
@@ -654,6 +704,33 @@ function downloadCsv() {
         r.lines.reduce((x, m) => x + getMain(m), 0),
         r.lines.reduce((x, m) => x + getRolls(m), 0),
         r.lines.length,
+        r.last,
+      ]);
+  } else {
+    const byParty = mode === 'parties';
+    data = [
+      [
+        byParty ? (type === 'sale' ? 'الزبون' : 'المورد') : 'المجموعة الفرعية',
+        'المجموعة الرئيسية',
+        'عدد الفواتير',
+        'عدد الأصناف',
+        'الإجمالي قبل المرتجعات',
+        'المرتجعات',
+        'الصافي',
+        'صافي الأثواب',
+        'آخر حركة',
+      ],
+    ];
+    for (const r of displayRows)
+      data.push([
+        r.name,
+        r.subtitle,
+        r.invoiceCount,
+        r.itemCount,
+        unitText({ u: r.normal }),
+        unitText({ u: r.returns }),
+        unitText({ u: r.net }),
+        r.rolls,
         r.last,
       ]);
   }
