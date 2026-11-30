@@ -56,7 +56,16 @@ export function canCreateOrder(member) {
 export function canAccessPage(member, page) {
   if (!member?.is_active) return false;
   if (page === 'account.html') return true;
-  if (['users.html', 'operation-history.html', 'customers.html', 'suppliers.html'].includes(page))
+  if (
+    [
+      'users.html',
+      'operation-history.html',
+      'customers.html',
+      'suppliers.html',
+      'finance-invoices.html',
+      'finance-customers.html',
+    ].includes(page)
+  )
     return member.role === 'admin';
   if (['import-batches.html', 'import-batch-details.html'].includes(page))
     return canView(member, 'purchases') || canView(member, 'sales');

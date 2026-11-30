@@ -22,6 +22,13 @@ const groups = [
     ],
   ],
   [
+    'الحسابات',
+    [
+      ['finance-invoices.html', 'الفواتير المالية'],
+      ['finance-customers.html', 'حسابات الزبائن'],
+    ],
+  ],
+  [
     'الطلبات',
     [
       ['preorders.html', 'إنشاء طلب'],

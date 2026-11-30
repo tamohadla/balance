@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-auth-pending>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>حسابات الزبائن | BALANCE</title>
+    <link rel="stylesheet" href="css/auth.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/common.css" />
+    <link rel="stylesheet" href="css/pages/stock-entries.css" />
+    <link rel="stylesheet" href="css/pages/finance.css" />
+  </head>
+  <body class="stock-page ui-page" data-finance-page="finance-customers">
+    <div id="authGate" role="status">
+      جارٍ التحقق من الدخول… <a href="login.html">تسجيل الدخول</a>
+    </div>
+    <main class="stock-shell">
+      <div class="stock-heading">
+        <div><h1 id="page-title">حسابات الزبائن</h1></div>
+      </div>
+      <p id="finance-status" class="stock-message" role="status">جارٍ التحميل…</p>
+      <div id="finance-content"></div>
+    </main>
+    <dialog
+      id="invoice-dialog"
+      class="entry-dialog finance-dialog"
+      aria-labelledby="invoice-title"
+    ></dialog>
+    <script type="module" src="js/session-ui.js?v=finance-1"></script>
+    <script type="module" src="js/finance.js?v=finance-1"></script>
+  </body>
+</html>

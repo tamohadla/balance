@@ -1,0 +1,80 @@
+html[data-auth-pending] body > :not(#authGate) {
+  display: none !important;
+}
+.finance-filters,
+.finance-actions {
+  display: flex;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-block: 0.9rem;
+}
+.finance-filters label,
+.finance-fields label {
+  display: grid;
+  gap: 0.3rem;
+}
+.finance-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.8rem;
+  margin-block: 1rem;
+}
+.finance-dialog {
+  width: min(960px, calc(100vw - 24px));
+  max-height: 90dvh;
+}
+.finance-dialog h2 {
+  margin-block: 0 0.4rem;
+}
+.finance-dialog input[data-price] {
+  width: 8rem;
+}
+.finance-table {
+  overflow-x: auto;
+}
+.finance-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.finance-table th,
+.finance-table td {
+  padding: 0.65rem;
+  border-bottom: 1px solid #e3e8f1;
+  text-align: start;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.finance-table th {
+  background: #f3f5fb;
+}
+.finance-table tbody tr:nth-child(even) {
+  background: #fafbfe;
+}
+.finance-table .review-photo {
+  vertical-align: middle;
+  margin-inline-end: 0.45rem;
+}
+.finance-warning {
+  color: #8e490a;
+}
+.finance-money {
+  font-variant-numeric: tabular-nums;
+}
+@media print {
+  body > :not(.finance-dialog[open]),
+  .finance-dialog button,
+  .finance-dialog::backdrop {
+    display: none !important;
+  }
+  .finance-dialog[open] {
+    position: static;
+    width: 100%;
+    max-height: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .finance-dialog .finance-table {
+    overflow: visible;
+  }
+}
