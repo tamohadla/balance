@@ -623,12 +623,12 @@ function render() {
   $('resultCount').textContent =
     fmt(displayRows.length) +
     ' ' +
-    ({
+    {
       groups: 'مجموعة',
       items: 'صنف',
       parties: type === 'sale' ? 'زبون' : 'مورد',
       subcategories: 'مجموعة فرعية',
-    }[mode]) +
+    }[mode] +
     ' · ' +
     fmt(filteredMoves.length) +
     ' بند';

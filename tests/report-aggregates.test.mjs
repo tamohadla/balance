@@ -4,10 +4,47 @@ import { readFileSync } from 'node:fs';
 import { aggregateReportLines } from '../js/report-aggregates.js';
 
 const records = [
-  { id: '1', party: 'A', sub: 'rib', main: 'summer', invoice: 'inv1', unit: 'kg', qty: 100, rolls: 6 },
-  { id: '2', party: 'A', sub: 'rib', main: 'summer', invoice: 'inv1', unit: 'kg', qty: 20, rolls: 1 },
-  { id: '3', party: 'A', sub: 'rib', main: 'summer', invoice: 'ret1', unit: 'kg', qty: -30, rolls: -2, returned: true },
-  { id: '4', party: 'B', sub: 'rib', main: 'winter', invoice: 'inv2', unit: 'm', qty: 200, rolls: 4 },
+  {
+    id: '1',
+    party: 'A',
+    sub: 'rib',
+    main: 'summer',
+    invoice: 'inv1',
+    unit: 'kg',
+    qty: 100,
+    rolls: 6,
+  },
+  {
+    id: '2',
+    party: 'A',
+    sub: 'rib',
+    main: 'summer',
+    invoice: 'inv1',
+    unit: 'kg',
+    qty: 20,
+    rolls: 1,
+  },
+  {
+    id: '3',
+    party: 'A',
+    sub: 'rib',
+    main: 'summer',
+    invoice: 'ret1',
+    unit: 'kg',
+    qty: -30,
+    rolls: -2,
+    returned: true,
+  },
+  {
+    id: '4',
+    party: 'B',
+    sub: 'rib',
+    main: 'winter',
+    invoice: 'inv2',
+    unit: 'm',
+    qty: 200,
+    rolls: 4,
+  },
 ];
 const describe = (line, key, name = key) => ({
   key,
