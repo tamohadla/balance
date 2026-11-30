@@ -9,7 +9,9 @@ const content = document.getElementById('finance-content');
 const status = document.getElementById('finance-status');
 const dialog = document.getElementById('invoice-dialog');
 const customerPage = document.body.dataset.financePage === 'finance-customers';
-const customerId = new URLSearchParams(location.search).get('customer');
+const params = new URLSearchParams(location.search);
+const customerId = params.get('customer');
+const linkedInvoice = customerPage ? null : params.get('invoice');
 const formatter = new Intl.NumberFormat('ar-EG', {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
@@ -103,10 +105,64 @@ async function load() {
   invoices.reverse();
 }
 
+function periodInvoices() {
+  const from = content.querySelector('[name="period-from"]')?.value || '';
+  const to = content.querySelector('[name="period-to"]')?.value || '';
+  const invalid = Boolean(from && to && from > to);
+  const filtered = invalid
+    ? []
+    : invoices.filter(({ issue_date: date }) => (!from || date >= from) && (!to || date <= to));
+  return { filtered, active: Boolean(from || to), invalid };
+}
+
+function renderPeriodTotals({ filtered, active, invalid }) {
+  const message = content.querySelector('#finance-period-error');
+  if (!message) return;
+  message.hidden = !invalid;
+  let sales = 0n;
+  let returns = 0n;
+  for (const invoice of filtered) {
+    if (!invoice.approved_at || invoice.total == null) continue;
+    const [whole, fraction = ''] = String(invoice.total).replace(/^-/, '').split('.');
+    const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
+    if (invoice.is_return) returns += cents;
+    else sales += cents;
+  }
+  const totals = active ? { sales, returns, net: sales - returns } : customerTotals[0];
+  for (const target of content.querySelectorAll('[data-period-total]')) {
+    const value = totals?.[target.dataset.periodTotal] ?? 0;
+    const absolute = typeof value === 'bigint' && value < 0n ? -value : value;
+    const display =
+      typeof absolute === 'bigint'
+        ? `${value < 0n ? '-' : ''}${absolute / 100n}.${String(absolute % 100n).padStart(2, '0')}`
+        : value;
+    target.textContent = money(invalid ? null : display);
+  }
+}
+
+function applyPeriodPreset(preset) {
+  const from = content.querySelector('[name="period-from"]');
+  const to = content.querySelector('[name="period-to"]');
+  if (preset === 'all') {
+    from.value = '';
+    to.value = '';
+  } else if (preset === 'current' || preset === 'previous') {
+    const [year, month] = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo' })
+      .format(new Date())
+      .split('-')
+      .map(Number);
+    const index = month - (preset === 'current' ? 1 : 2);
+    from.value = new Date(Date.UTC(year, index, 1)).toISOString().slice(0, 10);
+    to.value = new Date(Date.UTC(year, index + 1, 0)).toISOString().slice(0, 10);
+  }
+}
+
 function renderInvoiceList() {
   const search = content.querySelector('[name="search"]').value.trim().toLowerCase();
   const filter = content.querySelector('[name="status"]').value;
-  const list = invoices.filter(
+  const period = periodInvoices();
+  renderPeriodTotals(period);
+  const list = period.filtered.filter(
     (row) =>
       (!filter || row.status === filter) &&
       [row.accountant_number, serial(row.id), customerName(row), row.reference]
@@ -155,7 +211,6 @@ function renderCustomerList() {
 function render() {
   const directory = customerPage && !customerId;
   const contact = contacts[0];
-  const summary = customerTotals[0];
   if (customerPage && customerId && !contact) {
     content.innerHTML = '<p>الزبون غير موجود. <a href="finance-customers.html">كل الزبائن</a></p>';
     return;
@@ -166,9 +221,9 @@ function render() {
       customerPage && customerId
         ? `<div class="finance-actions"><a href="finance-customers.html" class="primary-link">كل الزبائن</a></div>
       <div class="review-stats">
-        <div><span class="helper">الاستجرار المعتمد</span><strong>${esc(money(summary?.sales ?? 0))}</strong></div>
-        <div><span class="helper">المرتجعات</span><strong>${esc(money(summary?.returns ?? 0))}</strong></div>
-        <div><span class="helper">صافي الاستجرار</span><strong>${esc(money(summary?.net ?? 0))}</strong></div>
+        <div><span class="helper">الاستجرار المعتمد</span><strong data-period-total="sales"></strong></div>
+        <div><span class="helper">المرتجعات</span><strong data-period-total="returns"></strong></div>
+        <div><span class="helper">صافي الاستجرار</span><strong data-period-total="net"></strong></div>
       </div>`
         : ''
     }
@@ -184,6 +239,7 @@ function render() {
             .join('')}</select></label>`
         }
       </div>
+      ${customerPage && customerId ? '<p id="finance-period-error" class="stock-message error" role="status" hidden>تاريخ البداية يجب أن يسبق أو يساوي تاريخ النهاية.</p>' : ''}
       <div id="finance-results"></div>
       <div class="finance-actions"><button type="button" class="secondary" id="finance-more">إظهار المزيد</button></div>
     </section>`;
@@ -324,7 +380,11 @@ async function openInvoice(id) {
   dialog.showModal();
 }
 
-content.addEventListener('input', () => {
+content.addEventListener('input', ({ target }) => {
+  if (target.name === 'period-preset') applyPeriodPreset(target.value);
+  if (target.name === 'period-from' || target.name === 'period-to') {
+    content.querySelector('[name="period-preset"]').value = 'custom';
+  }
   visibleCount = pageSize;
   refreshList();
 });
@@ -404,7 +464,6 @@ dialog.addEventListener('submit', async (event) => {
     try {
       await load();
       refreshList();
-      if (customerPage) render();
       showStatus(approve ? 'تم اعتماد الفاتورة.' : 'تم حفظ المسودة.');
     } catch {
       showStatus('تم الحفظ. أعد تحميل الصفحة لتحديث القائمة.', true);
@@ -423,6 +482,10 @@ try {
   await load();
   render();
   showStatus('');
+  if (linkedInvoice) {
+    if (invoices.some(({ id }) => id === linkedInvoice)) await openInvoice(linkedInvoice);
+    else showStatus('الفاتورة المطلوبة غير متاحة في السجل المالي.', true);
+  }
 } catch (error) {
   showStatus(errorText(error), true);
 }

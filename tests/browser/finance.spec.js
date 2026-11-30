@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { mockBackend } from './fixture.js';
+import { item, mockBackend } from './fixture.js';
 
 const customer = { id: 'account-1', name: 'زبون تجريبي', brand_name: 'مصنع تجريبي' };
 const invoice = {
@@ -71,6 +71,16 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
           total: 200,
           accountant_number: '001-A',
         },
+        {
+          ...invoice,
+          id: 'return-1',
+          issue_date: '2026-11-25',
+          status: 'approved',
+          approved_at: '2026-11-25',
+          total: -40.44,
+          is_return: true,
+          accountant_number: 'RETURN-1',
+        },
       ],
       finance_customer_sales: [{ party_id: customer.id, sales: 200, returns: 40.44, net: 159.56 }],
     },
@@ -80,5 +90,60 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
   await expect(page.getByRole('heading', { name: customer.name })).toBeVisible();
   await expect(page.getByText('001-A')).toBeVisible();
   await expect(page.locator('.review-stats')).toContainText('١٥٩٫٥٦');
+  await page.getByLabel('من تاريخ').fill('2026-11-25');
+  await page.getByLabel('إلى تاريخ').fill('2026-11-25');
+  await expect(page.getByText('001-A')).toBeHidden();
+  await expect(page.getByText('RETURN-1')).toBeVisible();
+  await expect(page.locator('[data-period-total="returns"]')).toContainText('٤٠٫٤٤');
+  await expect(page.locator('[data-period-total="net"]')).toContainText('-٤٠٫٤٤');
+  await page.getByLabel('الفترة', { exact: true }).selectOption('all');
+  await expect(page.getByText('001-A')).toBeVisible();
+  await expect(page.locator('[data-period-total="net"]')).toContainText('١٥٩٫٥٦');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+const salesTables = {
+  stock_entry_groups: [{ id: invoice.id, created_at: '2026-11-24T18:00:00Z', source: 'manual' }],
+  stock_moves: [
+    {
+      id: 'line-1',
+      entry_group_id: invoice.id,
+      items: item,
+      move_date: '2026-11-24',
+      qty_main_out: 10,
+      qty_rolls_out: 1,
+    },
+  ],
+};
+
+test('sales review opens the chosen financial invoice directly for an administrator', async ({
+  page,
+}) => {
+  await mockBackend(page, {
+    tableRows: {
+      ...salesTables,
+      finance_sales_register: [
+        { ...invoice, status: 'approved', approved_at: '2026-11-24', total: 200 },
+      ],
+      finance_sales_invoices: [
+        { approved_at: '2026-11-24', total: 200, accountant_number: '001-A', lines: [] },
+      ],
+    },
+  });
+  await page.goto('/sales-review.html?group=' + invoice.id);
+  await page.getByRole('link', { name: 'التسعير المالي' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('dialog')).toContainText('001-A');
+  await expect(page.getByRole('dialog')).toContainText('#ABCDEF12');
+});
+
+test('sales access alone does not reveal the financial shortcut', async ({ page }) => {
+  await mockBackend(page, {
+    role: 'assistant',
+    permissions: { sales: 'manage' },
+    tableRows: salesTables,
+  });
+  await page.goto('/sales-review.html?group=' + invoice.id);
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'التسعير المالي' })).toHaveCount(0);
 });
