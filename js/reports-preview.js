@@ -151,7 +151,7 @@ function setPeriod(value) {
   document
     .querySelectorAll('[data-period]')
     .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === value)));
-  visibleCount = REPORT_BATCH_SIZE;
+  resetReportView();
   render();
 }
 async function allRows(build) {
@@ -703,7 +703,7 @@ function bind() {
     document
       .querySelectorAll('[data-period]')
       .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
-    visibleCount = REPORT_BATCH_SIZE;
+    resetReportView();
     render();
   };
   $('reportResult').addEventListener('click', (e) => {
@@ -735,12 +735,12 @@ function bind() {
     'sort',
   ])
     $(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
-      visibleCount = REPORT_BATCH_SIZE;
+      resetReportView();
       render();
     });
   $('mainCategory').addEventListener('change', () => {
     fillSubs();
-    visibleCount = REPORT_BATCH_SIZE;
+    resetReportView();
     render();
   });
   for (const id of ['fromDate', 'toDate'])
@@ -748,7 +748,7 @@ function bind() {
       document
         .querySelectorAll('[data-period]')
         .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
-      visibleCount = REPORT_BATCH_SIZE;
+      resetReportView();
       render();
     });
 }
