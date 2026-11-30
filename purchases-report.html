@@ -70,6 +70,11 @@
             </select></label
           >
           <label
+            >المورد<select id="partyFilter" aria-label="تصفية حسب المورد">
+              <option value="">جميع الموردين</option>
+            </select></label
+          >
+          <label
             >الموظف<select id="employee">
               <option value="">جميع الموظفين</option>
             </select></label
@@ -111,6 +116,9 @@
           <button type="button" data-mode="groups" aria-pressed="true">حسب المجموعات</button>
           <button type="button" data-mode="items" aria-pressed="false">الأصناف المجمّعة</button>
         </div>
+        <button id="toggleAllDetails" type="button" class="btn-quiet" aria-pressed="false">
+          فتح كل التفاصيل
+        </button>
         <div class="viewbar-options">
           <label
             >الترتيب
@@ -137,6 +145,6 @@
       </p>
     </main>
     <script type="module" src="js/session-ui.js?v=reports-auth-1"></script>
-    <script type="module" src="js/reports-preview.js?v=entry-party-1"></script>
+    <script type="module" src="js/reports-preview.js?v=party-bulk-1"></script>
   </body>
 </html>
