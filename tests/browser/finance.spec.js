@@ -60,6 +60,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
 
 test('shows customer invoices and approved net sales on a narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00Z'));
   await mockBackend(page, {
     tableRows: {
       business_contacts: [customer],
@@ -93,10 +94,14 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
   await page.getByLabel('من تاريخ').fill('2026-11-25');
   await page.getByLabel('إلى تاريخ').fill('2026-11-25');
   await expect(page.getByText('001-A')).toBeHidden();
-  await expect(page.getByText('RETURN-1')).toBeVisible();
+  await expect(page.getByText('RETURN-1', { exact: true })).toBeVisible();
   await expect(page.locator('[data-period-total="returns"]')).toContainText('٤٠٫٤٤');
   await expect(page.locator('[data-period-total="net"]')).toContainText('-٤٠٫٤٤');
-  await page.getByLabel('الفترة', { exact: true }).selectOption('all');
+  const preset = page.locator('[name="period-preset"]');
+  await preset.selectOption('current');
+  await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-11-01');
+  await expect(page.getByLabel('إلى تاريخ')).toHaveValue('2026-11-30');
+  await preset.selectOption('all');
   await expect(page.getByText('001-A')).toBeVisible();
   await expect(page.locator('[data-period-total="net"]')).toContainText('١٥٩٫٥٦');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

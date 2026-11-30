@@ -229,6 +229,16 @@ function render() {
     }
     <section class="entry-panel">
       <div class="finance-filters">
+        ${
+          customerPage && customerId
+            ? `<label>الفترة<select name="period-preset">
+          <option value="all">كل الفترات</option><option value="current">هذا الشهر</option>
+          <option value="previous">الشهر الماضي</option><option value="custom">موسم / فترة مخصصة</option>
+        </select></label>
+        <label>من تاريخ<input type="date" name="period-from"></label>
+        <label>إلى تاريخ<input type="date" name="period-to"></label>`
+            : ''
+        }
         <label>بحث<input type="search" name="search" placeholder="${directory ? 'اسم الزبون أو المصنع' : 'رقم الفاتورة أو الزبون أو المرجع'}"></label>
         ${
           directory
