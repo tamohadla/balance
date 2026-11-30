@@ -245,10 +245,7 @@ function fillOptions() {
     everyLabel +
     '</option>' +
     partyNames
-      .map(
-        (name, i) =>
-          '<option value="' + safe(partyValues[i]) + '">' + safe(name) + '</option>',
-      )
+      .map((name, i) => '<option value="' + safe(partyValues[i]) + '">' + safe(name) + '</option>')
       .join('') +
     (hasMissingParty
       ? '<option value="' + REPORT_PARTY_UNASSIGNED + '">' + missingLabel + '</option>'
