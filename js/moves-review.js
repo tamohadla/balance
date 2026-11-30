@@ -1,6 +1,6 @@
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
-import { canManage } from './permissions.js';
+import { canAccessPage, canManage } from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import { escapeHtml as esc, materialLabel, unitLabel, getThumbnailImageUrl } from './shared.js';
@@ -8,7 +8,9 @@ import { allRows, changeEntry, entryError, quantities } from './stock-entries.js
 import { bindOriginalPicker } from './stock-entry/original-picker.js';
 const $ = (id) => document.getElementById(id),
   type = document.body.dataset.moveType,
-  admin = canManage((await requireAccess()).member, type === 'sale' ? 'sales' : 'purchases');
+  { member } = await requireAccess(),
+  admin = canManage(member, type === 'sale' ? 'sales' : 'purchases'),
+  financeAccess = type === 'sale' && canAccessPage(member, 'finance-invoices.html');
 let groups = [],
   moves = [],
   lineIndex = new Map(),
@@ -153,6 +155,11 @@ function showGroup(id) {
   $('originalPicker').hidden = !admin || !active.is_return || Boolean(active.original_group_id);
   $('originalLink').hidden = !active.original_group_id;
   $('originalLink').href = '?group=' + encodeURIComponent(active.original_group_id || '');
+  const financeShortcut = $('financeShortcut');
+  if (financeShortcut && financeAccess) {
+    financeShortcut.href = 'finance-invoices.html?invoice=' + encodeURIComponent(id);
+    financeShortcut.hidden = false;
+  }
   $('newReturn').hidden = !admin || active.is_return;
   $('newReturn').href =
     (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1&original=' + encodeURIComponent(id);
