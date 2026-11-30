@@ -2,6 +2,13 @@ import { supabase } from './supabaseClient.js';
 import { escapeHtml as esc, materialLabel } from './core/text-utils.js';
 import { thumbnailPath } from './image-variants.js';
 import { REPORT_BATCH_SIZE, visibleReportRows, nextReportRows } from './report-visible.js';
+import {
+  REPORT_PARTY_UNASSIGNED,
+  reportPartyName,
+  reportPartyValue,
+  reportPartyNames,
+  isReportDetailOpen,
+} from './report-controls.js';
 const unitLabel = (unit) => (unit === 'kg' ? 'كغ' : unit === 'm' ? 'متر' : '');
 const getThumbnailImageUrl = (path) =>
   path
@@ -28,8 +35,17 @@ let groups = [],
 let visibleCount = REPORT_BATCH_SIZE,
   filteredGroups = [],
   filteredMoves = [],
-  displayRows = [];
+  displayRows = [],
+  filteredGroupMoves = new Map();
 const expanded = new Set();
+let allDetailsOpen = false;
+
+function resetReportView() {
+  visibleCount = REPORT_BATCH_SIZE;
+  allDetailsOpen = false;
+  expanded.clear();
+}
+
 const defaultTitle = type === 'sale' ? 'مجموعة مبيعات' : 'مجموعة مشتريات';
 
 function status(message = '', error = false) {
@@ -135,7 +151,7 @@ function setPeriod(value) {
   document
     .querySelectorAll('[data-period]')
     .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === value)));
-  visibleCount = REPORT_BATCH_SIZE;
+  resetReportView();
   render();
 }
 async function allRows(build) {
@@ -183,8 +199,7 @@ async function load() {
       orderIndex.get(m.entry_group_id).push(m);
     }
     fillOptions();
-    expanded.clear();
-    visibleCount = REPORT_BATCH_SIZE;
+    resetReportView();
     render();
     status(
       'آخر تحديث: ' +
@@ -202,7 +217,8 @@ async function load() {
 function fillOptions() {
   const main = $('mainCategory').value,
     sub = $('subCategory').value,
-    emp = $('employee').value;
+    emp = $('employee').value,
+    selectedParty = $('partyFilter').value;
   const categories = [...new Set(moves.map((m) => m.items?.main_category).filter(Boolean))].sort(
     (a, b) => a.localeCompare(b, 'ar'),
   );
@@ -218,6 +234,30 @@ function fillOptions() {
     '<option value="">جميع الموظفين</option>' +
     staff.map((x) => '<option value="' + safe(x) + '">' + safe(x) + '</option>').join('');
   $('employee').value = staff.includes(emp) ? emp : '';
+  const usedGroups = groups.filter((g) => orderIndex.has(g.id));
+  const partyNames = reportPartyNames(usedGroups);
+  const partyValues = partyNames.map((name) => reportPartyValue({ party_name: name }));
+  const missingLabel = type === 'sale' ? 'بدون زبون (فواتير قديمة)' : 'بدون مورد (فواتير قديمة)';
+  const everyLabel = type === 'sale' ? 'جميع الزبائن' : 'جميع الموردين';
+  const hasMissingParty = usedGroups.some((g) => !reportPartyName(g));
+  $('partyFilter').innerHTML =
+    '<option value="">' +
+    everyLabel +
+    '</option>' +
+    partyNames
+      .map((name, i) => '<option value="' + safe(partyValues[i]) + '">' + safe(name) + '</option>')
+      .join('') +
+    (hasMissingParty
+      ? '<option value="' + REPORT_PARTY_UNASSIGNED + '">' + missingLabel + '</option>'
+      : '');
+  $('partyFilter').value =
+    selectedParty === REPORT_PARTY_UNASSIGNED
+      ? hasMissingParty
+        ? selectedParty
+        : ''
+      : partyValues.includes(selectedParty)
+        ? selectedParty
+        : '';
 }
 function fillSubs(wanted = '') {
   const cat = $('mainCategory').value;
@@ -245,6 +285,7 @@ function applyFilters() {
   const cat = $('mainCategory').value,
     sub = $('subCategory').value,
     employee = $('employee').value,
+    party = $('partyFilter').value,
     source = $('source').value;
   if (from && to && from > to) {
     status('تاريخ البداية بعد تاريخ النهاية؛ عدّل الفترة.', true);
@@ -259,6 +300,7 @@ function applyFilters() {
       return false;
     if (source && g.source !== source) return false;
     if (employee && g.created_by_name !== employee) return false;
+    if (party && reportPartyValue(g) !== party) return false;
     if (cat && m.items?.main_category !== cat) return false;
     if (sub && m.items?.sub_category !== sub) return false;
     const date = basis === 'entry' ? localDay(new Date(g.created_at)) : m.move_date;
@@ -281,6 +323,13 @@ function applyFilters() {
       .toLocaleLowerCase();
     return hay.includes(query);
   });
+  filteredGroupMoves = new Map();
+  for (const move of filteredMoves) {
+    if (!filteredGroupMoves.has(move.entry_group_id)) {
+      filteredGroupMoves.set(move.entry_group_id, []);
+    }
+    filteredGroupMoves.get(move.entry_group_id).push(move);
+  }
   filteredGroups = [...new Set(filteredMoves.map((m) => m.entry_group_id))]
     .map((id) => groupIndex.get(id))
     .filter(Boolean);
@@ -344,7 +393,7 @@ function sorted(arr, getInfo) {
 function buildRows() {
   if (mode === 'groups') {
     displayRows = sorted(filteredGroups.slice(), (g) => {
-      const lines = filteredMoves.filter((m) => m.entry_group_id === g.id);
+      const lines = filteredGroupMoves.get(g.id) || [];
       return {
         date:
           $('dateBasis').value === 'entry'
@@ -420,14 +469,14 @@ function renderGroups(rows) {
     '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>المجموعة / المرجع</th><th>تاريخ العملية</th><th>الموظف</th><th>المصدر</th><th class="num">الأصناف</th><th class="num">الكميات</th><th class="num">الأثواب</th><th></th></tr></thead><tbody>' +
     rows
       .map((g) => {
-        const lines = filteredMoves.filter((m) => m.entry_group_id === g.id);
+        const lines = filteredGroupMoves.get(g.id) || [];
         const key = 'g' + g.id;
         const dates = [...new Set(lines.map((x) => x.move_date))].sort();
         const date =
           $('dateBasis').value === 'entry'
             ? dateStamp(g.created_at)
             : (dates.length === 1 ? dates[0] : dates[0] + ' ← ' + dates[dates.length - 1]) || '—';
-        const open = expanded.has(key);
+        const open = isReportDetailOpen(key, allDetailsOpen, expanded);
         return (
           '<tr><td><span class="primary">' +
           safe(title(g)) +
@@ -474,7 +523,7 @@ function renderItems(rows) {
       .map((r) => {
         const m = r.m,
           key = 'i' + r.key,
-          open = expanded.has(key);
+          open = isReportDetailOpen(key, allDetailsOpen, expanded);
         return (
           '<tr><td>' +
           itemCell(m) +
@@ -517,6 +566,10 @@ function render() {
       ? renderGroups(rows)
       : renderItems(rows)
     : '<div class="empty-state"><strong>لا توجد حركات مطابقة</strong>يمكنك تغيير الفترة أو إزالة بعض الفلاتر.</div>';
+  const bulkButton = $('toggleAllDetails');
+  bulkButton.textContent = allDetailsOpen ? 'إغلاق كل التفاصيل' : 'فتح كل التفاصيل';
+  bulkButton.setAttribute('aria-pressed', String(allDetailsOpen));
+  bulkButton.disabled = count === 0;
   const canExpand = count < displayRows.length;
   $('showMore').hidden = !canExpand;
   $('showAll').hidden = !canExpand;
@@ -621,6 +674,11 @@ function bind() {
   $('refresh').onclick = load;
   $('print').onclick = () => window.print();
   $('downloadCsv').onclick = downloadCsv;
+  $('toggleAllDetails').onclick = () => {
+    allDetailsOpen = !allDetailsOpen;
+    expanded.clear();
+    render();
+  };
   $('showMore').onclick = () => {
     visibleCount = nextReportRows(visibleCount, displayRows.length);
     render();
@@ -642,7 +700,7 @@ function bind() {
     document
       .querySelectorAll('[data-period]')
       .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
-    visibleCount = REPORT_BATCH_SIZE;
+    resetReportView();
     render();
   };
   $('reportResult').addEventListener('click', (e) => {
@@ -656,8 +714,7 @@ function bind() {
     (b) =>
       (b.onclick = () => {
         mode = b.dataset.mode;
-        visibleCount = REPORT_BATCH_SIZE;
-        expanded.clear();
+        resetReportView();
         document
           .querySelectorAll('[data-mode]')
           .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -668,18 +725,19 @@ function bind() {
     'search',
     'subCategory',
     'employee',
+    'partyFilter',
     'source',
     'invoiceKind',
     'dateBasis',
     'sort',
   ])
     $(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
-      visibleCount = REPORT_BATCH_SIZE;
+      resetReportView();
       render();
     });
   $('mainCategory').addEventListener('change', () => {
     fillSubs();
-    visibleCount = REPORT_BATCH_SIZE;
+    resetReportView();
     render();
   });
   for (const id of ['fromDate', 'toDate'])
@@ -687,7 +745,7 @@ function bind() {
       document
         .querySelectorAll('[data-period]')
         .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
-      visibleCount = REPORT_BATCH_SIZE;
+      resetReportView();
       render();
     });
 }
