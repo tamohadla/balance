@@ -1,0 +1,428 @@
+import { requireAccess } from './auth-guard.js';
+import { supabase } from './supabaseClient.js';
+import { readAllRows } from './core/pagination.js';
+import { escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
+
+await requireAccess();
+
+const content = document.getElementById('finance-content');
+const status = document.getElementById('finance-status');
+const dialog = document.getElementById('invoice-dialog');
+const customerPage = document.body.dataset.financePage === 'finance-customers';
+const customerId = new URLSearchParams(location.search).get('customer');
+const formatter = new Intl.NumberFormat('ar-EG', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+const quantityFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 6 });
+const money = (value) => (value == null ? '—' : `${formatter.format(value)} ج.م`);
+const states = {
+  pending: 'بانتظار التسعير',
+  priced: 'مسعّرة بانتظار الاعتماد',
+  approved: 'معتمدة',
+};
+const serial = (id) => (id ? `#${id.slice(0, 8).toUpperCase()}` : '—');
+const customerLink = (id) => `finance-customers.html?customer=${encodeURIComponent(id)}`;
+const customerName = (invoice) =>
+  invoice.party_name || (invoice.cash_customer ? 'زبون نقدي' : 'زبون غير محدد');
+const groupName = (invoice) => (invoice.is_return ? 'مرتجع مبيعات' : 'فاتورة بيع');
+const pageSize = 30;
+let invoices = [];
+let contacts = [];
+let customerTotals = [];
+let opened;
+let opening = false;
+let saving = false;
+let visibleCount = pageSize;
+
+function table(columns, rows, empty) {
+  if (!rows.length) return `<p class="entry-panel">${esc(empty)}</p>`;
+  return `<div class="finance-table" tabindex="0"><table><thead><tr>${columns
+    .map((column) => `<th scope="col">${esc(column)}</th>`)
+    .join('')}</tr></thead><tbody>${rows
+    .map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join('')}</tr>`)
+    .join('')}</tbody></table></div>`;
+}
+
+function showStatus(message, error = false, target = status) {
+  target.textContent = message;
+  target.classList.toggle('error', error);
+}
+
+const errorMessages = {
+  FINANCE_FORBIDDEN: 'هذا الحساب لا يملك صلاحية الحسابات.',
+  FINANCE_SOURCE_CHANGED: 'تغيّرت مجموعة المبيعات. أعد فتح الفاتورة لمراجعة البنود.',
+  FINANCE_DRAFT_CHANGED: 'عُدلت المسودة في جلسة أخرى. أعد فتحها.',
+  FINANCE_ALREADY_APPROVED: 'هذه الفاتورة معتمدة بالفعل.',
+  FINANCE_INVALID_VALUES: 'راجع الأسعار والخصم. يقبل السعر منزلتين عشريتين.',
+  FINANCE_INCOMPLETE: 'أدخل رقم المحاسب، وأكمل التسعير وتأكد من ربط الزبون قبل الاعتماد.',
+};
+const errorText = (error) =>
+  ({
+    23505: 'رقم فاتورة المحاسب مستخدم في فاتورة أخرى.',
+    22003: 'المبلغ أكبر من القيمة المسموح بها.',
+    42501: 'هذا الحساب لا يملك صلاحية الحسابات.',
+    '42P01': 'جداول الحسابات غير مفعّلة بعد.',
+    PGRST205: 'جداول الحسابات غير مفعّلة بعد.',
+  })[error.code] ||
+  errorMessages[error.message] ||
+  'تعذر تنفيذ العملية. تحقق من الاتصال وأعد المحاولة.';
+
+async function rowsFor(resource, columns, order, filter) {
+  return readAllRows(() => {
+    const query = supabase
+      .from(resource)
+      .select(columns)
+      .order(order)
+      .order(resource === 'finance_customer_sales' ? 'party_id' : 'id');
+    return filter ? filter(query) : query;
+  });
+}
+
+async function load() {
+  if (customerPage && !customerId) {
+    [contacts, customerTotals] = await Promise.all([
+      rowsFor('business_contacts', 'id,name,brand_name', 'name', (query) =>
+        query.eq('kind', 'customers'),
+      ),
+      rowsFor('finance_customer_sales', '*', 'net'),
+    ]);
+  } else if (customerPage) {
+    [contacts, invoices, customerTotals] = await Promise.all([
+      rowsFor('business_contacts', 'id,name,brand_name', 'name', (query) =>
+        query.eq('kind', 'customers').eq('id', customerId),
+      ),
+      rowsFor('finance_sales_register', '*', 'issue_date', (query) =>
+        query.eq('party_id', customerId),
+      ),
+      rowsFor('finance_customer_sales', '*', 'net', (query) => query.eq('party_id', customerId)),
+    ]);
+  } else {
+    invoices = await rowsFor('finance_sales_register', '*', 'issue_date');
+  }
+  invoices.reverse();
+}
+
+function renderInvoiceList() {
+  const search = content.querySelector('[name="search"]').value.trim().toLowerCase();
+  const filter = content.querySelector('[name="status"]').value;
+  const list = invoices.filter(
+    (row) =>
+      (!filter || row.status === filter) &&
+      [row.accountant_number, serial(row.id), customerName(row), row.reference]
+        .join(' ')
+        .toLowerCase()
+        .includes(search),
+  );
+  content.querySelector('#finance-results').innerHTML = table(
+    ['مرجع الجرد', 'رقم فاتورة المحاسب', 'التاريخ', 'الزبون', 'الحالة', 'الصافي', ''],
+    list.slice(0, visibleCount).map((row) => [
+      `<bdi>${esc(serial(row.id))}</bdi>${row.is_return ? ' <span class="pill return-badge">مرتجع</span>' : ''}
+        ${row.reference ? `<div class="helper">${esc(row.reference)}</div>` : ''}`,
+      `<bdi>${esc(row.accountant_number || '—')}</bdi>`,
+      esc(row.issue_date),
+      row.party_id
+        ? `<a href="${customerLink(row.party_id)}">${esc(customerName(row))}</a>`
+        : esc(customerName(row)),
+      `${states[row.status]}${row.source_changed ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`,
+      esc(row.status === 'pending' ? '—' : money(row.total)),
+      `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${row.approved_at ? 'عرض الفاتورة' : 'فتح التسعير'}</button>`,
+    ]),
+    'لا توجد فواتير مطابقة.',
+  );
+  content.querySelector('#finance-more').hidden = list.length <= visibleCount;
+}
+
+function renderCustomerList() {
+  const search = content.querySelector('[name="search"]').value.trim().toLowerCase();
+  const totals = new Map(customerTotals.map((row) => [row.party_id, row]));
+  const list = contacts.filter((row) =>
+    `${row.name} ${row.brand_name}`.toLowerCase().includes(search),
+  );
+  content.querySelector('#finance-results').innerHTML = table(
+    ['الزبون', 'الاستجرار المعتمد', 'المرتجعات', 'صافي الاستجرار'],
+    list
+      .slice(0, visibleCount)
+      .map((row) => [
+        `<a href="${customerLink(row.id)}">${esc(row.name)}</a><div class="helper">${esc(row.brand_name)}</div>`,
+        ...['sales', 'returns', 'net'].map((key) => esc(money(totals.get(row.id)?.[key] ?? 0))),
+      ]),
+    'لا يوجد زبائن مطابقون.',
+  );
+  content.querySelector('#finance-more').hidden = list.length <= visibleCount;
+}
+
+function render() {
+  const directory = customerPage && !customerId;
+  const contact = contacts[0];
+  const summary = customerTotals[0];
+  if (customerPage && customerId && !contact) {
+    content.innerHTML = '<p>الزبون غير موجود. <a href="finance-customers.html">كل الزبائن</a></p>';
+    return;
+  }
+  if (contact && customerId) document.getElementById('page-title').textContent = contact.name;
+  content.innerHTML = `
+    ${
+      customerPage && customerId
+        ? `<div class="finance-actions"><a href="finance-customers.html" class="primary-link">كل الزبائن</a></div>
+      <div class="review-stats">
+        <div><span class="helper">الاستجرار المعتمد</span><strong>${esc(money(summary?.sales ?? 0))}</strong></div>
+        <div><span class="helper">المرتجعات</span><strong>${esc(money(summary?.returns ?? 0))}</strong></div>
+        <div><span class="helper">صافي الاستجرار</span><strong>${esc(money(summary?.net ?? 0))}</strong></div>
+      </div>`
+        : ''
+    }
+    <section class="entry-panel">
+      <div class="finance-filters">
+        <label>بحث<input type="search" name="search" placeholder="${directory ? 'اسم الزبون أو المصنع' : 'رقم الفاتورة أو الزبون أو المرجع'}"></label>
+        ${
+          directory
+            ? ''
+            : `<label>الحالة<select name="status"><option value="">كل الفواتير</option>
+          ${Object.entries(states)
+            .map(([key, value]) => `<option value="${key}">${value}</option>`)
+            .join('')}</select></label>`
+        }
+      </div>
+      <div id="finance-results"></div>
+      <div class="finance-actions"><button type="button" class="secondary" id="finance-more">إظهار المزيد</button></div>
+    </section>`;
+  refreshList();
+}
+
+function refreshList() {
+  if (customerPage && !customerId) renderCustomerList();
+  else renderInvoiceList();
+}
+
+async function readResult(request) {
+  const { data, error } = await request;
+  if (error) throw error;
+  return data;
+}
+
+function decimal(value) {
+  const normalized = value
+    .trim()
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 1632))
+    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 1776))
+    .replace('٫', '.');
+  if (!normalized) return null;
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(normalized)) throw new Error('FINANCE_INVALID_VALUES');
+  return Number(normalized);
+}
+
+function lineCents(quantity, price) {
+  if (price == null) return 0n;
+  const [integer, fraction = ''] = String(quantity).split('.');
+  const scale = 10n ** BigInt(fraction.length);
+  const units = BigInt(integer + fraction);
+  const priceCents = BigInt(Math.round(price * 100));
+  return (units * priceCents + scale / 2n) / scale;
+}
+
+function priceInputs() {
+  return [...dialog.querySelectorAll('[data-price]')];
+}
+
+function preview() {
+  const total = dialog.querySelector('#invoice-total');
+  try {
+    let gross = 0n;
+    for (const field of priceInputs()) {
+      const price = decimal(field.value);
+      const cents = lineCents(field.dataset.quantity, price);
+      gross += cents;
+      field.closest('tr').querySelector('[data-line-total]').textContent = money(
+        price == null ? null : Number(cents) / 100,
+      );
+    }
+    const discount = decimal(dialog.querySelector('[name="discount"]').value) ?? 0;
+    total.textContent = money((Number(gross) / 100 - discount) * (opened.is_return ? -1 : 1));
+  } catch {
+    total.textContent = '—';
+  }
+}
+
+function renderInvoice(invoice, saved, lines) {
+  const locked = Boolean(saved?.approved_at);
+  const prices = new Map(
+    (saved?.source_revision === invoice.revision ? saved.lines : []).map((line) => [
+      line.id,
+      line.price,
+    ]),
+  );
+  dialog.innerHTML = `<form id="finance-invoice-form">
+    <h2 id="invoice-title">${groupName(invoice)} <bdi>${esc(serial(invoice.id))}</bdi></h2>
+    <p>${esc(customerName(invoice))} · ${esc(invoice.issue_date)} · ${states[invoice.status]}</p>
+    ${invoice.reference ? `<p class="helper">${esc(invoice.reference)}</p>` : ''}
+    ${invoice.is_return && invoice.original_group_id ? `<p class="helper">مرجع البيع الأصلي ${esc(serial(invoice.original_group_id))}</p>` : ''}
+    ${invoice.source_changed ? '<p class="finance-warning">تغيّرت بيانات الجرد بعد الاعتماد. تُعرض النسخة المعتمدة.</p>' : ''}
+    ${!locked && saved && saved.source_revision !== invoice.revision ? '<p class="finance-warning">تغيّرت بيانات الجرد منذ المسودة. أعد تسعير البنود.</p>' : ''}
+    ${!locked && !invoice.party_id && !invoice.cash_customer ? '<p class="finance-warning">اربط الزبون من تعديل المجموعة في سجل المبيعات قبل الاعتماد.</p>' : ''}
+    <div class="finance-fields">
+      <label>رقم فاتورة المحاسب ${
+        locked
+          ? `<strong dir="ltr">${esc(saved.accountant_number)}</strong>`
+          : `<input name="number" maxlength="60" dir="ltr" value="${esc(saved?.accountant_number || '')}">`
+      }</label>
+      <label>خصم الفاتورة ${
+        locked
+          ? `<strong>${esc(money(saved.discount))}</strong>`
+          : `<input name="discount" inputmode="decimal" dir="ltr" value="${esc(saved?.discount ?? 0)}">`
+      }</label>
+    </div>
+    ${table(
+      ['الخامة واللون', 'الكمية', 'الأتواب', 'سعر الوحدة', 'قيمة البند'],
+      lines.map((line, index) => {
+        const url = line.image_path && getThumbnailImageUrl(line.image_path);
+        const price = locked ? line.price : prices.get(line.id);
+        return [
+          `${url ? `<img class="review-photo" src="${esc(url)}" width="48" height="48" alt="" loading="lazy">` : ''}${esc(line.material)} <span class="helper">${esc(line.color_code || '')} ${esc(line.color_name || '')}</span>`,
+          `${quantityFormat.format(line.quantity)} ${esc(unitLabel(line.unit))}`,
+          quantityFormat.format(line.rolls),
+          locked
+            ? esc(money(price))
+            : `<input data-price data-id="${esc(line.id)}" data-index="${index}" data-quantity="${esc(line.quantity)}"
+          aria-label="سعر البند ${index + 1}" inputmode="decimal" dir="ltr" value="${esc(price ?? '')}">
+          ${line.suggested_price == null ? '' : `<button type="button" class="secondary" data-suggestion="${esc(line.suggested_price)}">آخر سعر ${esc(money(line.suggested_price))}</button>`}
+          <button type="button" class="secondary" data-copy-price="${index}" title="طبّق على كل ألوان الخامة في الفاتورة">لكل الألوان</button>`,
+          `<span data-line-total>${locked ? esc(money(line.amount)) : '—'}</span>`,
+        ];
+      }),
+      'لا توجد بنود في هذه الفاتورة.',
+    )}
+    <p><strong>صافي الفاتورة <span id="invoice-total" class="finance-money">${esc(money(saved?.total))}</span></strong></p>
+    <p id="invoice-status" class="stock-message" role="status"></p>
+    <div class="finance-actions">
+      <button type="button" class="secondary" data-close>إغلاق</button>
+      ${
+        locked
+          ? '<button type="button" class="secondary" data-print>طباعة</button>'
+          : '<button type="submit" class="secondary" value="draft">حفظ مسودة</button><button type="submit" value="approve">اعتماد مالي</button>'
+      }
+    </div>
+  </form>`;
+  if (!locked) preview();
+}
+
+async function openInvoice(id) {
+  const invoice = invoices.find((item) => item.id === id);
+  if (!invoice) return;
+  const saved = await readResult(
+    supabase
+      .from('finance_sales_invoices')
+      .select('source_revision,version,accountant_number,approved_at,discount,total,lines')
+      .eq('id', id)
+      .maybeSingle(),
+  );
+  const lines = saved?.approved_at
+    ? saved.lines
+    : await readResult(supabase.rpc('finance_invoice_lines', { p_group: id }));
+  opened = { ...invoice, lines };
+  renderInvoice(opened, saved, lines);
+  dialog.showModal();
+}
+
+content.addEventListener('input', () => {
+  visibleCount = pageSize;
+  refreshList();
+});
+content.addEventListener('click', async (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.id === 'finance-more') {
+    visibleCount += pageSize;
+    refreshList();
+  }
+  if (!button.dataset.invoice || opening || dialog.open) return;
+  opening = true;
+  button.disabled = true;
+  try {
+    await openInvoice(button.dataset.invoice);
+  } catch (error) {
+    showStatus(errorText(error), true);
+  } finally {
+    opening = false;
+    button.disabled = false;
+  }
+});
+
+dialog.addEventListener('input', preview);
+dialog.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  if (button.hasAttribute('data-close')) dialog.close();
+  if (button.hasAttribute('data-print')) window.print();
+  if (button.hasAttribute('data-suggestion')) {
+    button.closest('td').querySelector('[data-price]').value = button.dataset.suggestion;
+    preview();
+  }
+  if (button.hasAttribute('data-copy-price')) {
+    const index = Number(button.dataset.copyPrice);
+    const fields = priceInputs();
+    const source = opened.lines[index];
+    for (const field of fields) {
+      const line = opened.lines[Number(field.dataset.index)];
+      if (line.material === source.material && line.unit === source.unit)
+        field.value = fields[index].value;
+    }
+    preview();
+  }
+});
+
+dialog.addEventListener('cancel', (event) => {
+  if (saving) event.preventDefault();
+});
+
+dialog.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (saving) return;
+  saving = true;
+  const form = event.target;
+  const feedback = form.querySelector('#invoice-status');
+  const buttons = [...form.querySelectorAll('button')];
+  buttons.forEach((button) => {
+    button.disabled = true;
+  });
+  const approve = event.submitter?.value === 'approve';
+  try {
+    await readResult(
+      supabase.rpc('save_finance_sales_invoice', {
+        p_group: opened.id,
+        p_revision: opened.revision,
+        p_version: opened.version ?? 0,
+        p_number: form.elements.number.value,
+        p_prices: Object.fromEntries(
+          priceInputs().map((field) => [field.dataset.id, decimal(field.value)]),
+        ),
+        p_discount: decimal(form.elements.discount.value) ?? 0,
+        p_approve: approve,
+      }),
+    );
+    dialog.close();
+    try {
+      await load();
+      refreshList();
+      if (customerPage) render();
+      showStatus(approve ? 'تم اعتماد الفاتورة.' : 'تم حفظ المسودة.');
+    } catch {
+      showStatus('تم الحفظ. أعد تحميل الصفحة لتحديث القائمة.', true);
+    }
+  } catch (error) {
+    showStatus(errorText(error), true, feedback);
+  } finally {
+    saving = false;
+    buttons.forEach((button) => {
+      button.disabled = false;
+    });
+  }
+});
+
+try {
+  await load();
+  render();
+  showStatus('');
+} catch (error) {
+  showStatus(errorText(error), true);
+}
