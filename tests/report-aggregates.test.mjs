@@ -96,3 +96,14 @@ test('all report entry points offer new modes without modifying the existing inv
     }
   }
 });
+
+test('sales and purchases reports include the 90-day period with matching date logic', () => {
+  const js = readFileSync(new URL('../js/reports-preview.js', import.meta.url), 'utf8');
+  assert.ok(js.includes("['7', '10', '30', '90'].includes(value)"));
+  for (const type of ['sales', 'purchases']) {
+    for (const suffix of ['report', 'report-preview', 'report-test']) {
+      const html = readFileSync(new URL(`../${type}-${suffix}.html`, import.meta.url), 'utf8');
+      assert.ok(html.includes('data-period="90">90 يوم</button>'));
+    }
+  }
+});

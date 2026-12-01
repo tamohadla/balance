@@ -139,7 +139,7 @@ function setPeriod(value) {
     a.setDate(1);
     a.setMonth(a.getMonth() - 1);
     b.setDate(0);
-  } else if (['7', '10', '30'].includes(value)) {
+  } else if (['7', '10', '30', '90'].includes(value)) {
     a.setDate(a.getDate() - Number(value) + 1);
   } else if (value === 'custom') {
     document
