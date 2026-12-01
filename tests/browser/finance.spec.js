@@ -12,7 +12,16 @@ const invoice = {
 };
 
 test('prices a warehouse invoice and submits a separate accountant reference', async ({ page }) => {
-  await mockBackend(page, { tableRows: { finance_sales_register: [invoice] } });
+  await mockBackend(page, {
+    tableRows: {
+      finance_sales_register: [invoice],
+      items: [
+        { id: 'item-1', main_category: 'محلي', sub_category: 'قطن' },
+        { id: 'item-2', main_category: 'محلي', sub_category: 'قطن' },
+        { id: 'item-3', main_category: 'محلي', sub_category: 'ريب' },
+      ],
+    },
+  });
   await page.goto('/finance-invoices.html');
   await expect(page.getByText('#ABCDEF12')).toBeVisible();
   await page.evaluate(async () => {
@@ -23,11 +32,30 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
           data: [
             {
               id: 'line1',
+              item_id: 'item-1',
               material: 'قطن',
               quantity: 10.125,
               rolls: 2,
               unit: 'kg',
               suggested_price: 20.22,
+            },
+            {
+              id: 'line2',
+              item_id: 'item-2',
+              material: 'قطن',
+              quantity: 1,
+              rolls: 1,
+              unit: 'kg',
+              suggested_price: 16,
+            },
+            {
+              id: 'line3',
+              item_id: 'item-3',
+              material: 'ريب',
+              quantity: 1,
+              rolls: 1,
+              unit: 'kg',
+              suggested_price: 30,
             },
           ],
           error: null,
@@ -39,9 +67,25 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   });
   await page.getByRole('button', { name: 'فتح التسعير' }).click();
   await page.getByLabel('رقم فاتورة المحاسب').fill('001-A');
-  await page.getByRole('button', { name: 'آخر سعر', exact: false }).click();
+  await page
+    .getByRole('button', { name: /^آخر سعر/ })
+    .first()
+    .click();
+  await page.getByLabel('سعر المجموعة').fill('20.22');
+  await page.getByRole('button', { name: 'تطبيق على المجموعة' }).click();
+  await expect(page.getByLabel('سعر البند 2')).toHaveValue('20.22');
+  await expect(page.getByLabel('سعر البند 3')).toHaveValue('');
+  await page.getByRole('button', { name: 'تعبئة آخر الأسعار للحقول الفارغة' }).click();
+  await expect(page.getByLabel('سعر البند 2')).toHaveValue('20.22');
+  await expect(page.getByLabel('سعر البند 3')).toHaveValue('30');
+  await expect(page.getByRole('link', { name: 'عرض الفاتورة في سجل المبيعات' })).toHaveAttribute(
+    'href',
+    'sales-review.html?group=' + invoice.id,
+  );
   await page.getByLabel('خصم الفاتورة').fill('٤٫٧٣');
-  await expect(page.locator('#invoice-total')).toContainText('٢٠٠٫٠٠');
+  await expect(page.locator('#invoice-gross')).toContainText('٢٥٤٫٩٥');
+  await expect(page.locator('#invoice-discount')).toContainText('٤٫٧٣');
+  await expect(page.locator('#invoice-total')).toContainText('٢٥٠٫٢٢');
   await page.getByRole('button', { name: 'اعتماد مالي' }).click();
   await expect(page.getByText('تم اعتماد الفاتورة.')).toBeVisible();
   expect(await page.evaluate(() => window.financeRequest)).toEqual({
@@ -51,7 +95,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
       p_revision: 3,
       p_version: 0,
       p_number: '001-A',
-      p_prices: { line1: 20.22 },
+      p_prices: { line1: 20.22, line2: 20.22, line3: 30 },
       p_discount: 4.73,
       p_approve: true,
     },

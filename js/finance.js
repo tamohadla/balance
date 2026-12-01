@@ -292,7 +292,10 @@ function priceInputs() {
 }
 
 function preview() {
+  if (!priceInputs().length) return;
   const total = dialog.querySelector('#invoice-total');
+  const grossCard = dialog.querySelector('#invoice-gross');
+  const discountCard = dialog.querySelector('#invoice-discount');
   try {
     let gross = 0n;
     for (const field of priceInputs()) {
@@ -304,9 +307,11 @@ function preview() {
       );
     }
     const discount = decimal(dialog.querySelector('[name="discount"]').value) ?? 0;
+    grossCard.textContent = money(Number(gross) / 100);
+    discountCard.textContent = money(discount);
     total.textContent = money((Number(gross) / 100 - discount) * (opened.is_return ? -1 : 1));
   } catch {
-    total.textContent = '—';
+    grossCard.textContent = discountCard.textContent = total.textContent = '—';
   }
 }
 
@@ -338,6 +343,22 @@ function renderInvoice(invoice, saved, lines) {
           : `<input name="discount" inputmode="decimal" dir="ltr" value="${esc(saved?.discount ?? 0)}">`
       }</label>
     </div>
+    ${
+      !locked && (opened.groups.length || lines.some((line) => line.suggested_price != null))
+        ? `<div class="finance-fields finance-pricing-tools">
+      ${
+        opened.groups.length
+          ? `<label>المجموعة الفرعية<select name="pricing-group">
+        ${opened.groups.map((group, index) => `<option value="${index}">${esc(group.label)}</option>`).join('')}
+      </select></label>
+      <label>سعر المجموعة<input name="group-price" inputmode="decimal" dir="ltr"></label>
+      <button type="button" class="secondary" data-apply-group>تطبيق على المجموعة</button>`
+          : ''
+      }
+      ${lines.some((line) => line.suggested_price != null) ? '<button type="button" class="secondary" data-fill-last>تعبئة آخر الأسعار للحقول الفارغة</button>' : ''}
+    </div>`
+        : ''
+    }
     ${table(
       ['الخامة واللون', 'الكمية', 'الأتواب', 'سعر الوحدة', 'قيمة البند'],
       lines.map((line, index) => {
@@ -358,7 +379,15 @@ function renderInvoice(invoice, saved, lines) {
       }),
       'لا توجد بنود في هذه الفاتورة.',
     )}
-    <p><strong>صافي الفاتورة <span id="invoice-total" class="finance-money">${esc(money(saved?.total))}</span></strong></p>
+    <div class="review-stats finance-totals">
+      <div><span class="helper">إجمالي البنود</span><strong id="invoice-gross">${esc(money(locked ? lines.reduce((sum, line) => sum + Math.round(Number(line.amount) * 100), 0) / 100 : null))}</strong></div>
+      <div><span class="helper">الخصم</span><strong id="invoice-discount">${esc(money(saved?.discount ?? 0))}</strong></div>
+      <div><span class="helper">صافي الفاتورة</span><strong id="invoice-total">${esc(money(saved?.total))}</strong></div>
+    </div>
+    <div class="finance-actions">
+      <a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.id)}" target="_blank" rel="noopener">عرض الفاتورة في سجل المبيعات</a>
+      ${invoice.is_return && invoice.original_group_id ? `<a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.original_group_id)}" target="_blank" rel="noopener">عرض فاتورة البيع الأصلية</a>` : ''}
+    </div>
     <p id="invoice-status" class="stock-message" role="status"></p>
     <div class="finance-actions">
       <button type="button" class="secondary" data-close>إغلاق</button>
@@ -370,6 +399,36 @@ function renderInvoice(invoice, saved, lines) {
     </div>
   </form>`;
   if (!locked) preview();
+}
+
+async function pricingGroups(lines) {
+  const itemIds = [...new Set(lines.map(({ item_id }) => item_id).filter(Boolean))];
+  const categories = new Map();
+  for (let start = 0; start < itemIds.length; start += 100) {
+    const items = await readResult(
+      supabase
+        .from('items')
+        .select('id,main_category,sub_category')
+        .in('id', itemIds.slice(start, start + 100)),
+    );
+    for (const item of items) categories.set(item.id, item);
+  }
+  const groups = new Map();
+  for (const line of lines) {
+    const item = categories.get(line.item_id);
+    if (!item?.sub_category) continue;
+    const key = JSON.stringify([item.main_category, item.sub_category, line.unit]);
+    if (!groups.has(key)) {
+      groups.set(key, {
+        label: [item.main_category, item.sub_category, unitLabel(line.unit)]
+          .filter(Boolean)
+          .join(' · '),
+        items: new Set(),
+      });
+    }
+    groups.get(key).items.add(line.id);
+  }
+  return [...groups.values()];
 }
 
 async function openInvoice(id) {
@@ -385,7 +444,7 @@ async function openInvoice(id) {
   const lines = saved?.approved_at
     ? saved.lines
     : await readResult(supabase.rpc('finance_invoice_lines', { p_group: id }));
-  opened = { ...invoice, lines };
+  opened = { ...invoice, lines, groups: saved?.approved_at ? [] : await pricingGroups(lines) };
   renderInvoice(opened, saved, lines);
   dialog.showModal();
 }
@@ -426,6 +485,32 @@ dialog.addEventListener('click', (event) => {
   if (button.hasAttribute('data-print')) window.print();
   if (button.hasAttribute('data-suggestion')) {
     button.closest('td').querySelector('[data-price]').value = button.dataset.suggestion;
+    preview();
+  }
+  if (button.hasAttribute('data-apply-group')) {
+    const form = dialog.querySelector('form');
+    const feedback = dialog.querySelector('#invoice-status');
+    try {
+      const price = decimal(form.elements['group-price'].value);
+      if (price == null) {
+        showStatus('أدخل سعر المجموعة الفرعية.', true, feedback);
+        return;
+      }
+      const group = opened.groups[Number(form.elements['pricing-group'].value)];
+      for (const field of priceInputs()) {
+        if (group.items.has(field.dataset.id)) field.value = String(price);
+      }
+      showStatus('', false, feedback);
+      preview();
+    } catch (error) {
+      showStatus(errorText(error), true, feedback);
+    }
+  }
+  if (button.hasAttribute('data-fill-last')) {
+    for (const field of priceInputs()) {
+      const price = opened.lines[Number(field.dataset.index)].suggested_price;
+      if (!field.value.trim() && price != null) field.value = String(price);
+    }
     preview();
   }
   if (button.hasAttribute('data-copy-price')) {
