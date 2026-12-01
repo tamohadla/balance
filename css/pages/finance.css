@@ -99,3 +99,136 @@ html[data-auth-pending] body > :not(#authGate) {
     grid-template-columns: 1fr;
   }
 }
+
+#finance-content [hidden] {
+  display: none !important;
+}
+
+.finance-profile-heading,
+.finance-view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.finance-profile-heading {
+  justify-content: space-between;
+  margin-block-end: 1rem;
+}
+
+.finance-profile-tabs {
+  margin-block: 1rem;
+}
+
+.finance-view-switch button[aria-pressed='true'],
+.finance-profile-tabs button[aria-pressed='true'] {
+  color: #fff;
+  background: #344685;
+  border-color: #344685;
+}
+
+.finance-customer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(245px, 100%), 1fr));
+  gap: 0.85rem;
+}
+
+.finance-customer-card,
+.finance-month {
+  border: 1px solid #e3e8f1;
+  border-radius: 12px;
+  background: #f8f9fd;
+  min-width: 0;
+  padding: 0.9rem;
+}
+
+.finance-card-name {
+  color: #344685;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.finance-customer-card dl {
+  margin: 0.65rem 0 0;
+}
+
+.finance-customer-card dl > div,
+.finance-month-net {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+}
+
+.finance-customer-card dl > div {
+  padding-block: 0.4rem;
+  border-top: 1px solid #e3e8f1;
+}
+
+.finance-customer-card dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.finance-profile-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+}
+
+#finance-overview h2 {
+  margin-block: 0 1rem;
+}
+
+.finance-monthly-chart {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.finance-month h3 {
+  margin-block: 0 0.4rem;
+  font-size: 0.98rem;
+}
+
+.finance-chart-series {
+  display: grid;
+  grid-template-columns: 5rem minmax(2rem, 1fr) minmax(4rem, auto);
+  align-items: center;
+  gap: 0.4rem;
+  margin-block: 0.3rem;
+}
+
+.finance-chart-meter {
+  width: 100%;
+  height: 0.65rem;
+  border: none;
+  border-radius: 1rem;
+  overflow: hidden;
+  background: #e5eaf5;
+}
+
+.finance-chart-meter.sales {
+  --finance-bar: #4b60ac;
+}
+
+.finance-chart-meter.returns {
+  --finance-bar: #a85e35;
+}
+
+.finance-chart-meter::-webkit-meter-bar {
+  background: #e5eaf5;
+  border: 0;
+}
+
+.finance-chart-meter::-webkit-meter-optimum-value {
+  background: var(--finance-bar);
+}
+
+.finance-chart-meter::-moz-meter-bar {
+  background: var(--finance-bar);
+}
+
+.finance-month-net {
+  padding-block-start: 0.35rem;
+  border-top: 1px solid #e3e8f1;
+}

@@ -133,12 +133,16 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
   await page.goto('/finance-customers.html');
   await page.getByRole('link', { name: customer.name }).click();
   await expect(page.getByRole('heading', { name: customer.name })).toBeVisible();
-  await expect(page.getByText('001-A')).toBeVisible();
   await expect(page.locator('.review-stats')).toContainText('١٥٩٫٥٦');
+  await expect(page.locator('#finance-months meter')).toHaveCount(2);
+  await expect(page.locator('#finance-last-sale')).toHaveText('2026-11-24');
+  await page.getByRole('button', { name: 'الفواتير', exact: true }).click();
+  await expect(page.getByText('001-A')).toBeVisible();
   await page.getByLabel('من تاريخ').fill('2026-11-25');
   await page.getByLabel('إلى تاريخ').fill('2026-11-25');
   await expect(page.getByText('001-A')).toBeHidden();
   await expect(page.getByText('RETURN-1', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'نظرة عامة', exact: true }).click();
   await expect(page.locator('[data-period-total="returns"]')).toContainText('٤٠٫٤٤');
   await expect(page.locator('[data-period-total="net"]')).toContainText('-٤٠٫٤٤');
   const preset = page.locator('[name="period-preset"]');
@@ -146,8 +150,9 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
   await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-11-01');
   await expect(page.getByLabel('إلى تاريخ')).toHaveValue('2026-11-30');
   await preset.selectOption('all');
-  await expect(page.getByText('001-A')).toBeVisible();
   await expect(page.locator('[data-period-total="net"]')).toContainText('١٥٩٫٥٦');
+  await page.getByRole('button', { name: 'الفواتير', exact: true }).click();
+  await expect(page.getByText('001-A')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
@@ -195,4 +200,32 @@ test('sales access alone does not reveal the financial shortcut', async ({ page 
   await page.goto('/sales-review.html?group=' + invoice.id);
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByRole('link', { name: 'التسعير المالي' })).toHaveCount(0);
+});
+
+test('switches between cards and table and sorts customer accounts', async ({ page }) => {
+  const other = { id: 'account-2', name: 'اسم آخر', brand_name: 'مصنع النور' };
+  await mockBackend(page, {
+    tableRows: {
+      business_contacts: [customer, other],
+      finance_sales_register: [
+        invoice,
+        { ...invoice, id: 'other-sale', party_id: other.id, issue_date: '2026-11-27' },
+      ],
+      finance_customer_sales: [
+        { party_id: customer.id, net: 100 },
+        { party_id: other.id, net: 12 },
+      ],
+    },
+  });
+  await page.goto('/finance-customers.html');
+  await expect(page.locator('.finance-customer-card')).toHaveCount(2);
+  await page.getByLabel('ترتيب الزبائن').selectOption('net');
+  await expect(page.locator('.finance-customer-card').first()).toContainText(customer.name);
+  await page.getByLabel('ترتيب الزبائن').selectOption('recent');
+  await expect(page.locator('.finance-customer-card').first()).toContainText(other.name);
+  await page.getByRole('button', { name: 'جدول', exact: true }).click();
+  await expect(page.getByRole('table')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'بحث' }).fill('مصنع النور');
+  await expect(page.getByRole('link', { name: customer.name })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: other.name })).toBeVisible();
 });

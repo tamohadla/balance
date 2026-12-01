@@ -1,3 +1,10 @@
+import {
+  customerCards,
+  decimalAmount,
+  moneyCents,
+  monthlySalesChart,
+  summarizeCustomer,
+} from './finance-customers-view.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabaseClient.js';
 import { readAllRows } from './core/pagination.js';
@@ -32,6 +39,8 @@ const pageSize = 30;
 let invoices = [];
 let contacts = [];
 let customerTotals = [];
+let latestSales = new Map();
+let directoryView = 'cards';
 let opened;
 let opening = false;
 let saving = false;
@@ -83,21 +92,31 @@ async function rowsFor(resource, columns, order, filter) {
 
 async function load() {
   if (customerPage && !customerId) {
-    [contacts, customerTotals] = await Promise.all([
+    const [directory, totals, sales] = await Promise.all([
       rowsFor('business_contacts', 'id,name,brand_name', 'name', (query) =>
         query.eq('kind', 'customers'),
       ),
       rowsFor('finance_customer_sales', '*', 'net'),
+      rowsFor('finance_sales_register', 'id,party_id,issue_date', 'issue_date', (query) =>
+        query.eq('is_return', false).not('party_id', 'is', null),
+      ),
     ]);
+    contacts = directory;
+    customerTotals = totals;
+    latestSales = new Map();
+    for (const sale of sales) {
+      if (!sale.issue_date) continue;
+      const previous = latestSales.get(sale.party_id);
+      if (!previous || sale.issue_date >= previous.issue_date) latestSales.set(sale.party_id, sale);
+    }
   } else if (customerPage) {
-    [contacts, invoices, customerTotals] = await Promise.all([
+    [contacts, invoices] = await Promise.all([
       rowsFor('business_contacts', 'id,name,brand_name', 'name', (query) =>
         query.eq('kind', 'customers').eq('id', customerId),
       ),
       rowsFor('finance_sales_register', '*', 'issue_date', (query) =>
         query.eq('party_id', customerId),
       ),
-      rowsFor('finance_customer_sales', '*', 'net', (query) => query.eq('party_id', customerId)),
     ]);
   } else {
     invoices = await rowsFor('finance_sales_register', '*', 'issue_date');
@@ -112,32 +131,23 @@ function periodInvoices() {
   const filtered = invalid
     ? []
     : invoices.filter(({ issue_date: date }) => (!from || date >= from) && (!to || date <= to));
-  return { filtered, active: Boolean(from || to), invalid };
+  return { filtered, invalid };
 }
 
-function renderPeriodTotals({ filtered, active, invalid }) {
+function renderPeriodTotals({ filtered, invalid }) {
   const message = content.querySelector('#finance-period-error');
   if (!message) return;
   message.hidden = !invalid;
-  let sales = 0n;
-  let returns = 0n;
-  for (const invoice of filtered) {
-    if (!invoice.approved_at || invoice.total == null) continue;
-    const [whole, fraction = ''] = String(invoice.total).replace(/^-/, '').split('.');
-    const cents = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
-    if (invoice.is_return) returns += cents;
-    else sales += cents;
-  }
-  const totals = active ? { sales, returns, net: sales - returns } : customerTotals[0];
+  const summary = summarizeCustomer(filtered);
   for (const target of content.querySelectorAll('[data-period-total]')) {
-    const value = totals?.[target.dataset.periodTotal] ?? 0;
-    const absolute = typeof value === 'bigint' && value < 0n ? -value : value;
-    const display =
-      typeof absolute === 'bigint'
-        ? `${value < 0n ? '-' : ''}${absolute / 100n}.${String(absolute % 100n).padStart(2, '0')}`
-        : value;
-    target.textContent = money(invalid ? null : display);
+    target.textContent = money(invalid ? null : decimalAmount(summary[target.dataset.periodTotal]));
   }
+  content.querySelector('#finance-last-sale').textContent = summary.latest?.issue_date || '—';
+  content.querySelector('#finance-last-sale-link').hidden = !summary.latest;
+  content.querySelector('#finance-last-sale-link').dataset.invoice = summary.latest?.id || '';
+  content.querySelector('#finance-months').innerHTML = invalid
+    ? ''
+    : monthlySalesChart(summary.months, money);
 }
 
 function applyPeriodPreset(preset) {
@@ -191,20 +201,41 @@ function renderInvoiceList() {
 
 function renderCustomerList() {
   const search = content.querySelector('[name="search"]').value.trim().toLowerCase();
+  const order = content.querySelector('[name="customer-sort"]').value;
   const totals = new Map(customerTotals.map((row) => [row.party_id, row]));
-  const list = contacts.filter((row) =>
-    `${row.name} ${row.brand_name}`.toLowerCase().includes(search),
-  );
-  content.querySelector('#finance-results').innerHTML = table(
-    ['الزبون', 'الاستجرار المعتمد', 'المرتجعات', 'صافي الاستجرار'],
-    list
-      .slice(0, visibleCount)
-      .map((row) => [
-        `<a href="${customerLink(row.id)}">${esc(row.name)}</a><div class="helper">${esc(row.brand_name)}</div>`,
-        ...['sales', 'returns', 'net'].map((key) => esc(money(totals.get(row.id)?.[key] ?? 0))),
-      ]),
-    'لا يوجد زبائن مطابقون.',
-  );
+  const list = contacts
+    .filter((contact) =>
+      `${contact.name} ${contact.brand_name || ''}`.toLowerCase().includes(search),
+    )
+    .map((contact) => ({
+      contact,
+      totals: totals.get(contact.id) || {},
+      latest: latestSales.get(contact.id),
+    }));
+  list.sort((a, b) => {
+    const byName = () => a.contact.name.localeCompare(b.contact.name, 'ar');
+    if (order === 'recent')
+      return (b.latest?.issue_date || '').localeCompare(a.latest?.issue_date || '') || byName();
+    if (order === 'net') {
+      const difference = moneyCents(b.totals.net) - moneyCents(a.totals.net);
+      return (difference === 0n ? 0 : difference > 0n ? 1 : -1) || byName();
+    }
+    return byName();
+  });
+  const visible = list.slice(0, visibleCount);
+  const emptyMessage = 'لا يوجد زبائن مطابقون.';
+  content.querySelector('#finance-results').innerHTML =
+    directoryView === 'cards' && visible.length
+      ? customerCards(visible, customerLink, money)
+      : table(
+          ['الزبون', 'الاستجرار المعتمد', 'المرتجعات', 'صافي الاستجرار', 'آخر فاتورة بيع'],
+          visible.map(({ contact, totals, latest }) => [
+            `<a href="${customerLink(contact.id)}">${esc(contact.name)}</a><div class="helper">${esc(contact.brand_name || '')}</div>`,
+            ...['sales', 'returns', 'net'].map((key) => esc(money(totals[key] ?? 0))),
+            `<bdi>${esc(latest?.issue_date || '—')}</bdi>`,
+          ]),
+          emptyMessage,
+        );
   content.querySelector('#finance-more').hidden = list.length <= visibleCount;
 }
 
@@ -216,40 +247,66 @@ function render() {
     return;
   }
   if (contact && customerId) document.getElementById('page-title').textContent = contact.name;
+  const profile = customerPage && customerId;
   content.innerHTML = `
     ${
-      customerPage && customerId
-        ? `<div class="finance-actions"><a href="finance-customers.html" class="primary-link">كل الزبائن</a></div>
-      <div class="review-stats">
-        <div><span class="helper">الاستجرار المعتمد</span><strong data-period-total="sales"></strong></div>
-        <div><span class="helper">المرتجعات</span><strong data-period-total="returns"></strong></div>
-        <div><span class="helper">صافي الاستجرار</span><strong data-period-total="net"></strong></div>
-      </div>`
-        : ''
-    }
-    <section class="entry-panel">
+      profile
+        ? `<div class="finance-profile-heading">
+      ${contact.brand_name ? `<span class="helper">${esc(contact.brand_name)}</span>` : ''}
+      <a href="finance-customers.html" class="secondary">كل الزبائن</a>
+    </div>
+    <section class="entry-panel finance-profile-period">
       <div class="finance-filters">
-        ${
-          customerPage && customerId
-            ? `<label>الفترة<select name="period-preset">
+        <label>الفترة<select name="period-preset">
           <option value="all">كل الفترات</option><option value="current">هذا الشهر</option>
           <option value="previous">الشهر الماضي</option><option value="custom">موسم / فترة مخصصة</option>
         </select></label>
         <label>من تاريخ<input type="date" name="period-from"></label>
-        <label>إلى تاريخ<input type="date" name="period-to"></label>`
-            : ''
-        }
+        <label>إلى تاريخ<input type="date" name="period-to"></label>
+      </div>
+      <p id="finance-period-error" class="stock-message error" role="status" hidden>تاريخ البداية يجب أن يسبق أو يساوي تاريخ النهاية.</p>
+    </section>
+    <nav class="stock-tabs finance-profile-tabs" aria-label="ملف الزبون">
+      <button type="button" class="secondary" data-profile-tab="overview" aria-controls="finance-overview" aria-pressed="true">نظرة عامة</button>
+      <button type="button" class="secondary" data-profile-tab="invoices" aria-controls="finance-invoice-panel" aria-pressed="false">الفواتير</button>
+    </nav>
+    <div id="finance-overview">
+      <div class="review-stats finance-profile-stats">
+        <div><span class="helper">الاستجرار المعتمد</span><strong data-period-total="sales"></strong></div>
+        <div><span class="helper">المرتجعات</span><strong data-period-total="returns"></strong></div>
+        <div><span class="helper">صافي الاستجرار</span><strong data-period-total="net"></strong></div>
+        <div><span class="helper">آخر فاتورة بيع</span><strong id="finance-last-sale" dir="ltr"></strong>
+          <button type="button" class="secondary" id="finance-last-sale-link" hidden>عرض آخر فاتورة</button></div>
+      </div>
+      <section class="entry-panel">
+        <h2>الاستجرار والمرتجعات شهريًا</h2>
+        <div id="finance-months"></div>
+      </section>
+    </div>`
+        : ''
+    }
+    <section class="entry-panel" id="finance-invoice-panel" ${profile ? 'hidden' : ''}>
+      <div class="finance-filters">
         <label>بحث<input type="search" name="search" placeholder="${directory ? 'اسم الزبون أو المصنع' : 'رقم الفاتورة أو الزبون أو المرجع'}"></label>
         ${
           directory
-            ? ''
+            ? `
+          <label>ترتيب الزبائن<select name="customer-sort">
+            <option value="name">اسم الزبون</option>
+            <option value="net">الأعلى صافي استجرار</option>
+            <option value="recent">أحدث فاتورة بيع</option>
+          </select></label>
+          <div class="finance-view-switch" role="group" aria-label="طريقة عرض الزبائن">
+            <button type="button" class="secondary" data-customer-view="cards" aria-pressed="true">بطاقات</button>
+            <button type="button" class="secondary" data-customer-view="table" aria-pressed="false">جدول</button>
+          </div>`
             : `<label>الحالة<select name="status"><option value="">كل الفواتير</option>
-          ${Object.entries(states)
-            .map(([key, value]) => `<option value="${key}">${value}</option>`)
-            .join('')}</select></label>`
+            ${Object.entries(states)
+              .map(([key, value]) => `<option value="${key}">${value}</option>`)
+              .join('')}
+          </select></label>`
         }
       </div>
-      ${customerPage && customerId ? '<p id="finance-period-error" class="stock-message error" role="status" hidden>تاريخ البداية يجب أن يسبق أو يساوي تاريخ النهاية.</p>' : ''}
       <div id="finance-results"></div>
       <div class="finance-actions"><button type="button" class="secondary" id="finance-more">إظهار المزيد</button></div>
     </section>`;
@@ -460,6 +517,23 @@ content.addEventListener('input', ({ target }) => {
 content.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.dataset.customerView) {
+    directoryView = button.dataset.customerView;
+    for (const choice of content.querySelectorAll('[data-customer-view]')) {
+      choice.setAttribute('aria-pressed', String(choice === button));
+    }
+    renderCustomerList();
+    return;
+  }
+  if (button.dataset.profileTab) {
+    const overview = button.dataset.profileTab === 'overview';
+    for (const choice of content.querySelectorAll('[data-profile-tab]')) {
+      choice.setAttribute('aria-pressed', String(choice === button));
+    }
+    content.querySelector('#finance-overview').hidden = !overview;
+    content.querySelector('#finance-invoice-panel').hidden = overview;
+    return;
+  }
   if (button.id === 'finance-more') {
     visibleCount += pageSize;
     refreshList();
