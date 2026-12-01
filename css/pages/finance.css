@@ -78,3 +78,24 @@ html[data-auth-pending] body > :not(#authGate) {
     overflow: visible;
   }
 }
+
+.finance-pricing-tools {
+  align-items: end;
+}
+
+.finance-totals {
+  margin-block: 1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.finance-dialog [data-suggestion] {
+  display: block;
+  margin-block: 0.3rem;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 480px) {
+  .finance-totals {
+    grid-template-columns: 1fr;
+  }
+}
