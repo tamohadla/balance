@@ -30,8 +30,14 @@ test('report invoice details follow the same stock ordering for design and color
     arranged.map((x) => x.id),
     ['d01', 'd05', 'd06c1', 'd06c2', 'd06c3', 'd10c2', 'd10c3'],
   );
-  assert.deepEqual(lines.map((x) => x.id), originalIds);
-  assert.equal(arranged.reduce((s, l) => s + l.qty_main_out, 0), 70);
+  assert.deepEqual(
+    lines.map((x) => x.id),
+    originalIds,
+  );
+  assert.equal(
+    arranged.reduce((s, l) => s + l.qty_main_out, 0),
+    70,
+  );
 });
 
 test('grouped invoice UI and CSV use the same line ordering helper', () => {
