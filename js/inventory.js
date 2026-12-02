@@ -1,6 +1,6 @@
 import { createActionMenu } from './ui/action-menu.js';
 import { selectInventoryRows, categoryOptions, buildPreordersState } from './inventory/model.js';
-import { createInventoryView } from './inventory/view.js';
+import { createInventoryView } from './inventory/view.js?v=movement-party-1';
 import {
   restoreInventoryView,
   persistInventoryView,
@@ -16,7 +16,7 @@ import {
 } from './reconciliation-service.js';
 import { canManage } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
-import { readStock, readItemMoves } from './inventory-data.js';
+import { readStock, readItemMoves } from './inventory-data.js?v=movement-party-1';
 import { STOCK_FILTERS } from './inventory-model.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
