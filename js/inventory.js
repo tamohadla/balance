@@ -391,6 +391,17 @@ function handleItemAction(btn) {
   else if (act === 'edit-item' && isAdmin)
     window.open(`./items.html?item=${encodeURIComponent(itemId)}&status=all`, '_blank', 'noopener');
   else if (act === 'view-orders') historyDialogs.openOrders(itemId);
+  else if (act === 'print-sticker') {
+    const row = allRows.find((entry) => String(entry.id) === itemId);
+    if (!row) return;
+
+    const label = new URLSearchParams({
+      fabric: row.item_name || row.sub_category || '',
+      color: row.color_name || '',
+      code: row.color_code ?? '',
+    });
+    window.open(`./stock-sticker.html#${label}`, '_blank', 'noopener');
+  }
 }
 
 $('imageModal').addEventListener('click', () => {

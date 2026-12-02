@@ -119,6 +119,7 @@ export function createInventoryView({
           <div class="inventory-row-actions">
             <button type="button" class="secondary" data-act="view-orders" data-id="${escapeHtml(r.id)}">الطلبات (${orderCount})</button>
             <button type="button" class="secondary" data-act="view-moves" data-id="${escapeHtml(r.id)}">حركة المادة</button>
+            <button type="button" class="secondary" data-act="print-sticker" data-id="${escapeHtml(r.id)}">طباعة ستيكر</button>
             ${
               canWrite || isAdmin
                 ? `
