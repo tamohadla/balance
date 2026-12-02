@@ -33,7 +33,7 @@ export function readItemMoves(itemId) {
     supabase
       .from('stock_moves')
       .select(
-        'id,item_id,type,move_date,created_at,entry_group_id,note,qty_main_in,qty_main_out,qty_rolls_in,qty_rolls_out',
+        'id,item_id,type,move_date,created_at,entry_group_id,note,qty_main_in,qty_main_out,qty_rolls_in,qty_rolls_out,stock_entry_groups(party_name)',
       )
       .eq('item_id', itemId)
       .order('id'),

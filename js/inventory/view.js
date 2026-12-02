@@ -168,8 +168,9 @@ export function createInventoryView({
       const deltaRolls = Number(m.qty_rolls_in || 0) - Number(m.qty_rolls_out || 0);
       const html = `
         <tr>
-          <td>${escapeHtml(formatDate(m.move_date))}</td>
+          <td>${escapeHtml(m.move_date ? new Date(m.move_date).toLocaleDateString('ar-EG', { timeZone: 'UTC' }) : '—')}</td>
           <td>${m.entry_group_id ? `<a href="${m.type === 'purchase' ? 'purchases' : 'sales'}-review.html?group=${encodeURIComponent(m.entry_group_id)}">${escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))} ←</a>` : escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))}</td>
+          <td>${escapeHtml(m.stock_entry_groups?.party_name || '—')}</td>
           <td>${deltaMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))}</td>
           <td>${deltaRolls}</td>
           <td>${runningMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))} / ${runningRolls} توب</td>
@@ -183,7 +184,7 @@ export function createInventoryView({
 
     return movesRows.length
       ? movesRows.join('')
-      : `<tr><td colspan="6">لا توجد حركات لهذا الصنف.</td></tr>`;
+      : `<tr><td colspan="7">لا توجد حركات لهذا الصنف.</td></tr>`;
   }
   function ordersHtml(details) {
     if (!details.length) return `<tr><td colspan="6">لا توجد طلبات قائمة لهذه المادة.</td></tr>`;
