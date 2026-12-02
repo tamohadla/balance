@@ -122,9 +122,10 @@ for (const width of widths) {
     const trigger = page.locator('[data-action-menu]');
     const menu = page.locator('.inventory-actions-menu');
     const visible = page.locator('.cell-actions button:visible');
-    await expect(visible).toHaveCount(3);
+    await expect(visible).toHaveCount(4);
     await expect(visible.nth(0)).toContainText('الطلبات');
     await expect(visible.nth(1)).toHaveText('حركة المادة');
+    await expect(visible.nth(2)).toHaveText('طباعة ستيكر');
     await expect(trigger).toHaveAttribute('aria-label', /إجراءات المادة/);
     await trigger.click();
     await expect(trigger).toHaveAttribute('aria-expanded', 'true');
@@ -207,7 +208,8 @@ for (const name of ['purchases', 'sales']) {
 test('inventory actions keep existing viewer and assistant visibility', async ({ page }) => {
   await mockBackend(page, { role: 'viewer' });
   await ready(page, 'inventory');
-  await expect(page.locator('.cell-actions button:visible')).toHaveCount(2);
+  await expect(page.locator('.cell-actions button:visible')).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'طباعة ستيكر' })).toBeVisible();
   await expect(page.locator('[data-action-menu]')).toHaveCount(0);
   await mockBackend(page, { role: 'assistant', permissions: { inventory: 'manage' } });
   await ready(page, 'inventory');
