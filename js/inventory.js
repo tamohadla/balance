@@ -400,7 +400,7 @@ function handleItemAction(btn) {
       color: row.color_name || '',
       code: row.color_code ?? '',
     });
-    window.open(`./stock-sticker.html#${label}`, '_blank', 'noopener');
+    window.open(`./stock-sticker.html?v=2#${label}`, '_blank', 'noopener');
   }
 }
 
