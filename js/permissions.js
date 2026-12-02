@@ -17,6 +17,7 @@ export const PAGE_SECTIONS = {
   'import-printed.html': 'items',
   'import-v2.html': 'items',
   'inventory.html': 'inventory',
+  'stock-sticker.html': 'inventory',
   'purchases.html': 'purchases',
   'purchases-review.html': 'purchases',
   'purchases-report.html': 'purchases',

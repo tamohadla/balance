@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-auth-pending>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>طباعة ستيكر | ADLATEX</title>
+    <link rel="stylesheet" href="css/auth.css?v=code-quality-1" />
+    <style>
+      html[data-auth-pending] body > :not(#authGate) {
+        display: none !important;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          16px Arial,
+          sans-serif;
+        background: #f1f3f5;
+        color: #000;
+      }
+      form {
+        width: min(92%, 420px);
+        margin: 24px auto;
+        display: grid;
+        gap: 12px;
+      }
+      h1 {
+        font-size: 21px;
+        margin: 0;
+      }
+      label {
+        display: grid;
+        gap: 4px;
+      }
+      input,
+      button {
+        font: inherit;
+        padding: 8px;
+      }
+      button {
+        background: #20283b;
+        color: white;
+        border: 0;
+        cursor: pointer;
+      }
+      .sheet {
+        margin: 20px auto;
+        width: 55mm;
+      }
+      .sticker {
+        width: 55mm;
+        height: 40mm;
+        padding: 2mm;
+        overflow: hidden;
+        background: white;
+        display: grid;
+        grid-template-rows: 14mm 11mm 11mm;
+        text-align: center;
+      }
+      .sticker > * {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        white-space: nowrap;
+      }
+      .brand {
+        direction: ltr;
+        font:
+          9mm 'Times New Roman',
+          serif;
+        border-bottom: 0.25mm solid;
+      }
+      .fabric {
+        font-size: 4.6mm;
+        font-weight: bold;
+        border-bottom: 0.25mm solid;
+      }
+      .color {
+        font-size: 5.4mm;
+        font-weight: bold;
+      }
+      .extra {
+        display: none;
+      }
+      @page {
+        size: 55mm 40mm;
+        margin: 0;
+      }
+      @media print {
+        body {
+          background: white;
+        }
+        body > :not(.sheet) {
+          display: none !important;
+        }
+        .sheet {
+          margin: 0;
+        }
+        .sticker {
+          break-inside: avoid;
+        }
+        .sticker + .sticker {
+          break-before: page;
+        }
+        .extra {
+          display: grid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="authGate" role="status">
+      جارٍ التحقق من الدخول… <a href="login.html">تسجيل الدخول</a>
+    </div>
+    <form id="settings">
+      <h1>ستيكر المخزون · 55 × 40 مم</h1>
+
+      <label
+        >عدد النسخ<input id="count" type="number" min="1" max="200" value="1" required
+      /></label>
+      <button>طباعة ستيكر</button>
+    </form>
+    <main id="sheet" class="sheet"></main>
+    <template id="label">
+      <section class="sticker">
+        <div class="brand">ADLATEX</div>
+        <div class="fabric"><span></span></div>
+        <div class="color">
+          <span
+            ><bdi class="name"></bdi><span class="separator"> - </span
+            ><bdi class="code" dir="ltr"></bdi
+          ></span>
+        </div>
+      </section>
+    </template>
+    <script type="module">
+      import { requireAccess } from './js/auth-guard.js';
+      await requireAccess();
+
+      const settings = document.querySelector('#settings');
+      const sheet = document.querySelector('#sheet');
+      const template = document.querySelector('#label');
+      const label = new URLSearchParams(location.hash.slice(1));
+      const fabric = label.get('fabric')?.trim() || '';
+      const color = label.get('color')?.trim() || '';
+      const code = label.get('code')?.trim() || '';
+
+      if (!fabric) {
+        settings.querySelector('button').disabled = true;
+        const message = document.createElement('p');
+        message.textContent = 'افتح معاينة الستيكر من صفحة المخزون.';
+        settings.append(message);
+      }
+
+      function fit(row) {
+        let size = parseFloat(getComputedStyle(row).fontSize);
+        while (row.firstElementChild.getBoundingClientRect().width > row.clientWidth && size > 6) {
+          size -= 0.5;
+          row.style.fontSize = size + 'px';
+        }
+      }
+
+      function render(copies = 1) {
+        const sticker = template.content.firstElementChild.cloneNode(true);
+        sticker.querySelector('.fabric span').textContent = fabric;
+        sticker.querySelector('.name').textContent = color;
+        sticker.querySelector('.code').textContent = code;
+        sticker.querySelector('.separator').hidden = !(color && code);
+        sheet.replaceChildren(sticker);
+        sticker.querySelectorAll('.fabric, .color').forEach(fit);
+
+        for (let index = 1; index < copies; index++) {
+          const copy = sticker.cloneNode(true);
+          copy.classList.add('extra');
+          sheet.append(copy);
+        }
+      }
+
+      settings.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (!fabric) return;
+        render(settings.elements.count.valueAsNumber);
+        window.print();
+      });
+      window.addEventListener('beforeprint', () => {
+        if (fabric) render(settings.checkValidity() ? settings.elements.count.valueAsNumber : 1);
+      });
+      if (fabric) render();
+    </script>
+    <script type="module" src="js/session-ui.js?v=code-quality-1"></script>
+  </body>
+</html>

@@ -5,6 +5,7 @@ export const APP_PAGES = new Set([
   'item-groups.html',
   'image-preview.html',
   'inventory.html',
+  'stock-sticker.html',
   'purchases.html',
   'sales.html',
   'purchases-review.html',
