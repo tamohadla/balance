@@ -4,6 +4,7 @@ import { thumbnailPath } from './image-variants.js';
 import { REPORT_BATCH_SIZE, visibleReportRows, nextReportRows } from './report-visible.js';
 import { aggregateReportLines } from './report-aggregates.js';
 import { renderReportAggregates } from './report-aggregate-view.js';
+import { sortReportInvoiceLines } from './report-line-order.js';
 import {
   REPORT_PARTY_UNASSIGNED,
   reportPartyName,
@@ -442,7 +443,7 @@ function buildRows() {
 function groupDetail(lines) {
   return (
     '<table class="mini-table"><thead><tr><th>الصنف واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأثواب</th><th>ملاحظة</th></tr></thead><tbody>' +
-    lines
+    sortReportInvoiceLines(lines)
       .map(
         (m) =>
           '<tr><td>' +
@@ -661,7 +662,7 @@ function downloadCsv() {
       ],
     ];
     for (const g of displayRows)
-      for (const m of filteredGroupMoves.get(g.id) || []) {
+      for (const m of sortReportInvoiceLines(filteredGroupMoves.get(g.id) || [])) {
         data.push([
           g.id,
           title(g),
