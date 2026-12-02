@@ -71,6 +71,9 @@ test('every business page has a gate and the shared client waits for authorizati
         'utf8',
       );
       assert.match(previewSource, /await requireAccess\(\)/);
+    } else if (page === 'stock-sticker.html') {
+      assert.match(html, /await requireAccess\(\)/);
+      assert.doesNotMatch(html, /js\/session-ui\.js/);
     } else {
       assert.match(html, /js\/session-ui\.js/);
     }
