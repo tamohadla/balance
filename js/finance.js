@@ -7,6 +7,7 @@ import {
 } from './finance-customers-view.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabaseClient.js';
+import { sortInventoryRows } from './inventory/model.js';
 import { readAllRows } from './core/pagination.js';
 import { escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
 
@@ -386,20 +387,25 @@ function renderInvoice(invoice, saved, lines) {
     ]),
   );
   dialog.innerHTML = `<form id="finance-invoice-form">
+    <header class="finance-invoice-heading">
+      <div>
     <h2 id="invoice-title">${groupName(invoice)} <bdi>${esc(serial(invoice.id))}</bdi></h2>
-    <p>${esc(customerName(invoice))} · ${esc(invoice.issue_date)} · ${states[invoice.status]}</p>
+    <p class="finance-invoice-meta"><strong>${esc(customerName(invoice))}</strong> <bdi>${esc(invoice.issue_date)}</bdi></p>
+      </div>
+      <span class="finance-invoice-state" data-state="${locked ? 'approved' : invoice.status}">${states[invoice.status]}</span>
+    </header>
     ${invoice.reference ? `<p class="helper">${esc(invoice.reference)}</p>` : ''}
     ${invoice.is_return && invoice.original_group_id ? `<p class="helper">مرجع البيع الأصلي ${esc(serial(invoice.original_group_id))}</p>` : ''}
-    ${invoice.source_changed ? '<p class="finance-warning">تغيّرت بيانات الجرد بعد الاعتماد. تُعرض النسخة المعتمدة.</p>' : ''}
-    ${!locked && saved && saved.source_revision !== invoice.revision ? '<p class="finance-warning">تغيّرت بيانات الجرد منذ المسودة. أعد تسعير البنود.</p>' : ''}
-    ${!locked && !invoice.party_id && !invoice.cash_customer ? '<p class="finance-warning">اربط الزبون من تعديل المجموعة في سجل المبيعات قبل الاعتماد.</p>' : ''}
+    ${invoice.source_changed ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد بعد الاعتماد. تُعرض النسخة المعتمدة.</p>' : ''}
+    ${!locked && saved && saved.source_revision !== invoice.revision ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد منذ المسودة. أعد تسعير البنود.</p>' : ''}
+    ${!locked && !invoice.party_id && !invoice.cash_customer ? '<p class="finance-warning" data-screen-only>اربط الزبون من تعديل المجموعة في سجل المبيعات قبل الاعتماد.</p>' : ''}
     <div class="finance-fields">
       <label>رقم فاتورة المحاسب ${
         locked
-          ? `<strong dir="ltr">${esc(saved.accountant_number)}</strong>`
+          ? `<strong><bdi>${esc(saved.accountant_number)}</bdi></strong>`
           : `<input name="number" maxlength="60" dir="ltr" value="${esc(saved?.accountant_number || '')}">`
       }</label>
-      <label>خصم الفاتورة ${
+      <label ${locked ? 'data-screen-only' : ''}>خصم الفاتورة ${
         locked
           ? `<strong>${esc(money(saved.discount))}</strong>`
           : `<input name="discount" inputmode="decimal" dir="ltr" value="${esc(saved?.discount ?? 0)}">`
@@ -427,7 +433,7 @@ function renderInvoice(invoice, saved, lines) {
         const url = line.image_path && getThumbnailImageUrl(line.image_path);
         const price = locked ? line.price : prices.get(line.id);
         return [
-          `${url ? `<img class="review-photo" src="${esc(url)}" width="48" height="48" alt="" loading="lazy">` : ''}${esc(line.material)} <span class="helper">${esc(line.color_code || '')} ${esc(line.color_name || '')}</span>`,
+          `<div class="finance-line-item">${url ? `<img src="${esc(url)}" width="48" height="48" alt="" loading="lazy">` : ''}<div><strong>${esc(line.material)}</strong><span class="helper">${esc([line.color_code, line.color_name].filter(Boolean).join(' · '))}</span></div></div>`,
           `${quantityFormat.format(line.quantity)} ${esc(unitLabel(line.unit))}`,
           quantityFormat.format(line.rolls),
           locked
@@ -446,22 +452,22 @@ function renderInvoice(invoice, saved, lines) {
       <div><span class="helper">الخصم</span><strong id="invoice-discount">${esc(money(saved?.discount ?? 0))}</strong></div>
       <div><span class="helper">صافي الفاتورة</span><strong id="invoice-total">${esc(money(saved?.total))}</strong></div>
     </div>
-    <div class="finance-actions">
+    <div class="finance-actions finance-source-links" data-screen-only>
       <a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.id)}" target="_blank" rel="noopener">عرض الفاتورة في سجل المبيعات</a>
       ${invoice.is_return && invoice.original_group_id ? `<a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.original_group_id)}" target="_blank" rel="noopener">عرض فاتورة البيع الأصلية</a>` : ''}
     </div>
-    <p id="invoice-status" class="stock-message" role="status"></p>
-    <div class="finance-actions">
+    <p data-screen-only id="invoice-status" class="stock-message" role="status"></p>
+    <footer class="finance-actions finance-invoice-footer" data-screen-only>
       <button type="button" class="secondary" data-close>إغلاق</button>
       ${
         locked
-          ? '<button type="button" class="secondary" data-print>طباعة</button>'
+          ? '<button type="button" data-print>طباعة الفاتورة</button>'
           : writable
             ? '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>' +
               (canApprove ? '<button type="submit" value="approve">اعتماد مالي</button>' : '')
             : ''
       }
-    </div>
+    </footer>
   </form>`;
   if (!locked) preview();
   if (!writable)
@@ -472,21 +478,25 @@ function renderInvoice(invoice, saved, lines) {
       .forEach((control) => (control.disabled = true));
 }
 
-async function pricingGroups(lines) {
+async function invoiceItems(lines) {
   const itemIds = [...new Set(lines.map(({ item_id }) => item_id).filter(Boolean))];
   const categories = new Map();
   for (let start = 0; start < itemIds.length; start += 100) {
     const items = await readResult(
       supabase
         .from('items')
-        .select('id,main_category,sub_category')
+        .select('id,main_category,sub_category,item_name,color_code')
         .in('id', itemIds.slice(start, start + 100)),
     );
     for (const item of items) categories.set(item.id, item);
   }
+  return categories;
+}
+
+function pricingGroups(lines, items) {
   const groups = new Map();
   for (const line of lines) {
-    const item = categories.get(line.item_id);
+    const item = items.get(line.item_id);
     if (!item?.sub_category) continue;
     const key = JSON.stringify([item.main_category, item.sub_category, line.unit]);
     if (!groups.has(key)) {
@@ -512,10 +522,31 @@ async function openInvoice(id) {
       .eq('id', id)
       .maybeSingle(),
   );
-  const lines = saved?.approved_at
+  const sourceLines = saved?.approved_at
     ? saved.lines
     : await readResult(supabase.rpc('finance_invoice_lines', { p_group: id }));
-  opened = { ...invoice, lines, groups: saved?.approved_at ? [] : await pricingGroups(lines) };
+  const items = await invoiceItems(sourceLines).catch((error) => {
+    // An approved snapshot remains readable if the inventory lookup is unavailable.
+    if (!saved?.approved_at) throw error;
+    return new Map();
+  });
+  const lines = sortInventoryRows(
+    [...sourceLines]
+      .sort((a, b) => a.id.localeCompare(b.id))
+      .map((line) => ({
+        item_name: line.material,
+        color_code: line.color_code,
+        ...items.get(line.item_id),
+        line,
+      })),
+    'default',
+  ).map(({ line }) => line);
+  opened = {
+    ...invoice,
+    accountant_number: saved?.accountant_number ?? invoice.accountant_number,
+    lines,
+    groups: saved?.approved_at ? [] : pricingGroups(lines, items),
+  };
   renderInvoice(opened, saved, lines);
   dialog.showModal();
 }
@@ -565,12 +596,97 @@ content.addEventListener('click', async (event) => {
   }
 });
 
+function addPrintDetails(copy, lines) {
+  const table = copy.querySelector('table');
+  if (!table) return;
+  const dateHeading = document.createElement('th');
+  dateHeading.scope = 'col';
+  dateHeading.textContent = 'تاريخ الحركة';
+  table.tHead.rows[0].children[0].after(dateHeading);
+
+  const quantities = new Map();
+  let rolls = 0;
+  for (const [index, row] of [...table.tBodies[0].rows].entries()) {
+    const line = lines[index];
+    const date = row.insertCell(1);
+    date.dir = 'ltr';
+    date.textContent = line.move_date || '—';
+    quantities.set(line.unit, (quantities.get(line.unit) || 0) + Number(line.quantity));
+    rolls += Number(line.rolls);
+  }
+
+  const summary = document.createElement('p');
+  summary.className = 'finance-print-quantities';
+  const totals = [...quantities].map(
+    ([unit, value]) => `${quantityFormat.format(value)} ${unitLabel(unit)}`,
+  );
+  summary.textContent = `إجمالي الكمية: ${totals.join(' · ')} · ${quantityFormat.format(rolls)} توب`;
+  table.parentElement.after(summary);
+}
+
+async function printInvoice(button) {
+  button.disabled = true;
+  const form = button.form;
+  const images = [...form.querySelectorAll('img')];
+  let deadline;
+  try {
+    for (const img of images) img.loading = 'eager';
+    await Promise.race([
+      Promise.allSettled(images.map((img) => img.decode())),
+      new Promise((resolve) => {
+        deadline = setTimeout(resolve, 3000);
+      }),
+    ]);
+    if (!dialog.open || !form.isConnected) return;
+
+    document.querySelector('.finance-print-sheet')?.remove();
+    const sheet = document.createElement('article');
+    sheet.className = 'finance-print-sheet';
+    const copy = form.cloneNode(true);
+    copy.querySelectorAll('img').forEach((img, index) => {
+      if (!images[index].naturalWidth) img.remove();
+    });
+    copy.querySelectorAll('[data-screen-only]').forEach((node) => node.remove());
+    copy.querySelectorAll('[id], [tabindex]').forEach((node) => {
+      node.removeAttribute('id');
+      node.removeAttribute('tabindex');
+    });
+    addPrintDetails(copy, opened.lines);
+    sheet.append(...copy.childNodes);
+    document.body.append(sheet);
+    const originalTitle = document.title;
+    document.title = [opened.accountant_number, customerName(opened), opened.issue_date]
+      .filter(Boolean)
+      .map((part) => part.replace(/[<>:"/\\|?*]/g, '-').trim())
+      .join(' - ');
+    const cleanup = () => {
+      sheet.remove();
+      document.title = originalTitle;
+    };
+    window.addEventListener('afterprint', cleanup, { once: true });
+    try {
+      window.print();
+    } catch {
+      window.removeEventListener('afterprint', cleanup);
+      cleanup();
+      showStatus(
+        'تعذّر فتح الطباعة. حاول مرة أخرى.',
+        true,
+        dialog.querySelector('#invoice-status'),
+      );
+    }
+  } finally {
+    clearTimeout(deadline);
+    button.disabled = false;
+  }
+}
+
 dialog.addEventListener('input', preview);
 dialog.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.hasAttribute('data-close')) dialog.close();
-  if (button.hasAttribute('data-print')) window.print();
+  if (button.hasAttribute('data-print')) printInvoice(button);
   if (button.hasAttribute('data-suggestion')) {
     button.closest('td').querySelector('[data-price]').value = button.dataset.suggestion;
     preview();
@@ -652,6 +768,9 @@ dialog.addEventListener('submit', async (event) => {
       await load();
       refreshList();
       showStatus(approve ? 'تم اعتماد الفاتورة.' : 'تم حفظ المسودة.');
+      if (approve && invoices.some(({ id, approved_at }) => id === opened.id && approved_at)) {
+        await openInvoice(opened.id);
+      }
     } catch {
       showStatus('تم الحفظ. أعد تحميل الصفحة لتحديث القائمة.', true);
     }
