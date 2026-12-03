@@ -57,3 +57,20 @@ test('new contacts and finance permissions are opt-in and separate', () => {
   assert.equal(canManage(contacts, 'customers'), false);
   assert.equal(canAccessPage(contacts, 'suppliers.html'), false);
 });
+
+test('page restrictions narrow existing section access without granting anything', () => {
+  const member = {
+    role: 'assistant',
+    is_active: true,
+    permissions: {
+      sales: 'manage',
+      page_sale_return: 'off',
+      page_sale_report: 'off',
+    },
+  };
+  assert.equal(canAccessPage(member, 'sales.html'), true);
+  assert.equal(canAccessPage(member, 'sales.html?return=1&original=123'), false);
+  assert.equal(canAccessPage(member, 'sales-report-preview.html'), false);
+  assert.equal(canAccessPage(member, 'sales-review.html'), true);
+  assert.equal(canAccessPage(member, 'purchases.html'), false);
+});

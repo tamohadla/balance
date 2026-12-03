@@ -8,7 +8,7 @@ import {
   orderReference as reference,
   sortOrderLines,
 } from './orders/views.js';
-import { canManage } from './permissions.js';
+import { canManage, canAccessPage, allowed } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
@@ -17,6 +17,8 @@ import { statusOf, filterOrders, transferOrder, SALES_PREFILL_KEY } from './orde
 
 const access = await requireAccess();
 const canWrite = canManage(access.member, 'orders');
+const canExecute =
+  canAccessPage(access.member, 'sales.html') && allowed(access.member, 'action_order_execute');
 const PAGE_SIZE = 12;
 const dialog = $('orderDialog');
 let orders = [],
@@ -180,7 +182,7 @@ function setDetailActions(ready) {
     $('btnConfirm').hidden = !canWrite || statusOf(current) !== 'draft';
     $('btnExecute').hidden =
       !canWrite ||
-      !canManage(access.member, 'sales') ||
+      !canExecute ||
       !['draft', 'confirmed', 'pending_sale'].includes(statusOf(current));
   }
 }
@@ -241,8 +243,7 @@ dialog.addEventListener('close', () => {
   history.replaceState(null, '', url);
 });
 function ask(type) {
-  if (!canWrite || !current || busy || (type === 'execute' && !canManage(access.member, 'sales')))
-    return;
+  if (!canWrite || !current || busy || (type === 'execute' && !canExecute)) return;
   action = { type, order: { ...current }, lines: currentLines.map((l) => ({ ...l })) };
   const titles = {
     edit: 'تعديل بيانات الطلب',

@@ -33,6 +33,7 @@ export function entryError(error) {
   if (m.includes('ORDER_ITEMS_CHANGED'))
     return 'أصناف المبيعات لا تطابق الطلب. أعد فتح الطلب وراجع بنوده.';
   if (m.includes('ORDER_NOT_FOUND')) return 'الطلب لم يعد متاحًا. راجع صفحة الطلبات.';
+  if (m.includes('RESTRICTED_OPERATION')) return 'هذه العملية مغلقة لصلاحية حسابك.';
   if (m.includes('ORDER_ACCESS_DENIED')) return 'تنفيذ الطلب يتطلب صلاحية إدارة الطلبات والمبيعات.';
   if (m.includes('ENTRY_CHANGED'))
     return 'عدّل مستخدم آخر هذه المجموعة. أعد تحميلها وراجع أحدث البيانات قبل المحاولة.';

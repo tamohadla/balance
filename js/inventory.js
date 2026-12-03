@@ -14,7 +14,7 @@ import {
   mountReconciliationRecovery,
   reconciliationError,
 } from './reconciliation-service.js';
-import { canManage } from './permissions.js';
+import { canManage, canAccessPage, allowed } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
 import { readStock, readItemMoves } from './inventory-data.js';
 import { STOCK_FILTERS } from './inventory-model.js';
@@ -391,7 +391,7 @@ function handleItemAction(btn) {
   else if (act === 'edit-item' && isAdmin)
     window.open(`./items.html?item=${encodeURIComponent(itemId)}&status=all`, '_blank', 'noopener');
   else if (act === 'view-orders') historyDialogs.openOrders(itemId);
-  else if (act === 'print-sticker') {
+  else if (act === 'print-sticker' && canAccessPage(access.member, 'stock-sticker.html')) {
     const row = allRows.find((entry) => String(entry.id) === itemId);
     if (!row) return;
 
@@ -442,6 +442,7 @@ $('stockThreshold').addEventListener('change', () => {
   applyFiltersAndRender();
 });
 $('previewStock').onclick = () => {
+  if (!allowed(access.member, 'action_export')) return;
   if (!snapshot || !visibleRows.length) return;
   const html = inventoryPreviewHtml(visibleRows, {
     materialLabel,
@@ -458,6 +459,7 @@ $('previewStock').onclick = () => {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 };
 $('exportStock').onclick = () => {
+  if (!allowed(access.member, 'action_export')) return;
   if (!snapshot) return;
   const blob = new Blob([inventoryCsv(visibleRows, unitLabel)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob),
