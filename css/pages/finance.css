@@ -129,7 +129,7 @@ html[data-auth-pending] body > :not(#authGate) {
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm;
+    margin: 0 12mm;
   }
 
   body:has(> .finance-print-sheet) {
@@ -143,6 +143,7 @@ html[data-auth-pending] body > :not(#authGate) {
 
   .finance-print-sheet {
     display: block;
+    padding-block: 12mm;
     color: #203946;
     font-size: 10pt;
     print-color-adjust: exact;
