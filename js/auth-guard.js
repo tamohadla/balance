@@ -43,7 +43,7 @@ export function requireAccess() {
         else leave(access.reason);
         throw new Error('Access denied'); // Stop every importing page module.
       }
-      if (!canAccessPage(access.member, location.pathname.split('/').pop() || 'index.html')) {
+      if (!canAccessPage(access.member, (location.pathname.split('/').pop() || 'index.html') + location.search)) {
         location.replace(new URL(homePage(access.member), location.href).href);
         throw new Error('Page access denied');
       }
@@ -60,7 +60,7 @@ const limiter = createCheckLimiter(async () => {
     if (!access.ok) {
       if (access.reason === 'unavailable') connectionUnavailable();
       else leave(access.reason);
-    } else if (!canAccessPage(access.member, location.pathname.split('/').pop() || 'index.html')) {
+    } else if (!canAccessPage(access.member, (location.pathname.split('/').pop() || 'index.html') + location.search)) {
       location.replace(new URL(homePage(access.member), location.href).href);
     } else {
       if (JSON.stringify((await initialCheck).member) !== JSON.stringify(access.member)) {

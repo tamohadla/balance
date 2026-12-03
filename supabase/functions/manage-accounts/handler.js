@@ -13,16 +13,43 @@ const sections = [
   'finance_customers',
   'finance_approval',
 ];
+const restrictions = [
+  'page_item_groups',
+  'page_color_names',
+  'page_item_import',
+  'page_stock_sticker',
+  'page_purchase_entry',
+  'page_purchase_return',
+  'page_purchase_review',
+  'page_purchase_report',
+  'page_purchase_import',
+  'page_sale_entry',
+  'page_sale_return',
+  'page_sale_review',
+  'page_sale_report',
+  'page_sale_import',
+  'page_import_batches',
+  'page_order_entry',
+  'page_order_review',
+  'page_customer_entry',
+  'page_reconciliation',
+  'page_adjustment_review',
+  'action_invoice_edit',
+  'action_invoice_delete',
+  'action_order_execute',
+  'action_export',
+];
 const validPermissions = (p) =>
   p !== null &&
   typeof p === 'object' &&
   !Array.isArray(p) &&
   Object.entries(p).every(
     ([k, v]) =>
-      sections.includes(k) &&
+      (restrictions.includes(k) && v === 'off') ||
+      (sections.includes(k) &&
       ['read', 'manage'].includes(v) &&
       (k !== 'finance_customers' || v === 'read') &&
-      (!['customer_approval', 'finance_approval'].includes(k) || v === 'manage'),
+      (!['customer_approval', 'finance_approval'].includes(k) || v === 'manage')),
   );
 const origins = new Map([
   ['https://tamohadla.github.io', 'https://tamohadla.github.io/balance/login.html?mode=password'],

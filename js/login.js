@@ -30,7 +30,7 @@ async function enter() {
   if (access.ok) {
     localStorage.removeItem('sales_prefill_from_order');
     location.replace(
-      canAccessPage(access.member, new URL(next).pathname.split('/').pop())
+      canAccessPage(access.member, new URL(next).pathname.split('/').pop() + new URL(next).search)
         ? next
         : new URL(homePage(access.member), location.href).href,
     );

@@ -119,7 +119,7 @@ export function buildHeader(access, logout) {
     toggle.setAttribute('aria-expanded', String(open));
   });
   for (const [href, text, icon] of visibleMainLinks) {
-    if (!canAccessPage(access.member, href.split('?')[0])) continue;
+    if (!canAccessPage(access.member, href)) continue;
     const a = link(href, '', 'site-nav__link');
     if (reportHome === href && ['sales-report.html', 'purchases-report.html'].includes(current)) {
       a.setAttribute('aria-current', 'page');
@@ -130,7 +130,7 @@ export function buildHeader(access, logout) {
     nav.append(a);
   }
   for (const [title, allLinks] of groups) {
-    const links = allLinks.filter(([href]) => canAccessPage(access.member, href.split('?')[0]));
+    const links = allLinks.filter(([href]) => canAccessPage(access.member, href));
     if (!links.length) continue;
     const details = el('details');
     const summary = el('summary', '', title),

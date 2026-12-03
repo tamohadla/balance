@@ -1,6 +1,6 @@
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
-import { canAccessPage, canManage } from './permissions.js';
+import { canAccessPage, canManage, allowed } from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import { escapeHtml as esc, materialLabel, unitLabel, getThumbnailImageUrl } from './shared.js';
@@ -10,6 +10,9 @@ const $ = (id) => document.getElementById(id),
   type = document.body.dataset.moveType,
   { member } = await requireAccess(),
   admin = canManage(member, type === 'sale' ? 'sales' : 'purchases'),
+  canEdit = admin && allowed(member, 'action_invoice_edit'),
+  canDelete = admin && allowed(member, 'action_invoice_delete'),
+  canReturn = canAccessPage(member, (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1'),
   financeAccess = type === 'sale' && canAccessPage(member, 'finance-invoices.html');
 let groups = [],
   moves = [],
@@ -152,7 +155,7 @@ function showGroup(id) {
     return;
   }
   clearOriginalSearch();
-  $('originalPicker').hidden = !admin || !active.is_return || Boolean(active.original_group_id);
+  $('originalPicker').hidden = !canEdit || !active.is_return || Boolean(active.original_group_id);
   $('originalLink').hidden = !active.original_group_id;
   $('originalLink').href = '?group=' + encodeURIComponent(active.original_group_id || '');
   const financeShortcut = $('financeShortcut');
@@ -160,7 +163,7 @@ function showGroup(id) {
     financeShortcut.href = 'finance-invoices.html?invoice=' + encodeURIComponent(id);
     financeShortcut.hidden = false;
   }
-  $('newReturn').hidden = !admin || active.is_return;
+  $('newReturn').hidden = !canReturn || active.is_return;
   $('newReturn').href =
     (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1&original=' + encodeURIComponent(id);
   const groupLines = linesOf(id);
@@ -179,13 +182,13 @@ function showGroup(id) {
   $('dialogMeta').textContent =
     `${active.is_return ? returnLabel + ' #' + id.slice(0, 8) + ' · ' : ''}${sources[active.source]} · ${stamp(active.created_at)} · أدخلها: ${active.created_by_name || 'غير مسجل'}${active.updated_by_name ? ' · آخر تحديث: ' + active.updated_by_name + '، ' + stamp(active.updated_at) : ''}`;
   $('groupLines').innerHTML =
-    `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأثواب</th><th>ملاحظة</th>${admin ? '<th>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${admin ? `<td><button class="secondary" data-edit="${l.id}">تعديل</button><button class="danger" data-delete="${l.id}">حذف</button></td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
-  $('editGroup').hidden = !admin;
-  $('deleteGroup').hidden = !admin;
+    `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأثواب</th><th>ملاحظة</th>${canEdit || canDelete ? '<th>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${canEdit || canDelete ? `<td>${canEdit ? `<button class="secondary" data-edit="${l.id}">تعديل</button>` : ''}${canDelete ? `<button class="danger" data-delete="${l.id}">حذف</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
+  $('editGroup').hidden = !canEdit;
+  $('deleteGroup').hidden = !canDelete;
   if (!$('groupDialog').open) $('groupDialog').showModal();
 }
 async function mutate(action, line, values, target) {
-  if (busy) return;
+  if (busy || (action.startsWith('delete_') ? !canDelete : !canEdit)) return;
   busy = true;
   target.textContent = 'جارٍ حفظ التغيير…';
   document
@@ -274,7 +277,7 @@ const cashParty = $('editCashParty');
 if (cashParty) cashParty.onclick = () => showEditedParty({ name: 'زبون نقدي', cash: true });
 
 $('editGroup').onclick = () => {
-  if (!admin || !active || busy) return;
+  if (!canEdit || !active || busy) return;
   showEditedParty({ id: active.party_id, name: active.party_name, cash: active.cash_customer });
   $('editGroupNote').value = active.note || '';
   $('editGroupMsg').textContent = '';
@@ -283,7 +286,7 @@ $('editGroup').onclick = () => {
 $('cancelGroupEdit').onclick = () => $('editGroupDialog').close();
 $('editGroupForm').onsubmit = (e) => {
   e.preventDefault();
-  if (!admin || !active) return;
+  if (!canEdit || !active) return;
   const note = $('editGroupNote').value.trim() || null;
   if (!editedParty) {
     $('editGroupMsg').textContent = 'اختر الاسم من نتائج البحث.';
@@ -324,9 +327,9 @@ $('groupLines').onclick = (e) => {
   }
   const edit = e.target.closest('[data-edit]'),
     del = e.target.closest('[data-delete]');
-  if (del && confirm('حذف هذا البند من المجموعة والمخزون؟'))
+  if (canDelete && del && confirm('حذف هذا البند من المجموعة والمخزون؟'))
     mutate('delete_line', del.dataset.delete, null, $('dialogMsg'));
-  if (edit) {
+  if (canEdit && edit) {
     editing = moves.find((l) => l.id === edit.dataset.edit);
     $('editItem').textContent =
       `${materialLabel(editing.items)} · ${editing.items?.color_code || ''}`;
@@ -389,7 +392,7 @@ $('next').onclick = () => {
   render();
 };
 $('btnReload').onclick = () => load();
-if (admin) {
+if (canEdit) {
   try {
     editItems = await allRows(() =>
       supabase

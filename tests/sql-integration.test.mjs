@@ -16,6 +16,7 @@ test('all migrations and SQL regression scripts run together in isolated Postgre
       'workspace-improvements.sql',
       'stock-returns.sql',
       'finance-invoices.sql',
+      'page-operation-restrictions.sql',
     ]) {
       await t.test(script, async () => {
         // These are the existing rollback scripts, executed without replacing

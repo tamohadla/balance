@@ -4,6 +4,8 @@ import {
   PERMISSION_GROUPS,
   READ_ONLY_SECTIONS,
   MANAGE_ONLY_SECTIONS,
+  RESTRICTIONS,
+  RESTRICTION_GROUPS,
 } from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
@@ -390,7 +392,7 @@ function renderPermissions(prefix, values = {}) {
   const help = document.createElement('p');
   help.className = 'hint';
   help.textContent =
-    'القسم المغلق لا يظهر ولا يفتح بالرابط. عرض وإدارة يتيح العمليات المتاحة داخل القسم. اعتماد الزبائن يتطلب إدارة الزبائن، والاعتماد المالي يتطلب إدارة الفواتير المالية. سجل العمليات وإدارة المستخدمين للأدمن فقط.';
+    'القسم المغلق لا يظهر ولا يفتح بالرابط. عرض وإدارة يتيح العمليات المتاحة داخل القسم. اعتماد الزبائن يتطلب إدارة الزبائن، والاعتماد المالي يتطلب إدارة الفواتير المالية. سجل العمليات وإدارة المستخدمين للأدمن فقط. الصلاحيات الفرعية تقيد صلاحية القسم ولا توسعها. أدوات التصدير تخص أزرار الموقع، ولا تمنع نسخ البيانات المتاحة للعرض.';
   panel.append(help);
   const toolbar = document.createElement('div');
   toolbar.className = 'actions';
@@ -406,8 +408,9 @@ function renderPermissions(prefix, values = {}) {
     toolbar.append(button);
   }
   panel.append(toolbar);
-  const names = new Map(SECTIONS);
-  for (const [groupLabel, keys] of PERMISSION_GROUPS) {
+  const names = new Map([...SECTIONS, ...RESTRICTIONS]);
+  const restrictions = new Set(RESTRICTIONS.map(([key]) => key));
+  for (const [groupLabel, keys] of [...PERMISSION_GROUPS, ...RESTRICTION_GROUPS]) {
     const group = document.createElement('details');
     group.className = 'permission-group';
     group.open = keys.some((key) => values[key]);
@@ -424,11 +427,10 @@ function renderPermissions(prefix, values = {}) {
       const select = document.createElement('select');
       select.dataset.section = key;
       select.setAttribute('aria-label', label);
-      for (const [v, t] of [
-        ['', 'مغلق'],
-        ['read', 'عرض فقط'],
-        ['manage', 'عرض وإدارة'],
-      ]) {
+      const options = restrictions.has(key)
+        ? [['', 'حسب القسم'], ['off', 'مغلق']]
+        : [['', 'مغلق'], ['read', 'عرض فقط'], ['manage', 'عرض وإدارة']];
+      for (const [v, t] of options) {
         if (
           (v === 'manage' && READ_ONLY_SECTIONS.includes(key)) ||
           (v === 'read' && MANAGE_ONLY_SECTIONS.includes(key))
