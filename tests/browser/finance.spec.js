@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { item, mockBackend } from './fixture.js';
 
@@ -108,7 +109,9 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   });
 });
 
-test('prints the sorted approved snapshot without interface controls', async ({ page }) => {
+test('prints the sorted approved snapshot without interface controls', async ({
+  page,
+}, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const approvedAt = '2026-11-26T10:00:00Z';
   const baseLine = {
@@ -150,8 +153,9 @@ test('prints the sorted approved snapshot without interface controls', async ({ 
   await page.route(/^https:\/\/example\.invalid\/.*fabric/, (route) =>
     route.fulfill({
       contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
       body: Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLZkAAAAASUVORK5CYII=',
+        'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGOMqc9jIAUwkaR6VMOohiGlAQAhOAFp6yEH1wAAAABJRU5ErkJggg==',
         'base64',
       ),
     }),
@@ -195,6 +199,20 @@ test('prints the sorted approved snapshot without interface controls', async ({ 
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   await expect(sheet).toHaveCount(0);
   await expect(page).toHaveTitle(originalTitle);
+  await page.emulateMedia({ media: 'screen' });
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    dialog.getByRole('button', { name: 'تنزيل PDF' }).click(),
+  ]);
+  expect(download.suggestedFilename().replaceAll('_', ' ')).toBe(
+    `001-A - ${customer.name} - 2026-11-24.pdf`,
+  );
+  const path = testInfo.outputPath('invoice.pdf');
+  await download.saveAs(path);
+  const pdf = await readFile(path);
+  expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+  expect(pdf.includes('127.0.0.1')).toBe(false);
 });
 
 test('shows customer invoices and approved net sales on a narrow viewport', async ({ page }) => {
