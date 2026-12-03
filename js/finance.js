@@ -7,6 +7,7 @@ import {
 } from './finance-customers-view.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabaseClient.js';
+import { waitForImages, downloadBlob } from './ui/image-export.js';
 import { sortInventoryRows } from './inventory/model.js';
 import { readAllRows } from './core/pagination.js';
 import { escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
@@ -461,7 +462,7 @@ function renderInvoice(invoice, saved, lines) {
       <button type="button" class="secondary" data-close>إغلاق</button>
       ${
         locked
-          ? '<button type="button" data-print>طباعة الفاتورة</button>'
+          ? '<button type="button" data-download-pdf>تنزيل PDF</button><button type="button" class="secondary" data-print>طباعة الفاتورة</button>'
           : writable
             ? '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>' +
               (canApprove ? '<button type="submit" value="approve">اعتماد مالي</button>' : '')
@@ -624,46 +625,61 @@ function addPrintDetails(copy, lines) {
   table.parentElement.after(summary);
 }
 
-async function printInvoice(button) {
-  button.disabled = true;
-  const form = button.form;
-  const images = [...form.querySelectorAll('img')];
-  let deadline;
-  try {
-    for (const img of images) img.loading = 'eager';
-    await Promise.race([
-      Promise.allSettled(images.map((img) => img.decode())),
-      new Promise((resolve) => {
-        deadline = setTimeout(resolve, 3000);
-      }),
-    ]);
-    if (!dialog.open || !form.isConnected) return;
+async function invoiceDocument(form, invoice) {
+  const copy = form.cloneNode(true);
+  const title = copy.querySelector('#invoice-title');
+  const number = document.createElement('bdi');
+  number.textContent = invoice.accountant_number || '—';
+  title.replaceChildren(`${groupName(invoice)} : `, number);
+  copy.querySelector('.finance-fields')?.remove();
+  copy.querySelectorAll('[data-screen-only]').forEach((node) => node.remove());
+  copy.querySelectorAll('[id], [tabindex]').forEach((node) => {
+    node.removeAttribute('id');
+    node.removeAttribute('tabindex');
+  });
+  addPrintDetails(copy, invoice.lines);
 
+  for (const img of copy.querySelectorAll('img')) img.loading = 'eager';
+  const images = await waitForImages(copy, { timeoutMs: 3000 });
+  for (const img of images) if (!img.naturalWidth) img.remove();
+
+  const sheet = document.createElement('article');
+  sheet.className = 'finance-document';
+  sheet.append(...copy.childNodes);
+  return sheet;
+}
+
+function invoiceFileName(invoice) {
+  return [invoice.accountant_number, customerName(invoice), invoice.issue_date]
+    .filter(Boolean)
+    .map((part) => part.replace(/[<>:"/\\|?*]/g, '-').trim())
+    .join(' - ');
+}
+
+async function printInvoice(button, download = false) {
+  const { form } = button;
+  const actions = form.querySelectorAll('[data-print], [data-download-pdf]');
+  const feedback = form.querySelector('#invoice-status');
+  const invoice = opened;
+  for (const action of actions) action.disabled = true;
+  if (download) showStatus('جارٍ تجهيز ملف PDF…', false, feedback);
+  try {
+    const sheet = await invoiceDocument(form, invoice);
+    if (!dialog.open || !form.isConnected) return;
+    const filename = invoiceFileName(invoice);
+    if (download) {
+      const { exportInvoicePdf } = await import('./finance-invoice-pdf.js');
+      const blob = await exportInvoicePdf(sheet, filename);
+      if (!dialog.open || !form.isConnected) return;
+      downloadBlob(blob, `${filename}.pdf`);
+      showStatus('', false, feedback);
+      return;
+    }
     document.querySelector('.finance-print-sheet')?.remove();
-    const sheet = document.createElement('article');
-    sheet.className = 'finance-print-sheet';
-    const copy = form.cloneNode(true);
-    const title = copy.querySelector('#invoice-title');
-    const number = document.createElement('bdi');
-    number.textContent = opened.accountant_number || '—';
-    title.replaceChildren(`${groupName(opened)} : `, number);
-    copy.querySelector('.finance-fields')?.remove();
-    copy.querySelectorAll('img').forEach((img, index) => {
-      if (!images[index].naturalWidth) img.remove();
-    });
-    copy.querySelectorAll('[data-screen-only]').forEach((node) => node.remove());
-    copy.querySelectorAll('[id], [tabindex]').forEach((node) => {
-      node.removeAttribute('id');
-      node.removeAttribute('tabindex');
-    });
-    addPrintDetails(copy, opened.lines);
-    sheet.append(...copy.childNodes);
+    sheet.classList.add('finance-print-sheet');
     document.body.append(sheet);
     const originalTitle = document.title;
-    document.title = [opened.accountant_number, customerName(opened), opened.issue_date]
-      .filter(Boolean)
-      .map((part) => part.replace(/[<>:"/\\|?*]/g, '-').trim())
-      .join(' - ');
+    document.title = filename;
     const cleanup = () => {
       sheet.remove();
       document.title = originalTitle;
@@ -671,18 +687,19 @@ async function printInvoice(button) {
     window.addEventListener('afterprint', cleanup, { once: true });
     try {
       window.print();
-    } catch {
+    } catch (error) {
       window.removeEventListener('afterprint', cleanup);
       cleanup();
-      showStatus(
-        'تعذّر فتح الطباعة. حاول مرة أخرى.',
-        true,
-        dialog.querySelector('#invoice-status'),
-      );
+      throw error;
     }
+  } catch {
+    showStatus(
+      download ? 'تعذّر تنزيل ملف PDF. حاول مرة أخرى.' : 'تعذّر فتح الطباعة. حاول مرة أخرى.',
+      true,
+      feedback,
+    );
   } finally {
-    clearTimeout(deadline);
-    button.disabled = false;
+    for (const action of actions) action.disabled = false;
   }
 }
 
@@ -692,6 +709,7 @@ dialog.addEventListener('click', (event) => {
   if (!button) return;
   if (button.hasAttribute('data-close')) dialog.close();
   if (button.hasAttribute('data-print')) printInvoice(button);
+  if (button.hasAttribute('data-download-pdf')) printInvoice(button, true);
   if (button.hasAttribute('data-suggestion')) {
     button.closest('td').querySelector('[data-price]').value = button.dataset.suggestion;
     preview();
