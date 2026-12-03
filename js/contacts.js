@@ -3,7 +3,12 @@ import { readAllRows } from './core/pagination.js';
 import { contactColumns, parseContacts } from './contact-workbook.js';
 import { normalizeMatchToken } from './core/text-utils.js';
 
+import { requireAccess } from './auth-guard.js';
+import { canManage } from './permissions.js';
+
 const kind = document.body.dataset.contactType;
+const { member } = await requireAccess();
+const writable = canManage(member, kind);
 const table = supabase.from('business_contacts');
 const columns = contactColumns[kind];
 const fields = columns.map(([field]) => field);
@@ -40,7 +45,7 @@ function message(element, text, error = false) {
 }
 
 function openEdit(contact) {
-  if (saving) return;
+  if (!writable || saving) return;
   editing = contact.id;
   for (const field of fields) editForm.elements.namedItem(field).value = contact[field] ?? '';
   message(editStatus, '');
@@ -74,7 +79,8 @@ function render() {
     edit.textContent = 'تعديل';
     edit.setAttribute('aria-label', `تعديل ${contact.name}`);
     edit.addEventListener('click', () => openEdit(contact));
-    row.insertCell().append(edit);
+    const action = row.insertCell();
+    if (writable) action.append(edit);
   }
   message(
     listStatus,
@@ -100,13 +106,13 @@ async function loadContacts() {
     message(listStatus, 'تعذر تحميل السجل. اضغط تحديث لإعادة المحاولة.', true);
   } finally {
     reload.disabled = false;
-    save.disabled = saving;
+    save.disabled = !writable || saving;
   }
 }
 
 async function saveContact(event) {
   event.preventDefault();
-  if (saving || reload.disabled) return;
+  if (!writable || saving || reload.disabled) return;
   const activeForm = event.currentTarget;
   const isEdit = activeForm === editForm;
   const status = isEdit ? editStatus : saveStatus;
@@ -153,7 +159,7 @@ for (const dialog of [editDialog, importDialog]) {
 }
 
 document.getElementById('openContactImport').addEventListener('click', () => {
-  if (saving) return;
+  if (!writable || saving) return;
   importDialog.showModal();
 });
 document.getElementById('closeContactImport').addEventListener('click', () => {
@@ -234,7 +240,7 @@ fileInput.addEventListener('change', async () => {
 });
 
 confirmImport.addEventListener('click', async () => {
-  if (saving || !importRows.length) return;
+  if (!writable || saving || !importRows.length) return;
   saving = true;
   confirmImport.disabled = fileInput.disabled = true;
   try {
@@ -259,3 +265,9 @@ search.addEventListener('input', updateFilters);
 categoryFilter?.addEventListener('change', updateFilters);
 reload.addEventListener('click', loadContacts);
 await loadContacts();
+
+if (!writable) {
+  form.hidden = true;
+  document.getElementById('contactHeading').hidden = true;
+  document.getElementById('openContactImport').hidden = true;
+}

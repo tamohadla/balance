@@ -6,7 +6,23 @@ export const SECTIONS = [
   ['sales', 'المبيعات والاستيراد'],
   ['orders', 'الطلبات'],
   ['adjustments', 'التسويات'],
+  ['customers', 'إدارة الزبائن (بما فيها بيانات الاتصال)'],
+  ['suppliers', 'إدارة الموردين (بما فيها بيانات الاتصال)'],
+  ['customer_approval', 'اعتماد طلبات الزبائن'],
+  ['finance_invoices', 'الفواتير المالية والتسعير'],
+  ['finance_customers', 'حسابات الزبائن'],
+  ['finance_approval', 'الاعتماد المالي'],
 ];
+export const PERMISSION_GROUPS = [
+  ['العامة', ['dashboard']],
+  ['المواد والمخزون', ['items', 'inventory']],
+  ['الحركات والتقارير', ['purchases', 'sales']],
+  ['الطلبات والتسويات', ['orders', 'adjustments']],
+  ['الزبائن والموردون', ['customers', 'suppliers', 'customer_approval']],
+  ['الحسابات المالية', ['finance_invoices', 'finance_customers', 'finance_approval']],
+];
+export const READ_ONLY_SECTIONS = ['finance_customers'];
+export const MANAGE_ONLY_SECTIONS = ['finance_approval', 'customer_approval'];
 export const ROLE_LABELS = { admin: 'أدمن', assistant: 'مساعد أدمن', viewer: 'عرض وإنشاء طلبات' };
 export const PAGE_SECTIONS = {
   'index.html': 'dashboard',
@@ -35,6 +51,10 @@ export const PAGE_SECTIONS = {
   'order-preview.html': 'orders',
   'reconciliation.html': 'adjustments',
   'adjustments.html': 'adjustments',
+  'customers.html': 'customers',
+  'suppliers.html': 'suppliers',
+  'finance-invoices.html': 'finance_invoices',
+  'finance-customers.html': 'finance_customers',
 };
 export function canView(member, section) {
   return (
@@ -57,17 +77,7 @@ export function canCreateOrder(member) {
 export function canAccessPage(member, page) {
   if (!member?.is_active) return false;
   if (page === 'account.html') return true;
-  if (
-    [
-      'users.html',
-      'operation-history.html',
-      'customers.html',
-      'suppliers.html',
-      'finance-invoices.html',
-      'finance-customers.html',
-    ].includes(page)
-  )
-    return member.role === 'admin';
+  if (['users.html', 'operation-history.html'].includes(page)) return member.role === 'admin';
   if (['import-batches.html', 'import-batch-details.html'].includes(page))
     return canView(member, 'purchases') || canView(member, 'sales');
   if (page === 'preorders.html') return canCreateOrder(member);
@@ -86,6 +96,10 @@ export function homePage(member) {
       'purchases-review.html',
       'sales-review.html',
       'adjustments.html',
+      'customers.html',
+      'suppliers.html',
+      'finance-invoices.html',
+      'finance-customers.html',
     ].find((p) => canAccessPage(member, p)) || 'account.html'
   );
 }

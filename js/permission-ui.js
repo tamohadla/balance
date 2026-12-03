@@ -7,6 +7,7 @@ export function applyPermissionUI(member) {
     : canManage(member, 'purchases') || canManage(member, 'sales');
   const known = new Set([
     ...Object.keys(PAGE_SECTIONS),
+    'customer-entry.html',
     'users.html',
     'operation-history.html',
     'account.html',
