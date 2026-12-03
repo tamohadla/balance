@@ -176,7 +176,8 @@ test('prints the sorted approved snapshot without interface controls', async ({ 
   await expect(sheet).toBeVisible();
   await expect(dialog).toBeHidden();
   await expect(sheet.locator('tbody td:first-child')).toHaveText(['خامة أ', 'خامة ب']);
-  await expect(sheet).toContainText('001-A');
+  await expect(sheet.getByRole('heading')).toHaveText('فاتورة بيع : 001-A');
+  await expect(sheet).not.toContainText('#ABCDEF12');
   await expect(sheet).toContainText('٩٥٫٠٠');
   await expect(sheet).toContainText('٢٥٫٠٠');
   await expect(sheet).toContainText('٥٠٫٠٠');

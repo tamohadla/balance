@@ -643,6 +643,11 @@ async function printInvoice(button) {
     const sheet = document.createElement('article');
     sheet.className = 'finance-print-sheet';
     const copy = form.cloneNode(true);
+    const title = copy.querySelector('#invoice-title');
+    const number = document.createElement('bdi');
+    number.textContent = opened.accountant_number || '—';
+    title.replaceChildren(`${groupName(opened)} : `, number);
+    copy.querySelector('.finance-fields')?.remove();
     copy.querySelectorAll('img').forEach((img, index) => {
       if (!images[index].naturalWidth) img.remove();
     });
