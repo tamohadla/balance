@@ -1,9 +1,9 @@
-const sections = ['dashboard', 'items', 'inventory', 'purchases', 'sales', 'orders', 'adjustments'];
+const sections = ['dashboard', 'items', 'inventory', 'purchases', 'sales', 'orders', 'adjustments', 'customers', 'suppliers', 'customer_approval', 'finance_invoices', 'finance_customers', 'finance_approval'];
 const validPermissions = (p) =>
   p !== null &&
   typeof p === 'object' &&
   !Array.isArray(p) &&
-  Object.entries(p).every(([k, v]) => sections.includes(k) && ['read', 'manage'].includes(v));
+  Object.entries(p).every(([k, v]) => sections.includes(k) && ['read', 'manage'].includes(v) && (k !== 'finance_customers' || v === 'read') && (!['customer_approval', 'finance_approval'].includes(k) || v === 'manage'));
 const origins = new Map([
   ['https://tamohadla.github.io', 'https://tamohadla.github.io/balance/login.html?mode=password'],
   ['http://127.0.0.1:49165', 'http://127.0.0.1:49165/login.html?mode=password'],

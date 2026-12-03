@@ -1,4 +1,4 @@
-import { SECTIONS, ROLE_LABELS } from './permissions.js';
+import { SECTIONS, ROLE_LABELS, PERMISSION_GROUPS, READ_ONLY_SECTIONS, MANAGE_ONLY_SECTIONS } from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
@@ -384,9 +384,29 @@ function renderPermissions(prefix, values = {}) {
   const help = document.createElement('p');
   help.className = 'hint';
   help.textContent =
-    'القسم المغلق لا يظهر ولا يفتح بالرابط. عرض وإدارة يتيح الإضافة والتعديل والحذف داخل القسم. تنفيذ الطلبات يتطلب أيضًا إدارة المبيعات. إدارة المستخدمين للأدمن فقط.';
+    'القسم المغلق لا يظهر ولا يفتح بالرابط. عرض وإدارة يتيح العمليات المتاحة داخل القسم. اعتماد الزبائن يتطلب إدارة الزبائن، والاعتماد المالي يتطلب إدارة الفواتير المالية. سجل العمليات وإدارة المستخدمين للأدمن فقط.';
   panel.append(help);
-  for (const [key, label] of SECTIONS) {
+  const toolbar = document.createElement('div');
+  toolbar.className = 'actions';
+  for (const [label, open] of [['فتح جميع الأقسام', true], ['طي جميع الأقسام', false]]) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.onclick = () => panel.querySelectorAll('details').forEach((group) => (group.open = open));
+    toolbar.append(button);
+  }
+  panel.append(toolbar);
+  const names = new Map(SECTIONS);
+  for (const [groupLabel, keys] of PERMISSION_GROUPS) {
+    const group = document.createElement('details');
+    group.className = 'permission-group';
+    group.open = keys.some((key) => values[key]);
+    const summary = document.createElement('summary');
+    summary.textContent = groupLabel;
+    group.append(summary);
+    panel.append(group);
+    for (const key of keys) {
+      const label = names.get(key);
     const row = document.createElement('label');
     row.className = 'permission-row';
     const name = document.createElement('span');
@@ -399,6 +419,7 @@ function renderPermissions(prefix, values = {}) {
       ['read', 'عرض فقط'],
       ['manage', 'عرض وإدارة'],
     ]) {
+      if ((v === 'manage' && READ_ONLY_SECTIONS.includes(key)) || (v === 'read' && MANAGE_ONLY_SECTIONS.includes(key))) continue;
       const o = document.createElement('option');
       o.value = v;
       o.textContent = t;
@@ -406,7 +427,8 @@ function renderPermissions(prefix, values = {}) {
     }
     select.value = values[key] || '';
     row.append(name, select);
-    panel.append(row);
+      group.append(row);
+    }
   }
 }
 function readPermissions(prefix) {

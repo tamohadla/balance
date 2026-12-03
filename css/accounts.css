@@ -204,3 +204,7 @@ dialog::backdrop {
     padding: 12px 8px;
   }
 }
+
+.permission-group { border: 1px solid #dce3ee; border-radius: 10px; padding: 12px; margin: 10px 0; }
+.permission-group summary { cursor: pointer; font-weight: 700; padding: 5px; }
+.permission-group .permission-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, 40%); align-items: center; gap: 10px; margin-top: 10px; }

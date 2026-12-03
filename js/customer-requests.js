@@ -3,7 +3,10 @@ import { requireAccess } from './auth-guard.js';
 import { readAllRows } from './core/pagination.js';
 import { normalizeMatchToken } from './core/text-utils.js';
 
-const { user } = await requireAccess();
+import { canManage } from './permissions.js';
+
+const { user, member } = await requireAccess();
+const canReview = canManage(member, 'customers') && canManage(member, 'customer_approval');
 const byId = (id) => document.getElementById(id);
 const entry = byId('customerRequestForm');
 const review = byId('reviewRequestForm');
@@ -179,7 +182,7 @@ async function openReview(request) {
 }
 
 async function decide(decision) {
-  if (busy || !activeRequest || (decision === 'linked' && !linkedId)) return;
+  if (!canReview || busy || !activeRequest || (decision === 'linked' && !linkedId)) return;
   const status = byId('reviewStatus');
   const note = review.elements.namedItem('review_note').value.trim();
   if (decision === 'returned' && !note) {
@@ -207,7 +210,9 @@ async function decide(decision) {
   }
 }
 
-if (review) {
+if (review && !canReview) {
+  byId('refreshRequests').closest('section').hidden = true;
+} else if (review) {
   byId('reviewFields').append(
     ...byId('contactForm').querySelector('.grid').cloneNode(true).children,
   );
@@ -226,4 +231,4 @@ if (review) {
     decide('approved');
   });
 }
-await refresh();
+if (entry || canReview) await refresh();

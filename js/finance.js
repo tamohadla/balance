@@ -10,7 +10,11 @@ import { supabase } from './supabaseClient.js';
 import { readAllRows } from './core/pagination.js';
 import { escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
 
-await requireAccess();
+import { canManage } from './permissions.js';
+
+const { member } = await requireAccess();
+const writable = canManage(member, 'finance_invoices');
+const canApprove = writable && canManage(member, 'finance_approval');
 
 const content = document.getElementById('finance-content');
 const status = document.getElementById('finance-status');
@@ -82,7 +86,7 @@ const errorText = (error) =>
 async function rowsFor(resource, columns, order, filter) {
   return readAllRows(() => {
     const query = supabase
-      .from(resource)
+      [resource === 'finance_contact_directory' ? 'rpc' : 'from'](resource)
       .select(columns)
       .order(order)
       .order(resource === 'finance_customer_sales' ? 'party_id' : 'id');
@@ -93,7 +97,7 @@ async function rowsFor(resource, columns, order, filter) {
 async function load() {
   if (customerPage && !customerId) {
     const [directory, totals, sales] = await Promise.all([
-      rowsFor('business_contacts', 'id,name,brand_name', 'name', (query) =>
+      rowsFor('finance_contact_directory', 'id,name,brand_name', 'name', (query) =>
         query.eq('kind', 'customers'),
       ),
       rowsFor('finance_customer_sales', '*', 'net'),
@@ -111,7 +115,7 @@ async function load() {
     }
   } else if (customerPage) {
     [contacts, invoices] = await Promise.all([
-      rowsFor('business_contacts', 'id,name,brand_name', 'name', (query) =>
+      rowsFor('finance_contact_directory', 'id,name,brand_name', 'name', (query) =>
         query.eq('kind', 'customers').eq('id', customerId),
       ),
       rowsFor('finance_sales_register', '*', 'issue_date', (query) =>
@@ -451,11 +455,12 @@ function renderInvoice(invoice, saved, lines) {
       ${
         locked
           ? '<button type="button" class="secondary" data-print>طباعة</button>'
-          : '<button type="submit" class="secondary" value="draft">حفظ مسودة</button><button type="submit" value="approve">اعتماد مالي</button>'
+          : writable ? '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>' + (canApprove ? '<button type="submit" value="approve">اعتماد مالي</button>' : '') : ''
       }
     </div>
   </form>`;
   if (!locked) preview();
+  if (!writable) dialog.querySelectorAll('input, select, [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]').forEach((control) => (control.disabled = true));
 }
 
 async function pricingGroups(lines) {
@@ -605,6 +610,7 @@ dialog.addEventListener('cancel', (event) => {
 });
 
 dialog.addEventListener('submit', async (event) => {
+  if (!writable || (event.submitter?.value === 'approve' && !canApprove)) { event.preventDefault(); return; }
   event.preventDefault();
   if (saving) return;
   saving = true;
