@@ -23,15 +23,19 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-dialog {
   width: min(960px, calc(100vw - 24px));
   max-height: 90dvh;
+  box-sizing: border-box;
 }
 .finance-dialog h2 {
   margin-block: 0 0.4rem;
 }
 .finance-dialog input[data-price] {
-  width: 8rem;
+  width: 7rem;
+  max-width: 100%;
 }
 .finance-table {
   overflow-x: auto;
+  border: 1px solid #e3e8f1;
+  border-radius: 10px;
 }
 .finance-table table {
   width: 100%;
@@ -51,34 +55,180 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-table tbody tr:nth-child(even) {
   background: #fafbfe;
 }
-.finance-table .review-photo {
-  vertical-align: middle;
-  margin-inline-end: 0.45rem;
+.finance-line-item {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+
+.finance-line-item img {
+  flex: none;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.finance-line-item .helper {
+  display: block;
+}
+
+.finance-dialog .finance-table table {
+  margin: 0;
+}
+
+.finance-dialog .finance-invoice-heading {
+  flex-wrap: wrap;
+  align-items: flex-start;
+  border-bottom: 1px solid #e3e8f1;
+  padding-block-end: 0.85rem;
+}
+
+.finance-invoice-meta {
+  display: flex;
+  gap: 0.3rem 0.8rem;
+  flex-wrap: wrap;
+  margin: 0;
+}
+
+.finance-invoice-state {
+  background: #f3f5fb;
+  color: #344685;
+  border-radius: 0.5rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.finance-invoice-state[data-state='approved'] {
+  background: #e8f4ed;
+  color: #205c3c;
+}
+
+.finance-dialog .finance-invoice-footer {
+  margin-block: 0;
+  justify-content: flex-end;
+}
+
+.finance-source-links a {
+  white-space: normal;
+}
+
+.finance-filters label,
+.finance-fields > * {
+  min-width: 0;
+}
+
+.finance-fields :is(input, select),
+.finance-filters :is(input, select) {
+  max-width: 100%;
+}
+
+.finance-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body:has(> .finance-print-sheet) {
+    background: #fff !important;
+  }
+
+  body:has(> .finance-print-sheet) > :not(.finance-print-sheet),
+  .finance-dialog::backdrop {
+    display: none !important;
+  }
+
+  .finance-print-sheet {
+    display: block;
+    color: #203946;
+    font-size: 10pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .finance-print-sheet .finance-table {
+    overflow: visible;
+    border: 0;
+  }
+
+  .finance-print-sheet .finance-invoice-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .finance-print-sheet h2 {
+    margin: 0 0 0.35rem;
+    font-size: 16pt;
+  }
+
+  .finance-print-sheet table {
+    min-width: 0;
+    table-layout: fixed;
+  }
+
+  .finance-print-sheet .finance-table th {
+    background: #f1f5f6;
+  }
+
+  .finance-print-sheet th:first-child {
+    width: 37%;
+  }
+
+  .finance-print-sheet th:nth-child(2) {
+    width: 16%;
+  }
+
+  .finance-print-sheet th:nth-child(3) {
+    width: 10%;
+  }
+
+  .finance-print-sheet th:nth-child(4) {
+    width: 9%;
+  }
+
+  .finance-print-sheet .finance-table tr:nth-child(even) {
+    background: #f5f7f8;
+  }
+
+  .finance-print-sheet .finance-line-item img {
+    width: 14mm;
+    height: 14mm;
+  }
+
+  .finance-print-sheet .finance-print-quantities {
+    padding-block: 0.4rem;
+    border-bottom: 1px solid #e3e8f1;
+    break-inside: avoid;
+  }
+
+  .finance-print-sheet .finance-table td,
+  .finance-print-sheet .finance-table th {
+    padding: 0.5rem 0.35rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .finance-print-sheet tr,
+  .finance-print-sheet .finance-totals {
+    break-inside: avoid;
+  }
+
+  .finance-print-sheet .finance-totals {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .finance-warning {
   color: #8e490a;
 }
 .finance-money {
   font-variant-numeric: tabular-nums;
 }
-@media print {
-  body > :not(.finance-dialog[open]),
-  .finance-dialog button,
-  .finance-dialog::backdrop {
-    display: none !important;
-  }
-  .finance-dialog[open] {
-    position: static;
-    width: 100%;
-    max-height: none;
-    border: 0;
-    box-shadow: none;
-  }
-  .finance-dialog .finance-table {
-    overflow: visible;
-  }
-}
-
 .finance-pricing-tools {
   align-items: end;
 }
@@ -94,7 +244,7 @@ html[data-auth-pending] body > :not(#authGate) {
   font-size: 0.85rem;
 }
 
-@media (max-width: 480px) {
+@media screen and (max-width: 480px) {
   .finance-totals {
     grid-template-columns: 1fr;
   }

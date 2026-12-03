@@ -16,8 +16,8 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
     tableRows: {
       finance_sales_register: [invoice],
       items: [
-        { id: 'item-1', main_category: 'محلي', sub_category: 'قطن' },
-        { id: 'item-2', main_category: 'محلي', sub_category: 'قطن' },
+        { id: 'item-1', main_category: 'محلي', sub_category: 'أقمشة قطنية' },
+        { id: 'item-2', main_category: 'محلي', sub_category: 'أقمشة قطنية' },
         { id: 'item-3', main_category: 'محلي', sub_category: 'ريب' },
       ],
     },
@@ -57,7 +57,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
               unit: 'kg',
               suggested_price: 30,
             },
-          ],
+          ].reverse(),
           error: null,
         };
       }
@@ -66,6 +66,12 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
     };
   });
   await page.getByRole('button', { name: 'فتح التسعير' }).click();
+  await expect(page.getByRole('button', { name: 'طباعة الفاتورة' })).toHaveCount(0);
+  await expect(page.locator('#invoice-dialog tbody td:first-child')).toHaveText([
+    'قطن',
+    'قطن',
+    'ريب',
+  ]);
   await page.getByLabel('رقم فاتورة المحاسب').fill('001-A');
   await page
     .getByRole('button', { name: /^آخر سعر/ })
@@ -100,6 +106,94 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
       p_approve: true,
     },
   });
+});
+
+test('prints the sorted approved snapshot without interface controls', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const approvedAt = '2026-11-26T10:00:00Z';
+  const baseLine = {
+    move_date: '2026-11-24',
+    quantity: 2,
+    rolls: 1,
+    unit: 'kg',
+    price: 25,
+    amount: 50,
+  };
+  await mockBackend(page, {
+    tableRows: {
+      finance_sales_register: [{ ...invoice, status: 'approved', approved_at: approvedAt }],
+      finance_sales_invoices: [
+        {
+          source_revision: 3,
+          approved_at: approvedAt,
+          accountant_number: '001-A',
+          discount: 5,
+          total: 95,
+          lines: [
+            {
+              ...baseLine,
+              id: 'line-1',
+              item_id: 'item-1',
+              material: 'خامة ب',
+              image_path: 'fabric.png',
+            },
+            { ...baseLine, id: 'line-2', item_id: 'item-2', material: 'خامة أ' },
+          ],
+        },
+      ],
+      items: [
+        { id: 'item-1', main_category: 'محلي', sub_category: 'ريب' },
+        { id: 'item-2', main_category: 'محلي', sub_category: 'أقمشة قطنية' },
+      ],
+    },
+  });
+  await page.route(/^https:\/\/example\.invalid\/.*fabric/, (route) =>
+    route.fulfill({
+      contentType: 'image/png',
+      body: Buffer.from(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jLZkAAAAASUVORK5CYII=',
+        'base64',
+      ),
+    }),
+  );
+  await page.goto('/finance-invoices.html');
+  await page.getByRole('button', { name: 'عرض الفاتورة' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('tbody td:first-child')).toHaveText(['خامة أ', 'خامة ب']);
+  expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  const originalTitle = await page.title();
+  await page.evaluate(() => {
+    window.print = () => {
+      window.printTitle = document.title;
+    };
+  });
+  await dialog.getByRole('button', { name: 'طباعة الفاتورة' }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.printTitle))
+    .toBe(`001-A - ${customer.name} - 2026-11-24`);
+  await page.emulateMedia({ media: 'print' });
+  const sheet = page.locator('.finance-print-sheet');
+  await expect(sheet).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(sheet.locator('tbody td:first-child')).toHaveText(['خامة أ', 'خامة ب']);
+  await expect(sheet).toContainText('001-A');
+  await expect(sheet).toContainText('٩٥٫٠٠');
+  await expect(sheet).toContainText('٢٥٫٠٠');
+  await expect(sheet).toContainText('٥٠٫٠٠');
+  await expect(sheet).toContainText('إجمالي الكمية: ٤ كغ · ٢ توب');
+  await expect(sheet.getByRole('columnheader', { name: 'تاريخ الحركة' })).toBeVisible();
+  expect(
+    await sheet.evaluate(
+      (element) => element.querySelector('table').offsetWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  await expect(sheet.locator('tbody tr').first()).toContainText('2026-11-24');
+  await expect(sheet.locator('img')).toHaveCount(1);
+  expect(await sheet.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(sheet.locator('a, button, input')).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveTitle(originalTitle);
 });
 
 test('shows customer invoices and approved net sales on a narrow viewport', async ({ page }) => {
