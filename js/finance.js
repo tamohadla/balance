@@ -466,7 +466,9 @@ function renderInvoice(invoice, saved, lines) {
   if (!locked) preview();
   if (!writable)
     dialog
-      .querySelectorAll('input, select, [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]')
+      .querySelectorAll(
+        'input, select, [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]',
+      )
       .forEach((control) => (control.disabled = true));
 }
 
