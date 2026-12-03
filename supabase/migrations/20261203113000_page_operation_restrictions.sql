@@ -9,6 +9,13 @@ create or replace function public.valid_section_permissions(p jsonb) returns boo
  and (e.key not in ('customer_approval','finance_approval') or e.value='manage'))
  or (e.key in ('page_item_groups','page_color_names','page_item_import','page_stock_sticker','page_purchase_entry','page_purchase_return','page_purchase_review','page_purchase_report','page_purchase_import','page_sale_entry','page_sale_return','page_sale_review','page_sale_report','page_sale_import','page_import_batches','page_order_entry','page_order_review','page_customer_entry','page_reconciliation','page_adjustment_review','action_invoice_edit','action_invoice_delete','action_order_execute','action_export') and e.value='off'), false)) else false end
 $$;
+-- A deny-only setting must not count as a grant to read material data.
+alter policy section_read on public.items using (
+ exists(select 1 from public.app_members m where m.user_id=(select auth.uid()) and m.is_active
+ and (m.role in ('admin','viewer') or (m.role='assistant' and exists(
+  select 1 from jsonb_each_text(m.permissions) e where e.value in ('read','manage')
+   and e.key in ('dashboard','items','inventory','purchases','sales','orders','adjustments','customers','suppliers','finance_invoices','finance_customers')
+ )))));
 create function public.operation_allowed(p_key text) returns boolean language sql stable security invoker set search_path='' as $$
  select not exists(select 1 from public.app_members m where m.user_id=(select auth.uid())
  and m.role='assistant' and m.is_active and m.permissions->>p_key='off')
@@ -38,7 +45,7 @@ begin
   if not public.operation_allowed('action_invoice_delete') then raise exception 'RESTRICTED_OPERATION' using errcode='42501';end if;
  elsif (to_jsonb(new)-array['revision','updated_at','updated_by_name','created_at','created_by','created_by_name']) is distinct from
        (to_jsonb(old)-array['revision','updated_at','updated_by_name','created_at','created_by','created_by_name'])
- and not (old.created_by=auth.uid() and old.created_at=transaction_timestamp())
+ and not coalesce(old.created_by=auth.uid() and old.created_at=transaction_timestamp(),false)
  and not public.operation_allowed('action_invoice_edit') then
   raise exception 'RESTRICTED_OPERATION' using errcode='42501';
  end if;

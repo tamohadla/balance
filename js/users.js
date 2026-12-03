@@ -428,8 +428,15 @@ function renderPermissions(prefix, values = {}) {
       select.dataset.section = key;
       select.setAttribute('aria-label', label);
       const options = restrictions.has(key)
-        ? [['', 'حسب القسم'], ['off', 'مغلق']]
-        : [['', 'مغلق'], ['read', 'عرض فقط'], ['manage', 'عرض وإدارة']];
+        ? [
+            ['', 'حسب القسم'],
+            ['off', 'مغلق'],
+          ]
+        : [
+            ['', 'مغلق'],
+            ['read', 'عرض فقط'],
+            ['manage', 'عرض وإدارة'],
+          ];
       for (const [v, t] of options) {
         if (
           (v === 'manage' && READ_ONLY_SECTIONS.includes(key)) ||

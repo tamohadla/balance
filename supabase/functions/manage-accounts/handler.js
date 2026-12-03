@@ -47,9 +47,9 @@ const validPermissions = (p) =>
     ([k, v]) =>
       (restrictions.includes(k) && v === 'off') ||
       (sections.includes(k) &&
-      ['read', 'manage'].includes(v) &&
-      (k !== 'finance_customers' || v === 'read') &&
-      (!['customer_approval', 'finance_approval'].includes(k) || v === 'manage')),
+        ['read', 'manage'].includes(v) &&
+        (k !== 'finance_customers' || v === 'read') &&
+        (!['customer_approval', 'finance_approval'].includes(k) || v === 'manage')),
   );
 const origins = new Map([
   ['https://tamohadla.github.io', 'https://tamohadla.github.io/balance/login.html?mode=password'],

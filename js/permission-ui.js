@@ -38,15 +38,28 @@ export function applyPermissionUI(member) {
           continue;
         }
         const name = u.pathname.split('/').pop();
-        if (u.origin === location.origin && known.has(name) && !canAccessPage(member, name + u.search))
+        if (
+          u.origin === location.origin &&
+          known.has(name) &&
+          !canAccessPage(member, name + u.search)
+        )
           a.style.display = 'none';
       }
       const hide = [];
       if (!allowed(member, 'action_export'))
-        hide.push('#print', '#printGroup', '#exportStock', '#previewStock', '#lastOrderImage', '[data-print]', '[data-act="print-sticker"]');
+        hide.push(
+          '#print',
+          '#printGroup',
+          '#exportStock',
+          '#previewStock',
+          '#lastOrderImage',
+          '[data-print]',
+          '[data-act="print-sticker"]',
+        );
       if (!canAccessPage(member, 'stock-sticker.html')) hide.push('[data-act="print-sticker"]');
       if (hide.length)
-        for (const control of document.querySelectorAll(hide.join(','))) control.style.display = 'none';
+        for (const control of document.querySelectorAll(hide.join(',')))
+          control.style.display = 'none';
       if (!write && selectors[page])
         for (const el of document.querySelectorAll(selectors[page])) {
           if (el.matches('input,select,textarea,button')) el.disabled = true;

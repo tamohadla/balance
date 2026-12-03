@@ -51,11 +51,45 @@ export const RESTRICTIONS = [
   ['action_export', 'أدوات الطباعة والتصدير'],
 ];
 export const RESTRICTION_GROUPS = [
-  ['صفحات المواد والمخزون', ['page_item_groups', 'page_color_names', 'page_item_import', 'page_stock_sticker']],
-  ['صفحات المشتريات', ['page_purchase_entry', 'page_purchase_return', 'page_purchase_review', 'page_purchase_report', 'page_purchase_import']],
-  ['صفحات المبيعات', ['page_sale_entry', 'page_sale_return', 'page_sale_review', 'page_sale_report', 'page_sale_import']],
-  ['صفحات الطلبات والتسويات والأدوات', ['page_order_entry', 'page_order_review', 'page_customer_entry', 'page_reconciliation', 'page_adjustment_review', 'page_import_batches']],
-  ['العمليات الحساسة', ['action_invoice_edit', 'action_invoice_delete', 'action_order_execute', 'action_export']],
+  [
+    'صفحات المواد والمخزون',
+    ['page_item_groups', 'page_color_names', 'page_item_import', 'page_stock_sticker'],
+  ],
+  [
+    'صفحات المشتريات',
+    [
+      'page_purchase_entry',
+      'page_purchase_return',
+      'page_purchase_review',
+      'page_purchase_report',
+      'page_purchase_import',
+    ],
+  ],
+  [
+    'صفحات المبيعات',
+    [
+      'page_sale_entry',
+      'page_sale_return',
+      'page_sale_review',
+      'page_sale_report',
+      'page_sale_import',
+    ],
+  ],
+  [
+    'صفحات الطلبات والتسويات والأدوات',
+    [
+      'page_order_entry',
+      'page_order_review',
+      'page_customer_entry',
+      'page_reconciliation',
+      'page_adjustment_review',
+      'page_import_batches',
+    ],
+  ],
+  [
+    'العمليات الحساسة',
+    ['action_invoice_edit', 'action_invoice_delete', 'action_order_execute', 'action_export'],
+  ],
 ];
 const PAGE_RESTRICTIONS = {
   'item-groups.html': 'page_item_groups',
@@ -144,9 +178,8 @@ export function canAccessPage(member, page) {
   if (!member?.is_active) return false;
   const [name, query] = page.split('?');
   const returnPage = new URLSearchParams(query).get('return') === '1';
-  const route = returnPage && ['sales.html', 'purchases.html'].includes(name)
-    ? name + '?return=1'
-    : name;
+  const route =
+    returnPage && ['sales.html', 'purchases.html'].includes(name) ? name + '?return=1' : name;
   const restriction = PAGE_RESTRICTIONS[route];
   if (restriction && !allowed(member, restriction)) return false;
   if (name === 'stock-sticker.html' && !allowed(member, 'action_export')) return false;

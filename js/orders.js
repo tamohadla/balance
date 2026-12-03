@@ -181,9 +181,7 @@ function setDetailActions(ready) {
     $('btnExecute').disabled ||= Boolean(waiting);
     $('btnConfirm').hidden = !canWrite || statusOf(current) !== 'draft';
     $('btnExecute').hidden =
-      !canWrite ||
-      !canExecute ||
-      !['draft', 'confirmed', 'pending_sale'].includes(statusOf(current));
+      !canWrite || !canExecute || !['draft', 'confirmed', 'pending_sale'].includes(statusOf(current));
   }
 }
 async function openOrder(id) {
@@ -243,8 +241,7 @@ dialog.addEventListener('close', () => {
   history.replaceState(null, '', url);
 });
 function ask(type) {
-  if (!canWrite || !current || busy || (type === 'execute' && !canExecute))
-    return;
+  if (!canWrite || !current || busy || (type === 'execute' && !canExecute)) return;
   action = { type, order: { ...current }, lines: currentLines.map((l) => ({ ...l })) };
   const titles = {
     edit: 'تعديل بيانات الطلب',
