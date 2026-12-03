@@ -39,14 +39,21 @@ test('assistant permissions are explicit, read does not grant write and entry pa
 });
 
 test('new contacts and finance permissions are opt-in and separate', () => {
- const assistant = { role: 'assistant', is_active: true, permissions: { sales: 'manage' } };
- for (const page of ['customers.html','suppliers.html','finance-invoices.html','finance-customers.html','operation-history.html']) assert.equal(canAccessPage(assistant,page),false);
- const finance = {...assistant,permissions:{finance_invoices:'manage'}};
- assert.equal(canAccessPage(finance,'finance-invoices.html'),true);
- assert.equal(canManage(finance,'finance_approval'),false);
- assert.equal(canAccessPage(finance,'finance-customers.html'),false);
- const contacts = {...assistant,permissions:{customers:'read'}};
- assert.equal(canAccessPage(contacts,'customers.html'),true);
- assert.equal(canManage(contacts,'customers'),false);
- assert.equal(canAccessPage(contacts,'suppliers.html'),false);
+  const assistant = { role: 'assistant', is_active: true, permissions: { sales: 'manage' } };
+  for (const page of [
+    'customers.html',
+    'suppliers.html',
+    'finance-invoices.html',
+    'finance-customers.html',
+    'operation-history.html',
+  ])
+    assert.equal(canAccessPage(assistant, page), false);
+  const finance = { ...assistant, permissions: { finance_invoices: 'manage' } };
+  assert.equal(canAccessPage(finance, 'finance-invoices.html'), true);
+  assert.equal(canManage(finance, 'finance_approval'), false);
+  assert.equal(canAccessPage(finance, 'finance-customers.html'), false);
+  const contacts = { ...assistant, permissions: { customers: 'read' } };
+  assert.equal(canAccessPage(contacts, 'customers.html'), true);
+  assert.equal(canManage(contacts, 'customers'), false);
+  assert.equal(canAccessPage(contacts, 'suppliers.html'), false);
 });

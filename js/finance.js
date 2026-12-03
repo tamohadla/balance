@@ -85,8 +85,9 @@ const errorText = (error) =>
 
 async function rowsFor(resource, columns, order, filter) {
   return readAllRows(() => {
-    const query = supabase
-      [resource === 'finance_contact_directory' ? 'rpc' : 'from'](resource)
+    const source =
+      resource === 'finance_contact_directory' ? supabase.rpc(resource) : supabase.from(resource);
+    const query = source
       .select(columns)
       .order(order)
       .order(resource === 'finance_customer_sales' ? 'party_id' : 'id');
@@ -455,12 +456,18 @@ function renderInvoice(invoice, saved, lines) {
       ${
         locked
           ? '<button type="button" class="secondary" data-print>طباعة</button>'
-          : writable ? '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>' + (canApprove ? '<button type="submit" value="approve">اعتماد مالي</button>' : '') : ''
+          : writable
+            ? '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>' +
+              (canApprove ? '<button type="submit" value="approve">اعتماد مالي</button>' : '')
+            : ''
       }
     </div>
   </form>`;
   if (!locked) preview();
-  if (!writable) dialog.querySelectorAll('input, select, [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]').forEach((control) => (control.disabled = true));
+  if (!writable)
+    dialog
+      .querySelectorAll('input, select, [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]')
+      .forEach((control) => (control.disabled = true));
 }
 
 async function pricingGroups(lines) {
@@ -610,7 +617,10 @@ dialog.addEventListener('cancel', (event) => {
 });
 
 dialog.addEventListener('submit', async (event) => {
-  if (!writable || (event.submitter?.value === 'approve' && !canApprove)) { event.preventDefault(); return; }
+  if (!writable || (event.submitter?.value === 'approve' && !canApprove)) {
+    event.preventDefault();
+    return;
+  }
   event.preventDefault();
   if (saving) return;
   saving = true;

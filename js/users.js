@@ -1,4 +1,10 @@
-import { SECTIONS, ROLE_LABELS, PERMISSION_GROUPS, READ_ONLY_SECTIONS, MANAGE_ONLY_SECTIONS } from './permissions.js';
+import {
+  SECTIONS,
+  ROLE_LABELS,
+  PERMISSION_GROUPS,
+  READ_ONLY_SECTIONS,
+  MANAGE_ONLY_SECTIONS,
+} from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
@@ -388,11 +394,15 @@ function renderPermissions(prefix, values = {}) {
   panel.append(help);
   const toolbar = document.createElement('div');
   toolbar.className = 'actions';
-  for (const [label, open] of [['فتح جميع الأقسام', true], ['طي جميع الأقسام', false]]) {
+  for (const [label, open] of [
+    ['فتح جميع الأقسام', true],
+    ['طي جميع الأقسام', false],
+  ]) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
-    button.onclick = () => panel.querySelectorAll('details').forEach((group) => (group.open = open));
+    button.onclick = () =>
+      panel.querySelectorAll('details').forEach((group) => (group.open = open));
     toolbar.append(button);
   }
   panel.append(toolbar);
@@ -407,26 +417,30 @@ function renderPermissions(prefix, values = {}) {
     panel.append(group);
     for (const key of keys) {
       const label = names.get(key);
-    const row = document.createElement('label');
-    row.className = 'permission-row';
-    const name = document.createElement('span');
-    name.textContent = label;
-    const select = document.createElement('select');
-    select.dataset.section = key;
-    select.setAttribute('aria-label', label);
-    for (const [v, t] of [
-      ['', 'مغلق'],
-      ['read', 'عرض فقط'],
-      ['manage', 'عرض وإدارة'],
-    ]) {
-      if ((v === 'manage' && READ_ONLY_SECTIONS.includes(key)) || (v === 'read' && MANAGE_ONLY_SECTIONS.includes(key))) continue;
-      const o = document.createElement('option');
-      o.value = v;
-      o.textContent = t;
-      select.append(o);
-    }
-    select.value = values[key] || '';
-    row.append(name, select);
+      const row = document.createElement('label');
+      row.className = 'permission-row';
+      const name = document.createElement('span');
+      name.textContent = label;
+      const select = document.createElement('select');
+      select.dataset.section = key;
+      select.setAttribute('aria-label', label);
+      for (const [v, t] of [
+        ['', 'مغلق'],
+        ['read', 'عرض فقط'],
+        ['manage', 'عرض وإدارة'],
+      ]) {
+        if (
+          (v === 'manage' && READ_ONLY_SECTIONS.includes(key)) ||
+          (v === 'read' && MANAGE_ONLY_SECTIONS.includes(key))
+        )
+          continue;
+        const o = document.createElement('option');
+        o.value = v;
+        o.textContent = t;
+        select.append(o);
+      }
+      select.value = values[key] || '';
+      row.append(name, select);
       group.append(row);
     }
   }
