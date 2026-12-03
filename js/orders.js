@@ -181,7 +181,9 @@ function setDetailActions(ready) {
     $('btnExecute').disabled ||= Boolean(waiting);
     $('btnConfirm').hidden = !canWrite || statusOf(current) !== 'draft';
     $('btnExecute').hidden =
-      !canWrite || !canExecute || !['draft', 'confirmed', 'pending_sale'].includes(statusOf(current));
+      !canWrite ||
+      !canExecute ||
+      !['draft', 'confirmed', 'pending_sale'].includes(statusOf(current));
   }
 }
 async function openOrder(id) {

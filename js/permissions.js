@@ -121,7 +121,9 @@ const PAGE_RESTRICTIONS = {
   'adjustments.html': 'page_adjustment_review',
 };
 export function allowed(member, key) {
-  return !!member?.is_active && (member.role !== 'assistant' || member.permissions?.[key] !== 'off');
+  return (
+    !!member?.is_active && (member.role !== 'assistant' || member.permissions?.[key] !== 'off')
+  );
 }
 export const ROLE_LABELS = { admin: 'أدمن', assistant: 'مساعد أدمن', viewer: 'عرض وإنشاء طلبات' };
 export const PAGE_SECTIONS = {
