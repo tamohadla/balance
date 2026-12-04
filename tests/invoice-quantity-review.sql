@@ -54,6 +54,7 @@ begin
   perform public.quantity_review_action(a,token,'approve','٢۲٣b',null,null);
   if public.quantity_review_detail(a)->>'number'<>'223B' then raise exception 'Number not normalized';end if;
   if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Approval missing';end if;
+  if exists(select 1 from public.finance_sales_register) then raise exception 'Auditor can read the finance register';end if;
   begin
     perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','٢٢٣b',null,null);
     raise exception 'Duplicate number accepted';
@@ -70,6 +71,10 @@ begin
   perform set_config('request.jwt.claim.sub',admin,true);
   if (select jsonb_agg(to_jsonb(m) order by id) from public.stock_moves m) is distinct from moves_before
     or exists(select 1 from public.finance_sales_invoices) then raise exception 'Review mutated stock or finance';end if;
+  if not exists(select 1 from public.finance_sales_register
+    where id=a and accountant_number='223B' and status='pending' and total is null and approved_at is null)
+    or exists(select 1 from public.finance_customer_sales where party_id=customer)
+  then raise exception 'Review number missing from unactioned finance list or changed finance state';end if;
   update public.stock_entry_groups set note='different notes',revision=revision+1 where id=a;
   if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Note invalidated approval';end if;
   select id into move_id from public.stock_moves where entry_group_id=ret;
