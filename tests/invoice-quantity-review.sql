@@ -1,0 +1,117 @@
+begin;
+insert into auth.users(id,email_confirmed_at) values
+('33333333-3333-4333-8333-333333333333',now()),
+('44444444-4444-4444-8444-444444444444',now()) on conflict do nothing;
+insert into public.app_members(user_id, display_name, role, is_active, permissions) values
+('33333333-3333-4333-8333-333333333333','Audit accountant','assistant',true,'{"invoice_quantity_review":"manage"}'),
+('44444444-4444-4444-8444-444444444444','Audit denied','assistant',true,'{"sales":"read"}');
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+set local role authenticated;
+do $test$
+declare
+  a uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); ret uuid:=gen_random_uuid();
+  kg uuid; metres uuid; customer uuid; invoice jsonb; token text; move_id uuid; rev bigint;
+  admin constant text:='11111111-1111-4111-8111-111111111111';
+  reviewer constant text:='33333333-3333-4333-8333-333333333333';
+  denied constant text:='44444444-4444-4444-8444-444444444444';
+  moves_before jsonb; prices jsonb;
+begin
+  insert into public.business_contacts(kind,name) values('customers','Audit test') returning id into customer;
+  insert into public.items(main_category,item_name,color_code,unit_type)
+    values('Audit','Item kg','1','kg') returning id into kg;
+  insert into public.items(main_category,item_name,color_code,unit_type)
+    values('Audit','Item m','2','m') returning id into metres;
+  perform public.create_stock_entry_with_party(a,'sale','manual','',null,jsonb_build_array(
+    jsonb_build_object('item_id',kg,'move_date',current_date,'qty_main',12,'qty_rolls',2),
+    jsonb_build_object('item_id',metres,'move_date',current_date,'qty_main',24,'qty_rolls',3)),customer,false);
+  perform public.create_stock_entry_with_party(b,'sale','manual','',null,jsonb_build_array(
+    jsonb_build_object('item_id',kg,'move_date',current_date - 1,'qty_main',5,'qty_rolls',1)),customer,false);
+  perform public.create_stock_return(ret,'sale','',jsonb_build_array(
+    jsonb_build_object('item_id',kg,'move_date',current_date,'qty_main',2,'qty_rolls',1)),a,customer,false);
+  if (public.quantity_review_list('pending','',null,null,0)->>'pending')::int <> 0 then
+    raise exception 'Historical invoices unexpectedly queued';
+  end if;
+  perform public.quantity_review_action(null,null,'settings',null,null,current_date);
+  if (public.quantity_review_list('pending','',null,null,0)->>'pending')::int <> 2 then
+    raise exception 'Incorrect start date scope';
+  end if;
+  select jsonb_agg(to_jsonb(m) order by id) into moves_before from public.stock_moves m;
+  perform set_config('request.jwt.claim.sub',reviewer,true);
+  if exists(select 1 from public.stock_moves) or exists(select 1 from public.finance_sales_invoices)
+    or exists(select 1 from public.operation_events) then raise exception 'Auditor data scope expanded';end if;
+  invoice:=public.quantity_review_list('pending','Audit',null,null,0);
+  if not exists(select 1 from jsonb_array_elements(invoice->'rows') row
+    where row->>'id'=a::text and (row->>'kg')::numeric=12 and (row->>'metres')::numeric=24 and (row->>'rolls')::int=5)
+  then raise exception 'Incorrect mixed units';end if;
+  if (public.quantity_review_detail(ret)->>'is_return')::boolean is not true then raise exception 'Return not flagged';end if;
+  invoice:=public.quantity_review_detail(a);
+  token:=invoice->>'token';
+  perform public.quantity_review_action(a,token,'approve','223B',null,null);
+  if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Approval missing';end if;
+  begin
+    perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','223b',null,null);
+    raise exception 'Duplicate number accepted';
+  exception when unique_violation then null;end;
+  begin
+    perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','reopen',null,'test',null);
+    raise exception 'Auditor can reopen';
+  exception when insufficient_privilege then null;end;
+  token:=public.quantity_review_detail(ret)->>'token';
+  perform public.quantity_review_action(ret,token,'discrepancy',null,'Wrong rolls',null);
+  if public.quantity_review_detail(ret)->>'state'<>'correction' then raise exception 'Correction missing';end if;
+  token:=public.quantity_review_detail(ret)->>'token';
+
+  perform set_config('request.jwt.claim.sub',admin,true);
+  if (select jsonb_agg(to_jsonb(m) order by id) from public.stock_moves m) is distinct from moves_before
+    or exists(select 1 from public.finance_sales_invoices) then raise exception 'Review mutated stock or finance';end if;
+  update public.stock_entry_groups set note='different notes',revision=revision+1 where id=a;
+  if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Note invalidated approval';end if;
+  select id into move_id from public.stock_moves where entry_group_id=ret;
+  select revision into rev from public.stock_entry_groups where id=ret;
+  perform public.change_stock_entry(ret,rev,'edit_line',move_id,jsonb_build_object(
+    'item_id',kg,'move_date',current_date,'qty_main',1,'qty_rolls',1));
+  if public.quantity_review_detail(ret)->>'state'<>'recheck' then raise exception 'Correction did not requeue';end if;
+  begin
+    perform public.quantity_review_action(ret,token,'approve','RET-01',null,null);
+    raise exception 'Stale review accepted';
+  exception when others then if sqlerrm<>'REVIEW_CHANGED' then raise;end if;end;
+  perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','RET-01',null,null);
+  select jsonb_object_agg(id::text,20) into prices from public.finance_invoice_lines(a);
+  select revision into rev from public.stock_entry_groups where id=a;
+  perform public.save_finance_sales_invoice(a,rev,0,'223B',prices,4,true);
+  if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Financial approval invalidated quantities';end if;
+  perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','renumber','224B','Paper number corrected',null);
+  if (select accountant_number from public.finance_sales_invoices where id=a)<>'224B'
+    or (select total from public.finance_sales_invoices where id=a)<>716 then raise exception 'Number change did not preserve financial values';end if;
+  update public.items set color_name='Changed' where id=kg;
+  if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Color change did not invalidate';end if;
+  if public.quantity_review_detail(a)->>'number'<>'224B' then raise exception 'Number lost on recheck';end if;
+  perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','approve','224B',null,null);
+  select id into move_id from public.stock_moves where entry_group_id=a and item_id=metres;
+  select revision into rev from public.stock_entry_groups where id=a;
+  perform public.change_stock_entry(a,rev,'edit_line',move_id,jsonb_build_object(
+    'item_id',metres,'move_date',current_date,'qty_main',25,'qty_rolls',3));
+  if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Approved quantity edit did not requeue';end if;
+  perform public.quantity_review_action(null,null,'settings',null,null,current_date-1);
+  perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','SINGLE-01',null,null);
+  if public.quantity_review_detail(b)->>'state'<>'approved' then raise exception 'Single-unit invoice did not approve';end if;
+  if not exists(select 1 from public.operation_events where record_id=a::text and action='approved'
+     and actor_id=reviewer::uuid and (after_data->'snapshot'->'lines') is not null) then
+     raise exception 'Approval audit missing';
+  end if;
+  if not exists(select 1 from public.operation_events where record_id=a::text and action='invalidated')
+    or not exists(select 1 from public.operation_events where record_id=ret::text and action='corrected') then
+    raise exception 'Invalidation or correction audit missing';
+  end if;
+  perform set_config('request.jwt.claim.sub',denied,true);
+  begin
+    perform public.quantity_review_detail(a);
+    raise exception 'Assistant with sales read can use audit';
+  exception when insufficient_privilege then null;end;
+  perform set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+  begin
+    perform public.quantity_review_list(null,'',null,null,0);
+    raise exception 'Viewer can use audit';
+  exception when insufficient_privilege then null;end;
+end $test$;
+rollback;

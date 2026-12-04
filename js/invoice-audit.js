@@ -1,0 +1,392 @@
+import { requireAccess } from './auth-guard.js';
+import { supabase } from './supabaseClient.js';
+import { sortInventoryRows } from './inventory/model.js';
+import { openImageViewer } from './image-viewer.js';
+import { $, escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
+
+const { member } = await requireAccess();
+const admin = member.role === 'admin';
+const filters = $('audit-filters');
+const settings = $('audit-settings');
+const feedback = $('audit-feedback');
+const dialog = $('audit-confirm');
+const decision = $('audit-decision');
+const detail = $('audit-detail');
+const number = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 6 });
+const date = new Intl.DateTimeFormat('ar-EG', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Africa/Cairo',
+});
+const labels = {
+  pending: 'بانتظار التدقيق',
+  recheck: 'بانتظار إعادة التدقيق',
+  approved: 'معتمدة الكميات',
+  correction: 'تحتاج تصحيحًا',
+};
+const events = {
+  created: 'إنشاء الفاتورة',
+  approved: 'اعتماد الكميات',
+  reapproved: 'إعادة اعتماد الكميات',
+  number_registered: 'تسجيل رقم الفاتورة المحاسبي',
+  discrepancy: 'الإبلاغ عن اختلاف',
+  corrected: 'تصحيح الفاتورة',
+  invalidated: 'إلغاء اعتماد الكميات بعد تعديل الفاتورة',
+  reopened: 'إعادة فتح التدقيق',
+  renumbered: 'تعديل رقم الفاتورة المحاسبي',
+};
+const errors = {
+  REVIEW_CHANGED: 'تغيّرت الفاتورة أثناء المراجعة. أعد فتحها وراجع البيانات مرة أخرى.',
+  REVIEW_NOT_FOUND: 'الفاتورة غير متاحة للتدقيق.',
+  REVIEW_STATE: 'تغيّرت حالة الفاتورة. حدّث البيانات.',
+  REVIEW_FORBIDDEN: 'هذا الحساب لا يملك صلاحية هذه العملية.',
+  REVIEW_NUMBER_LOCKED: 'رقم المحاسب مثبت لهذه الفاتورة. يقدر المدير تعديله مع تسجيل السبب.',
+  REVIEW_NUMBER: 'أدخل رقم فاتورة محاسبي صالحًا.',
+  REVIEW_NOTE: 'اكتب الملاحظة أو سبب التعديل.',
+};
+const pageSize = 30;
+let current;
+let offset = 0;
+let listRequest = 0;
+let opening = false;
+let submitting = false;
+let confirmed = false;
+let nextId;
+
+function message(text, error = false, target = feedback) {
+  target.textContent = text;
+  target.classList.toggle('error', error);
+}
+
+function failure(error, target = feedback) {
+  message(
+    error?.code === '23505'
+      ? 'رقم الفاتورة المحاسبي مستخدم في فاتورة أخرى.'
+      : errors[error?.message] || 'تعذرت العملية. حاول مرة أخرى.',
+    true,
+    target,
+  );
+}
+
+async function rpc(name, args) {
+  const { error, data } = await supabase.rpc(name, args);
+  if (error) throw error;
+  return data;
+}
+
+function metrics({ lines, rolls, kg, metres }) {
+  return `<dl class="audit-metrics">${[
+    ['البنود', lines],
+    ['الأتواب', rolls],
+    ['كغ', kg],
+    ['متر', metres],
+  ]
+    .filter(([, value]) => value != null)
+    .map(([label, value]) => `<div><dt>${label}</dt><dd>${number.format(value)}</dd></div>`)
+    .join('')}</dl>`;
+}
+
+function tags(invoice) {
+  return `<span class="audit-tag" data-state="${esc(invoice.state)}">${labels[invoice.state]}</span>
+    ${invoice.is_return ? '<span class="audit-tag audit-return">مرتجع مبيعات</span>' : ''}`;
+}
+function meta(invoice) {
+  return `<div class="audit-meta"><bdi>${esc(invoice.issue_date)}</bdi>
+    <bdi>#${esc(invoice.id.slice(0, 8).toUpperCase())}</bdi>
+    ${invoice.number ? `<span>رقم المحاسب <bdi>${esc(invoice.number)}</bdi></span>` : ''}
+    ${tags(invoice)}</div>`;
+}
+function customerName(invoice) {
+  return (
+    invoice.customer || invoice.party_name || (invoice.cash_customer ? 'زبون نقدي' : 'بدون زبون')
+  );
+}
+
+async function loadList() {
+  const request = ++listRequest;
+  const data = await rpc('quantity_review_list', {
+    p_state: filters.elements.state.value || null,
+    p_search: filters.elements.search.value.trim(),
+    p_from: filters.elements.from.value || null,
+    p_to: filters.elements.to.value || null,
+    p_offset: offset,
+  });
+  if (request !== listRequest) return [];
+  const rows = data.rows.slice(0, pageSize);
+  $('audit-stats').innerHTML = ['pending', 'correction', 'approved']
+    .map(
+      (state) => `<button type="button" class="audit-stat" data-status="${state}"
+      aria-pressed="${String(filters.elements.state.value === state)}">
+      <span>${labels[state]}</span><strong>${number.format(data[state])}</strong></button>`,
+    )
+    .join('');
+  settings.elements.start.value = data.starts_on || '';
+  $('audit-invoices').innerHTML = rows.length
+    ? rows
+        .map(
+          (invoice) => `<article class="audit-card">
+      <h2>${esc(customerName(invoice))}</h2>${meta(invoice)}${metrics(invoice)}
+      <button type="button" class="secondary" data-open="${esc(invoice.id)}">فتح الفاتورة</button></article>`,
+        )
+        .join('')
+    : `<p>${data.starts_on ? 'لا توجد فواتير مطابقة.' : 'حدّد تاريخ البداية من إعدادات التدقيق لتظهر الفواتير الجديدة.'}</p>`;
+  $('audit-previous').hidden = offset === 0;
+  $('audit-more').hidden = data.rows.length <= pageSize;
+  return rows;
+}
+
+function totals(invoice) {
+  const sum = { rolls: 0, kg: null, metres: null };
+  for (const line of invoice.lines) {
+    sum.rolls += Number(line.rolls);
+    const key = line.unit_type === 'm' ? 'metres' : 'kg';
+    sum[key] = (sum[key] ?? 0) + Number(line.quantity);
+  }
+  return { ...sum, lines: invoice.lines.length };
+}
+
+function lineCard(line) {
+  const picture = getThumbnailImageUrl(line.image_path);
+  const design = line.item_name.match(
+    /(?:رسمة|رسمه|دسان|design)\s*[:#-]?\s*([\p{L}\p{N}-]*\p{N}[\p{L}\p{N}-]*)/iu,
+  )?.[1];
+  return `<article class="audit-line">
+    ${
+      picture
+        ? `<button class="audit-photo" type="button" data-photo="${esc(picture)}" aria-label="تكبير صورة ${esc(line.item_name)}">
+      <img src="${esc(picture)}" alt="" loading="lazy" width="76" height="76"></button>`
+        : ''
+    }
+    <div><h3>${esc(line.item_name)}</h3>
+    ${design ? `<div class="helper">رقم الرسمة <bdi>${esc(design)}</bdi></div>` : ''}
+    <div class="helper">${esc(line.color_name || '—')} · <bdi>${esc(line.color_code || '—')}</bdi></div>
+    <dl class="audit-metrics"><div><dt>الأتواب</dt><dd>${number.format(line.rolls)}</dd></div>
+    <div><dt>${esc(unitLabel(line.unit_type))}</dt><dd>${number.format(line.quantity)}</dd></div></dl></div>
+    </article>`;
+}
+
+function renderDetail() {
+  const audit = current;
+  const pending = ['pending', 'recheck'].includes(audit.state);
+  const lines = sortInventoryRows(audit.lines, 'default');
+  const history = audit.history
+    .map(
+      (event) => `<li><strong>${events[event.action] || esc(event.action)}</strong>
+    · ${esc(event.actor_name || '—')} · ${esc(date.format(new Date(event.created_at)))}
+    ${event.number ? `<span> · <bdi>${esc(event.number)}</bdi></span>` : ''}
+    ${event.action === 'renumbered' && event.previous_number ? `<span> · الرقم السابق <bdi>${esc(event.previous_number)}</bdi></span>` : ''}
+    ${event.note ? `<div>${esc(event.note)}</div>` : ''}
+    ${
+      event.previous && event.current
+        ? `<details><summary>الكميات قبل وبعد التعديل</summary>
+      <div>قبل · ${esc(customerName(event.previous))}${metrics(totals(event.previous))}</div>
+      <div>بعد · ${esc(customerName(event.current))}${metrics(totals(event.current))}</div>
+    </details>`
+        : ''
+    }</li>`,
+    )
+    .join('');
+  detail.innerHTML = `<button type="button" class="secondary" data-back>قائمة الفواتير</button>
+    <div class="audit-title"><h2 tabindex="-1" id="audit-customer">${esc(customerName(audit))}</h2></div>
+    ${meta(audit)}${metrics(totals(audit))}
+    <div class="audit-grid">${lines.map(lineCard).join('')}</div>
+    <details class="entry-panel audit-history" ${audit.state === 'correction' ? 'open' : ''}>
+      <summary>سجل التدقيق والاعتماد</summary><ol>${history}</ol></details>
+    <div class="audit-actions audit-bar">
+     ${pending ? '<button type="button" data-decision="approve">اعتماد الكميات</button><button type="button" class="secondary" data-decision="discrepancy">يوجد اختلاف في الفاتورة</button>' : ''}
+     ${confirmed && nextId ? '<button type="button" data-next-invoice>الفاتورة التالية</button>' : ''}
+     ${admin && !pending ? '<button type="button" class="secondary" data-decision="reopen">إعادة فتح التدقيق</button>' : ''}
+     ${admin && audit.number && audit.state !== 'pending' ? '<button type="button" class="secondary" data-decision="renumber">تعديل رقم المحاسب</button>' : ''}
+     ${admin ? `<a href="sales-review.html?group=${encodeURIComponent(audit.id)}">فتح الفاتورة في سجل المبيعات</a>` : ''}
+    </div>`;
+}
+
+async function openInvoice(id, focus = true) {
+  if (opening) return;
+  opening = true;
+  try {
+    const invoice = await rpc('quantity_review_detail', { p_group: id });
+    invoice.issue_date = invoice.lines.reduce(
+      (min, line) => (line.move_date < min ? line.move_date : min),
+      invoice.lines[0].move_date,
+    );
+    current = invoice;
+    confirmed = false;
+    nextId = null;
+    $('audit-list').hidden = true;
+    detail.hidden = false;
+    renderDetail();
+    if (focus) $('audit-customer').focus();
+  } finally {
+    opening = false;
+  }
+}
+
+function showList() {
+  current = null;
+  confirmed = false;
+  nextId = null;
+  detail.hidden = true;
+  $('audit-list').hidden = false;
+}
+
+const prompts = {
+  approve: 'تأكيد اعتماد الكميات',
+  discrepancy: 'يوجد اختلاف في الفاتورة',
+  reopen: 'إعادة فتح التدقيق',
+  renumber: 'تعديل رقم الفاتورة المحاسبي',
+};
+function openDecision(action) {
+  decision.dataset.action = action;
+  const askNumber = ['approve', 'renumber'].includes(action);
+  const readonly = action === 'approve' && current.number;
+  decision.innerHTML = `<h2 id="audit-confirm-title">${prompts[action]}</h2>
+    ${askNumber ? `<label>رقم الفاتورة المحاسبي / الورقي <input name="number" type="text" dir="auto" value="${esc(current.number || '')}" required maxlength="60" ${readonly ? 'readonly' : ''}></label>` : ''}
+    ${
+      action === 'approve'
+        ? '<p>أقر بأنني قمت بمطابقة الأصناف والألوان والكميات وعدد الأتواب مع الفاتورة الورقية.</p>'
+        : '<label>الملاحظة / السبب <textarea name="note" required maxlength="2000" rows="4"></textarea></label>'
+    }
+    <p id="decision-feedback" class="stock-message" role="alert"></p>
+    <div class="audit-actions"><button type="submit">${action === 'approve' ? prompts[action] : 'تأكيد'}</button>
+    <button type="button" class="secondary" data-cancel>إلغاء</button></div>`;
+  dialog.showModal();
+}
+
+async function afterDecision(invoice, action) {
+  await openInvoice(invoice.id, false);
+  offset = 0;
+  await loadList();
+  if (action !== 'approve') return;
+  const queue = await rpc('quantity_review_list', {
+    p_state: 'pending',
+    p_search: '',
+    p_from: null,
+    p_to: null,
+    p_offset: 0,
+  });
+  nextId = queue.rows[0]?.id;
+  confirmed = true;
+  renderDetail();
+}
+
+decision.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (submitting || !current) return;
+  submitting = true;
+  const button = event.submitter;
+  button.disabled = true;
+  const invoice = current;
+  const action = decision.dataset.action;
+  try {
+    await rpc('quantity_review_action', {
+      p_group: invoice.id,
+      p_token: invoice.token,
+      p_action: action,
+      p_number: decision.elements.number?.value.trim() || null,
+      p_note: decision.elements.note?.value.trim() || null,
+      p_start: null,
+    });
+  } catch (error) {
+    failure(error, $('decision-feedback'));
+    if (['REVIEW_CHANGED', 'REVIEW_STATE'].includes(error?.message)) {
+      button.hidden = true;
+    }
+    return;
+  } finally {
+    button.disabled = false;
+    submitting = false;
+  }
+  dialog.close();
+  message(action === 'approve' ? 'تم اعتماد كميات الفاتورة.' : 'تم تسجيل العملية.');
+  try {
+    await afterDecision(invoice, action);
+  } catch {
+    showList();
+    message('تم الحفظ. حدّث قائمة الفواتير لإظهار الحالة الجديدة.', true);
+  }
+});
+decision.addEventListener('click', (event) => {
+  if (event.target.matches('[data-cancel]') && !submitting) dialog.close();
+});
+dialog.addEventListener('cancel', (event) => {
+  if (submitting) event.preventDefault();
+});
+
+$('audit-list').addEventListener('click', async (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  try {
+    if (button.dataset.open) {
+      await openInvoice(button.dataset.open);
+      message('');
+    } else if (button.dataset.status) {
+      filters.elements.state.value = button.dataset.status;
+      offset = 0;
+      await loadList();
+    } else if (button.id === 'audit-more' || button.id === 'audit-previous') {
+      offset += button.id === 'audit-more' ? pageSize : -pageSize;
+      await loadList();
+    }
+  } catch (error) {
+    failure(error);
+  }
+});
+
+detail.addEventListener('click', async (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  try {
+    if (button.hasAttribute('data-back')) {
+      showList();
+      await loadList();
+    } else if (button.hasAttribute('data-next-invoice')) {
+      await openInvoice(nextId);
+      message('');
+    } else if (button.dataset.photo) {
+      openImageViewer(button.dataset.photo);
+    } else if (button.dataset.decision) {
+      openDecision(button.dataset.decision);
+    }
+  } catch (error) {
+    failure(error);
+  }
+});
+
+filters.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  offset = 0;
+  try {
+    await loadList();
+    message('');
+  } catch (error) {
+    failure(error);
+  }
+});
+settings.hidden = !admin;
+settings.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  event.submitter.disabled = true;
+  try {
+    await rpc('quantity_review_action', {
+      p_group: null,
+      p_token: null,
+      p_action: 'settings',
+      p_start: settings.elements.start.value,
+      p_number: null,
+      p_note: null,
+    });
+    offset = 0;
+    await loadList();
+    message('تم حفظ تاريخ بداية التدقيق.');
+  } catch (error) {
+    failure(error);
+  } finally {
+    event.submitter.disabled = false;
+  }
+});
+try {
+  await loadList();
+} catch (error) {
+  failure(error);
+}

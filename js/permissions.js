@@ -12,17 +12,22 @@ export const SECTIONS = [
   ['finance_invoices', 'الفواتير المالية والتسعير'],
   ['finance_customers', 'حسابات الزبائن'],
   ['finance_approval', 'الاعتماد المالي'],
+  ['invoice_quantity_review', 'تدقيق واعتماد كميات الفواتير'],
 ];
 export const PERMISSION_GROUPS = [
   ['العامة', ['dashboard']],
   ['المواد والمخزون', ['items', 'inventory']],
-  ['الحركات والتقارير', ['purchases', 'sales']],
+  ['الحركات والتقارير', ['purchases', 'sales', 'invoice_quantity_review']],
   ['الطلبات والتسويات', ['orders', 'adjustments']],
   ['الزبائن والموردون', ['customers', 'suppliers', 'customer_approval']],
   ['الحسابات المالية', ['finance_invoices', 'finance_customers', 'finance_approval']],
 ];
 export const READ_ONLY_SECTIONS = ['finance_customers'];
-export const MANAGE_ONLY_SECTIONS = ['finance_approval', 'customer_approval'];
+export const MANAGE_ONLY_SECTIONS = [
+  'finance_approval',
+  'customer_approval',
+  'invoice_quantity_review',
+];
 // Restrictions never grant data access or expand a parent section.
 export const RESTRICTIONS = [
   ['page_item_groups', 'إدارة مجموعات المواد'],
@@ -156,6 +161,7 @@ export const PAGE_SECTIONS = {
   'customers.html': 'customers',
   'suppliers.html': 'suppliers',
   'finance-invoices.html': 'finance_invoices',
+  'invoice-audit.html': 'invoice_quantity_review',
   'finance-customers.html': 'finance_customers',
 };
 export function canView(member, section) {
@@ -205,6 +211,7 @@ export function homePage(member) {
       'items.html',
       'purchases-review.html',
       'sales-review.html',
+      'invoice-audit.html',
       'adjustments.html',
       'customers.html',
       'suppliers.html',
