@@ -24,8 +24,6 @@ create table app_private.sale_invoice_numbers (
   reviewed boolean not null default false
 );
 create unique index sale_invoice_numbers_unique on app_private.sale_invoice_numbers(lower(number));
-insert into app_private.sale_invoice_numbers(group_id, number)
-select id, accountant_number from public.finance_sales_invoices where accountant_number is not null;
 
 create table app_private.quantity_reviews (
   group_id uuid primary key references public.stock_entry_groups(id) on delete restrict,
@@ -57,6 +55,10 @@ end $$;
 revoke all on function app_private.sync_financial_invoice_number() from public,anon,authenticated;
 create trigger sync_financial_invoice_number before insert or update of accountant_number on public.finance_sales_invoices
 for each row execute function app_private.sync_financial_invoice_number();
+
+-- Creating the trigger locks concurrent writes until the number index is seeded.
+insert into app_private.sale_invoice_numbers(group_id, number)
+select id, accountant_number from public.finance_sales_invoices where accountant_number is not null;
 
 -- Only facts that the accountant checks participate in invalidation. In
 -- particular, prices, discounts, notes, image changes, and group labels do not.
