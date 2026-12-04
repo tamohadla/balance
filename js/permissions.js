@@ -17,10 +17,13 @@ export const SECTIONS = [
 export const PERMISSION_GROUPS = [
   ['العامة', ['dashboard']],
   ['المواد والمخزون', ['items', 'inventory']],
-  ['الحركات والتقارير', ['purchases', 'sales', 'invoice_quantity_review']],
+  ['الحركات والتقارير', ['purchases', 'sales']],
   ['الطلبات والتسويات', ['orders', 'adjustments']],
   ['الزبائن والموردون', ['customers', 'suppliers', 'customer_approval']],
-  ['الحسابات المالية', ['finance_invoices', 'finance_customers', 'finance_approval']],
+  [
+    'الحسابات المالية',
+    ['invoice_quantity_review', 'finance_invoices', 'finance_customers', 'finance_approval'],
+  ],
 ];
 export const READ_ONLY_SECTIONS = ['finance_customers'];
 export const MANAGE_ONLY_SECTIONS = [

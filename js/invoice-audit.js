@@ -7,12 +7,11 @@ import { $, escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.
 const { member } = await requireAccess();
 const admin = member.role === 'admin';
 const filters = $('audit-filters');
-const settings = $('audit-settings');
 const feedback = $('audit-feedback');
 const dialog = $('audit-confirm');
 const decision = $('audit-decision');
 const detail = $('audit-detail');
-const number = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 6 });
+const number = new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 6 });
 const date = new Intl.DateTimeFormat('ar-EG', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -41,7 +40,7 @@ const errors = {
   REVIEW_STATE: 'تغيّرت حالة الفاتورة. حدّث البيانات.',
   REVIEW_FORBIDDEN: 'هذا الحساب لا يملك صلاحية هذه العملية.',
   REVIEW_NUMBER_LOCKED: 'رقم المحاسب مثبت لهذه الفاتورة. يقدر المدير تعديله مع تسجيل السبب.',
-  REVIEW_NUMBER: 'أدخل رقم فاتورة محاسبي صالحًا.',
+  REVIEW_NUMBER: 'رقم الفاتورة لازم يكون 4 خانات من الأرقام 0–9 والحروف الإنجليزية الكبيرة.',
   REVIEW_NOTE: 'اكتب الملاحظة أو سبب التعديل.',
 };
 const pageSize = 30;
@@ -52,6 +51,29 @@ let opening = false;
 let submitting = false;
 let confirmed = false;
 let nextId;
+
+function normalizeInvoiceNumber(value) {
+  return value
+    .replace(/[٠-٩۰-۹]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10))
+    .replace(/[a-z]/g, (letter) => letter.toUpperCase());
+}
+
+const cairoDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', dateStyle: 'short' });
+function setDatePreset(days) {
+  const today = cairoDay.format(new Date());
+  const start = new Date(`${today}T00:00:00Z`);
+  start.setUTCDate(start.getUTCDate() - days + 1);
+  filters.elements.from.value = start.toISOString().slice(0, 10);
+  filters.elements.to.value = today;
+}
+function markPreset(days) {
+  for (const button of document.querySelectorAll('[data-days]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.days === days));
+  }
+}
+for (const field of [filters.elements.from, filters.elements.to]) {
+  field.addEventListener('input', () => markPreset());
+}
 
 function message(text, error = false, target = feedback) {
   target.textContent = text;
@@ -93,7 +115,7 @@ function tags(invoice) {
 function meta(invoice) {
   return `<div class="audit-meta"><bdi>${esc(invoice.issue_date)}</bdi>
     <bdi>#${esc(invoice.id.slice(0, 8).toUpperCase())}</bdi>
-    ${invoice.number ? `<span>رقم المحاسب <bdi>${esc(invoice.number)}</bdi></span>` : ''}
+    ${invoice.number ? `<span>رقم المحاسب <bdi>${esc(normalizeInvoiceNumber(invoice.number))}</bdi></span>` : ''}
     ${tags(invoice)}</div>`;
 }
 function customerName(invoice) {
@@ -113,14 +135,17 @@ async function loadList() {
   });
   if (request !== listRequest) return [];
   const rows = data.rows.slice(0, pageSize);
-  $('audit-stats').innerHTML = ['pending', 'correction', 'approved']
+  const summary = data.summary;
+  $('audit-stats').innerHTML = [
+    ['المجموعات المطابقة', summary.invoices],
+    ['البنود', summary.lines],
+    ['إجمالي الأتواب', summary.rolls],
+  ]
     .map(
-      (state) => `<button type="button" class="audit-stat" data-status="${state}"
-      aria-pressed="${String(filters.elements.state.value === state)}">
-      <span>${labels[state]}</span><strong>${number.format(data[state])}</strong></button>`,
+      ([label, value]) =>
+        `<div><span>${label}</span><strong>${number.format(value)}</strong></div>`,
     )
     .join('');
-  settings.elements.start.value = data.starts_on || '';
   $('audit-invoices').innerHTML = rows.length
     ? rows
         .map(
@@ -129,7 +154,7 @@ async function loadList() {
       <button type="button" class="secondary" data-open="${esc(invoice.id)}">فتح الفاتورة</button></article>`,
         )
         .join('')
-    : `<p>${data.starts_on ? 'لا توجد فواتير مطابقة.' : 'حدّد تاريخ البداية من إعدادات التدقيق لتظهر الفواتير الجديدة.'}</p>`;
+    : '<p>لا توجد فواتير مطابقة.</p>';
   $('audit-previous').hidden = offset === 0;
   $('audit-more').hidden = data.rows.length <= pageSize;
   return rows;
@@ -173,8 +198,8 @@ function renderDetail() {
     .map(
       (event) => `<li><strong>${events[event.action] || esc(event.action)}</strong>
     · ${esc(event.actor_name || '—')} · ${esc(date.format(new Date(event.created_at)))}
-    ${event.number ? `<span> · <bdi>${esc(event.number)}</bdi></span>` : ''}
-    ${event.action === 'renumbered' && event.previous_number ? `<span> · الرقم السابق <bdi>${esc(event.previous_number)}</bdi></span>` : ''}
+    ${event.number ? `<span> · <bdi>${esc(normalizeInvoiceNumber(event.number))}</bdi></span>` : ''}
+    ${event.action === 'renumbered' && event.previous_number ? `<span> · الرقم السابق <bdi>${esc(normalizeInvoiceNumber(event.previous_number))}</bdi></span>` : ''}
     ${event.note ? `<div>${esc(event.note)}</div>` : ''}
     ${
       event.previous && event.current
@@ -241,7 +266,13 @@ function openDecision(action) {
   const askNumber = ['approve', 'renumber'].includes(action);
   const readonly = action === 'approve' && current.number;
   decision.innerHTML = `<h2 id="audit-confirm-title">${prompts[action]}</h2>
-    ${askNumber ? `<label>رقم الفاتورة المحاسبي / الورقي <input name="number" type="text" dir="auto" value="${esc(current.number || '')}" required maxlength="60" ${readonly ? 'readonly' : ''}></label>` : ''}
+    ${
+      askNumber
+        ? `<label>رقم الفاتورة المحاسبي / الورقي <input name="number" type="text" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="characters"
+        value="${esc(normalizeInvoiceNumber(current.number || ''))}" required
+        ${readonly ? 'readonly' : 'maxlength="4" pattern="[0-9A-Z]{4}" title="أربع خانات من الأرقام 0–9 والحروف الإنجليزية الكبيرة"'}></label>`
+        : ''
+    }
     ${
       action === 'approve'
         ? '<p>أقر بأنني قمت بمطابقة الأصناف والألوان والكميات وعدد الأتواب مع الفاتورة الورقية.</p>'
@@ -270,6 +301,10 @@ async function afterDecision(invoice, action) {
   renderDetail();
 }
 
+decision.addEventListener('input', (event) => {
+  if (event.target.name === 'number')
+    event.target.value = normalizeInvoiceNumber(event.target.value);
+});
 decision.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (submitting || !current) return;
@@ -320,8 +355,13 @@ $('audit-list').addEventListener('click', async (event) => {
     if (button.dataset.open) {
       await openInvoice(button.dataset.open);
       message('');
-    } else if (button.dataset.status) {
-      filters.elements.state.value = button.dataset.status;
+    } else if (button.dataset.days || button.id === 'audit-clear') {
+      if (button.dataset.days) setDatePreset(Number(button.dataset.days));
+      else {
+        filters.reset();
+        filters.elements.state.value = '';
+      }
+      markPreset(button.dataset.days);
       offset = 0;
       await loadList();
     } else if (button.id === 'audit-more' || button.id === 'audit-previous') {
@@ -361,28 +401,6 @@ filters.addEventListener('submit', async (event) => {
     message('');
   } catch (error) {
     failure(error);
-  }
-});
-settings.hidden = !admin;
-settings.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  event.submitter.disabled = true;
-  try {
-    await rpc('quantity_review_action', {
-      p_group: null,
-      p_token: null,
-      p_action: 'settings',
-      p_start: settings.elements.start.value,
-      p_number: null,
-      p_note: null,
-    });
-    offset = 0;
-    await loadList();
-    message('تم حفظ تاريخ بداية التدقيق.');
-  } catch (error) {
-    failure(error);
-  } finally {
-    event.submitter.disabled = false;
   }
 });
 try {
