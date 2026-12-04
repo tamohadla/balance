@@ -14,8 +14,20 @@ html[data-auth-pending] body > :not(#authGate),
   margin-block: 16px;
 }
 
-.audit-stats > div {
+.audit-stats > button.secondary {
   min-width: 0;
+  border: 1px solid #dce5e9;
+  padding: clamp(10px, 3vw, 20px);
+  border-radius: 12px;
+  background: #fff;
+  color: #203946;
+  font-weight: 400;
+  text-align: start;
+  align-content: start;
+}
+
+.audit-stats > button[aria-pressed='true'] {
+  border-color: #007d74;
 }
 
 .audit-stats span {
