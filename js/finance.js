@@ -68,6 +68,7 @@ function showStatus(message, error = false, target = status) {
 
 const errorMessages = {
   FINANCE_FORBIDDEN: 'هذا الحساب لا يملك صلاحية الحسابات.',
+  REVIEW_NUMBER_LOCKED: 'رقم المحاسب مثبت في تدقيق الكميات. راجع المدير لتغييره.',
   FINANCE_SOURCE_CHANGED: 'تغيّرت مجموعة المبيعات. أعد فتح الفاتورة لمراجعة البنود.',
   FINANCE_DRAFT_CHANGED: 'عُدلت المسودة في جلسة أخرى. أعد فتحها.',
   FINANCE_ALREADY_APPROVED: 'هذه الفاتورة معتمدة بالفعل.',
@@ -404,7 +405,7 @@ function renderInvoice(invoice, saved, lines) {
       <label>رقم فاتورة المحاسب ${
         locked
           ? `<strong><bdi>${esc(saved.accountant_number)}</bdi></strong>`
-          : `<input name="number" maxlength="60" dir="ltr" value="${esc(saved?.accountant_number || '')}">`
+          : `<input name="number" maxlength="60" dir="ltr" value="${esc(invoice.accountant_number || '')}">`
       }</label>
       <label ${locked ? 'data-screen-only' : ''}>خصم الفاتورة ${
         locked
@@ -544,7 +545,12 @@ async function openInvoice(id) {
   ).map(({ line }) => line);
   opened = {
     ...invoice,
-    accountant_number: saved?.accountant_number ?? invoice.accountant_number,
+    accountant_number:
+      saved?.accountant_number ??
+      invoice.accountant_number ??
+      (customerPage
+        ? null
+        : (await supabase.rpc('reviewed_accountant_number', { p_group: id })).data),
     lines,
     groups: saved?.approved_at ? [] : pricingGroups(lines, items),
   };

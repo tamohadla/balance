@@ -9,8 +9,22 @@ const entities = {
   customer_orders: 'الطلبات',
   customer_order_lines: 'أصناف الطلبات',
   recon_sessions: 'التسويات',
+  invoice_quantity_review: 'تدقيق كميات الفواتير',
 };
-const actions = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' };
+const actions = {
+  insert: 'إضافة',
+  update: 'تعديل',
+  delete: 'حذف',
+  approved: 'اعتماد الكميات',
+  reapproved: 'إعادة اعتماد الكميات',
+  discrepancy: 'إبلاغ عن اختلاف',
+  number_registered: 'تسجيل رقم المحاسب',
+  renumbered: 'تعديل رقم المحاسب',
+  reopened: 'إعادة فتح التدقيق',
+  corrected: 'تصحيح الفاتورة',
+  invalidated: 'إلغاء اعتماد الكميات',
+  settings: 'ضبط بداية التدقيق',
+};
 const fields = {
   item_name: 'المادة',
   main_category: 'المجموعة الأساسية',
@@ -25,6 +39,8 @@ const fields = {
   customer_phone: 'الهاتف',
   status: 'الحالة',
   note: 'ملاحظات',
+  number: 'رقم فاتورة المحاسب',
+  starts_on: 'تاريخ بداية التدقيق',
   qty_rolls: 'الأثواب',
   qty_main_in: 'الكمية الداخلة',
   qty_main_out: 'الكمية الخارجة',

@@ -12,6 +12,7 @@ const sections = [
   'finance_invoices',
   'finance_customers',
   'finance_approval',
+  'invoice_quantity_review',
 ];
 const restrictions = [
   'page_item_groups',
@@ -49,7 +50,8 @@ const validPermissions = (p) =>
       (sections.includes(k) &&
         ['read', 'manage'].includes(v) &&
         (k !== 'finance_customers' || v === 'read') &&
-        (!['customer_approval', 'finance_approval'].includes(k) || v === 'manage')),
+        (!['customer_approval', 'finance_approval', 'invoice_quantity_review'].includes(k) ||
+          v === 'manage')),
   );
 const origins = new Map([
   ['https://tamohadla.github.io', 'https://tamohadla.github.io/balance/login.html?mode=password'],

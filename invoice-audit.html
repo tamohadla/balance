@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-auth-pending>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>تدقيق الفواتير | ADLATEX</title>
+    <link rel="stylesheet" href="css/auth.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <link rel="stylesheet" href="css/common.css" />
+    <link rel="stylesheet" href="css/pages/stock-entries.css" />
+    <link rel="stylesheet" href="css/pages/invoice-audit.css" />
+  </head>
+  <body class="stock-page ui-page">
+    <div id="authGate" role="status">
+      جارٍ التحقق من الدخول… <a href="login.html">تسجيل الدخول</a>
+    </div>
+    <main class="stock-shell">
+      <div class="stock-heading"><h1>تدقيق الفواتير</h1></div>
+      <p id="audit-feedback" class="stock-message" role="status"></p>
+      <section id="audit-list">
+        <div class="audit-stats" id="audit-stats" aria-label="ملخص حالات التدقيق"></div>
+        <form id="audit-settings" class="audit-fields entry-panel" hidden>
+          <label>تاريخ بداية التدقيق <input type="date" name="start" required /></label>
+          <button type="submit" class="secondary">حفظ تاريخ البداية</button>
+        </form>
+        <form id="audit-filters" class="audit-fields entry-panel">
+          <label
+            >البحث <input type="search" name="search" placeholder="اسم الزبون أو رقم الفاتورة"
+          /></label>
+          <label
+            >الحالة
+            <select name="state">
+              <option value="pending">بانتظار التدقيق</option>
+              <option value="correction">تحتاج تصحيحًا</option>
+              <option value="approved">معتمدة الكميات</option>
+              <option value="">كل الحالات</option>
+            </select></label
+          >
+          <label>من تاريخ <input type="date" name="from" /></label>
+          <label>إلى تاريخ <input type="date" name="to" /></label>
+          <button type="submit" class="secondary">عرض النتائج</button>
+        </form>
+        <div id="audit-invoices" class="audit-grid"></div>
+        <div class="audit-actions">
+          <button type="button" id="audit-previous" class="secondary" hidden>السابق</button>
+          <button type="button" id="audit-more" class="secondary" hidden>المزيد</button>
+        </div>
+      </section>
+      <section id="audit-detail" hidden></section>
+    </main>
+    <dialog
+      id="audit-confirm"
+      class="entry-dialog audit-dialog"
+      aria-labelledby="audit-confirm-title"
+    >
+      <form id="audit-decision"></form>
+    </dialog>
+    <script type="module" src="js/session-ui.js?v=quantity-audit-1"></script>
+    <script type="module" src="js/invoice-audit.js"></script>
+  </body>
+</html>

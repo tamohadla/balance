@@ -1,0 +1,143 @@
+import { test, expect } from '@playwright/test';
+import { mockBackend } from './fixture.js';
+
+const first = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const second = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+
+for (const width of [390, 1440]) {
+  test(`review-only accountant can approve quantities and flag the next invoice at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await mockBackend(page, {
+      role: 'assistant',
+      permissions: { invoice_quantity_review: 'manage' },
+    });
+    await page.addInitScript(
+      ({ first, second }) => {
+        const fixture = { first, second, calls: [] };
+        window.invoiceReviewFixture = fixture;
+        const examples = [
+          { id: fixture.first, name: 'عميل تجريبي', state: 'pending' },
+          { id: fixture.second, name: 'عميل المرتجع', state: 'pending', is_return: true },
+        ];
+        const lines = [
+          {
+            id: '1',
+            item_name: 'قطن رسمة 17001',
+            main_category: 'صيفي',
+            color_name: 'زيتي',
+            color_code: '1',
+            move_date: '2026-12-04',
+            unit_type: 'kg',
+            quantity: 12,
+            rolls: 2,
+          },
+          {
+            id: '2',
+            item_name: 'لينن',
+            main_category: 'صيفي',
+            color_name: 'بيج',
+            color_code: '2',
+            move_date: '2026-12-04',
+            unit_type: 'm',
+            quantity: 24,
+            rolls: 3,
+          },
+        ];
+        window.mockBalanceRpc = async (name, args) => {
+          fixture.calls.push({ name, args });
+          if (name === 'quantity_review_list') {
+            return {
+              data: {
+                starts_on: '2026-12-04',
+                pending: examples.filter(({ state }) => state === 'pending').length,
+                approved: examples.filter(({ state }) => state === 'approved').length,
+                correction: examples.filter(({ state }) => state === 'correction').length,
+                rows: examples
+                  .filter(({ state }) => !args.p_state || state === args.p_state)
+                  .map((row) => ({
+                    ...row,
+                    customer: row.name,
+                    issue_date: '2026-12-04',
+                    lines: 2,
+                    rolls: 5,
+                    kg: 12,
+                    metres: 24,
+                  })),
+              },
+            };
+          }
+          const invoice = examples.find(({ id }) => id === args.p_group);
+          if (name === 'quantity_review_action') {
+            invoice.state = args.p_action === 'approve' ? 'approved' : 'correction';
+            invoice.number = args.p_number;
+            invoice.note = args.p_note;
+            return { data: null };
+          }
+          return {
+            data: {
+              ...invoice,
+              party_name: invoice.name,
+              lines,
+              token: 'current-version',
+              history: invoice.note
+                ? [
+                    {
+                      action: 'discrepancy',
+                      note: invoice.note,
+                      actor_name: 'المحاسب',
+                      created_at: '2026-12-04T12:30:00Z',
+                    },
+                  ]
+                : [],
+            },
+          };
+        };
+      },
+      { first, second },
+    );
+    await page.goto('/invoice-audit.html');
+
+    await expect(page.getByRole('link', { name: 'الفواتير المالية' })).toHaveCount(0);
+    await expect(page.locator('#audit-settings')).toBeHidden();
+    await page.getByRole('button', { name: 'فتح الفاتورة' }).first().click();
+    const detail = page.locator('#audit-detail');
+    await expect(detail.getByRole('heading', { name: 'عميل تجريبي' })).toBeVisible();
+    await expect(detail.locator('.audit-line')).toHaveCount(2);
+    await expect(detail.getByText('رقم الرسمة')).toBeVisible();
+    await expect(detail.getByText('متر', { exact: true }).first()).toBeVisible();
+    await expect(detail.getByRole('checkbox')).toHaveCount(0);
+    await expect(
+      page.locator('body').evaluate((body) => body.scrollWidth),
+    ).resolves.toBeLessThanOrEqual(width);
+    await page.getByRole('button', { name: 'اعتماد الكميات', exact: true }).click();
+    const approval = page.getByRole('dialog');
+    const input = approval.getByLabel('رقم الفاتورة المحاسبي / الورقي');
+    await expect(input).toHaveCSS('font-size', '16px');
+    await input.fill('223B');
+    await approval.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
+    await expect(detail.getByText('معتمدة الكميات')).toBeVisible();
+    await page.getByRole('button', { name: 'الفاتورة التالية' }).click();
+    await expect(detail.getByText('مرتجع مبيعات')).toBeVisible();
+    await page.getByRole('button', { name: 'يوجد اختلاف في الفاتورة' }).click();
+    await approval.getByRole('textbox').fill('عدد الأتواب مختلف');
+    await approval.getByRole('button', { name: 'تأكيد', exact: true }).click();
+    await expect(detail.getByText('تحتاج تصحيحًا')).toBeVisible();
+    await expect(detail.getByText('عدد الأتواب مختلف')).toBeVisible();
+    const calls = await page.evaluate(() => window.invoiceReviewFixture.calls);
+    expect(calls.find((call) => call.args?.p_action === 'approve').args).toMatchObject({
+      p_group: first,
+      p_number: '223B',
+      p_token: 'current-version',
+    });
+  });
+}
+
+test('assistant without review permission is redirected away from the audit page', async ({
+  page,
+}) => {
+  await mockBackend(page, { role: 'assistant', permissions: { sales: 'read' } });
+  await page.goto('/invoice-audit.html');
+  await expect(page).toHaveURL(/\/sales-review\.html/);
+});

@@ -19,6 +19,7 @@ const groups = [
       ['sales.html', 'إدخال مبيعات'],
       ['sales.html?return=1', 'إدخال مرتجع مبيعات'],
       ['sales-review.html', 'سجل المبيعات'],
+      ['invoice-audit.html', 'تدقيق الفواتير'],
     ],
   ],
   [

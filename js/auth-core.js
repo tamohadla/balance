@@ -14,6 +14,7 @@ export const APP_PAGES = new Set([
   'purchases-report-test.html',
   'sales-review.html',
   'finance-invoices.html',
+  'invoice-audit.html',
   'finance-customers.html',
   'sales-report.html',
   'sales-report-preview.html',

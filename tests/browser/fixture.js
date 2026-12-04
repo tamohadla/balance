@@ -33,7 +33,7 @@ export async function mockBackend(
     }});return chain;}
     export const SUPABASE_URL='https://example.invalid';export const SUPABASE_ANON_KEY='public-test-key';
     export const sessionStorageAdapter={remember(){}};
-    export const supabase={from:query,rpc:(name)=>name==='finance_contact_directory'?query('business_contacts'):Promise.resolve({data:null,error:null}),functions:{invoke:async()=>({data:{users:[],events:[]},error:null})},auth:{
+    export const supabase={from:query,rpc:(name,args)=>globalThis.mockBalanceRpc ? globalThis.mockBalanceRpc(name,args) : name==='finance_contact_directory'?query('business_contacts'):Promise.resolve({data:null,error:null}),functions:{invoke:async()=>({data:{users:[],events:[]},error:null})},auth:{
       getSession:async()=>({data:{session:user?{user}:null},error:null}),getUser:async()=>({data:{user},error:null}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null}),
       signInWithPassword:async()=>({error:null}),resetPasswordForEmail:async()=>({error:null}),updateUser:async()=>({error:null})

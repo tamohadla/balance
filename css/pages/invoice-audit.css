@@ -1,0 +1,170 @@
+html[data-auth-pending] body > :not(#authGate),
+[hidden] {
+  display: none !important;
+}
+
+.audit-grid,
+.audit-stats {
+  display: grid;
+  gap: 12px;
+}
+
+.audit-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  margin-block: 16px;
+}
+
+.audit-card,
+.audit-line,
+.audit-stat {
+  padding: 14px;
+  border: 1px solid #d9e7e8;
+  border-radius: 12px;
+  background: #fff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.audit-stat {
+  display: flex;
+  flex-direction: column;
+  text-align: start;
+  color: #26494c;
+  background: #eff8f6;
+}
+
+.audit-stat[aria-pressed='true'] {
+  outline: 2px solid #007d74;
+}
+
+.audit-stat strong {
+  font-size: 24px;
+}
+
+.audit-fields,
+.audit-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-block: 12px;
+}
+
+.audit-fields label,
+.audit-dialog label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 125px;
+}
+
+.audit-fields :is(input, select),
+.audit-dialog :is(input, textarea) {
+  font-size: 16px;
+  max-width: 100%;
+}
+
+.audit-card h2,
+.audit-line h3 {
+  margin: 0 0 5px;
+}
+
+.audit-meta,
+.audit-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-block: 8px;
+}
+
+.audit-tag {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 4px 8px;
+  background: #eaf2f4;
+  border-radius: 8px;
+  color: #26494c;
+}
+
+.audit-tag:is([data-state='correction'], .audit-return) {
+  background: #fff0d6;
+  color: #793e05;
+}
+
+.audit-tag[data-state='approved'] {
+  background: #e4f6e9;
+  color: #23623b;
+}
+
+.audit-metrics {
+  display: flex;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.audit-metrics > div {
+  min-width: 55px;
+}
+
+.audit-metrics dt {
+  color: #506674;
+  font-size: 13px;
+}
+
+.audit-metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.audit-line {
+  display: flex;
+  gap: 12px;
+  align-items: start;
+}
+
+.audit-photo {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  flex: 0 0 76px;
+}
+
+.audit-photo img {
+  display: block;
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.audit-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding-block: 10px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #dbe9eb;
+  background: #f9fcfc;
+}
+
+.audit-history {
+  margin-block: 18px;
+}
+
+.audit-history li {
+  padding-block: 6px;
+}
+
+.audit-dialog {
+  box-sizing: border-box;
+  width: min(540px, calc(100% - 24px));
+}
+
+@media (min-width: 720px) {
+  .audit-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
