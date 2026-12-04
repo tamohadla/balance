@@ -50,7 +50,7 @@ for (const width of [390, 1440]) {
           if (name === 'quantity_review_list') {
             return {
               data: {
-                starts_on: '2026-12-04',
+                summary: { invoices: 2, lines: 4, rolls: 10 },
                 pending: examples.filter(({ state }) => state === 'pending').length,
                 approved: examples.filter(({ state }) => state === 'approved').length,
                 correction: examples.filter(({ state }) => state === 'correction').length,
@@ -97,10 +97,20 @@ for (const width of [390, 1440]) {
       },
       { first, second },
     );
+    await page.clock.setFixedTime(new Date('2026-12-04T22:15:00Z'));
     await page.goto('/invoice-audit.html');
 
     await expect(page.getByRole('link', { name: 'الفواتير المالية' })).toHaveCount(0);
-    await expect(page.locator('#audit-settings')).toBeHidden();
+    await expect(page.locator('#audit-settings')).toHaveCount(0);
+    await expect(page.locator('#audit-stats')).toContainText('المجموعات المطابقة');
+    await page.getByRole('button', { name: 'اليوم' }).click();
+    await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-12-05');
+    await page.getByRole('button', { name: 'منذ أسبوع' }).click();
+    await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-11-29');
+    await page.getByRole('button', { name: 'منذ شهر' }).click();
+    await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-11-06');
+    await page.getByRole('button', { name: 'مسح الفلتر' }).click();
+    await expect(page.getByLabel('من تاريخ')).toHaveValue('');
     await page.getByRole('button', { name: 'فتح الفاتورة' }).first().click();
     const detail = page.locator('#audit-detail');
     await expect(detail.getByRole('heading', { name: 'عميل تجريبي' })).toBeVisible();
@@ -115,7 +125,8 @@ for (const width of [390, 1440]) {
     const approval = page.getByRole('dialog');
     const input = approval.getByLabel('رقم الفاتورة المحاسبي / الورقي');
     await expect(input).toHaveCSS('font-size', '16px');
-    await input.fill('223B');
+    await input.fill('٢۲٣b');
+    await expect(input).toHaveValue('223B');
     await approval.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
     await expect(detail.getByText('معتمدة الكميات')).toBeVisible();
     await page.getByRole('button', { name: 'الفاتورة التالية' }).click();

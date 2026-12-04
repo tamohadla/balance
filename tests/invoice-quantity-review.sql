@@ -28,12 +28,13 @@ begin
     jsonb_build_object('item_id',kg,'move_date',current_date - 1,'qty_main',5,'qty_rolls',1)),customer,false);
   perform public.create_stock_return(ret,'sale','',jsonb_build_array(
     jsonb_build_object('item_id',kg,'move_date',current_date,'qty_main',2,'qty_rolls',1)),a,customer,false);
-  if (public.quantity_review_list('pending','',null,null,0)->>'pending')::int <> 0 then
-    raise exception 'Historical invoices unexpectedly queued';
+  invoice:=public.quantity_review_list('pending','',null,null,30);
+  if invoice->'summary' <> '{"invoices":3,"lines":4,"rolls":7}'::jsonb or invoice->'rows'<>'[]'::jsonb then
+    raise exception 'Full summary should include historical invoices and ignore paging';
   end if;
-  perform public.quantity_review_action(null,null,'settings',null,null,current_date);
-  if (public.quantity_review_list('pending','',null,null,0)->>'pending')::int <> 2 then
-    raise exception 'Incorrect start date scope';
+  invoice:=public.quantity_review_list('pending','',current_date,current_date,0);
+  if invoice->'summary' <> '{"invoices":2,"lines":3,"rolls":6}'::jsonb then
+    raise exception 'Incorrect date-filtered summary';
   end if;
   select jsonb_agg(to_jsonb(m) order by id) into moves_before from public.stock_moves m;
   perform set_config('request.jwt.claim.sub',reviewer,true);
@@ -46,10 +47,15 @@ begin
   if (public.quantity_review_detail(ret)->>'is_return')::boolean is not true then raise exception 'Return not flagged';end if;
   invoice:=public.quantity_review_detail(a);
   token:=invoice->>'token';
-  perform public.quantity_review_action(a,token,'approve','223B',null,null);
+  begin
+    perform public.quantity_review_action(a,token,'approve','22-B',null,null);
+    raise exception 'Invalid format accepted';
+  exception when others then if sqlerrm<>'REVIEW_NUMBER' then raise;end if;end;
+  perform public.quantity_review_action(a,token,'approve','٢۲٣b',null,null);
+  if public.quantity_review_detail(a)->>'number'<>'223B' then raise exception 'Number not normalized';end if;
   if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Approval missing';end if;
   begin
-    perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','223b',null,null);
+    perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','٢٢٣b',null,null);
     raise exception 'Duplicate number accepted';
   exception when unique_violation then null;end;
   begin
@@ -72,10 +78,10 @@ begin
     'item_id',kg,'move_date',current_date,'qty_main',1,'qty_rolls',1));
   if public.quantity_review_detail(ret)->>'state'<>'recheck' then raise exception 'Correction did not requeue';end if;
   begin
-    perform public.quantity_review_action(ret,token,'approve','RET-01',null,null);
+    perform public.quantity_review_action(ret,token,'approve','RET1',null,null);
     raise exception 'Stale review accepted';
   exception when others then if sqlerrm<>'REVIEW_CHANGED' then raise;end if;end;
-  perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','RET-01',null,null);
+  perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','RET1',null,null);
   select jsonb_object_agg(id::text,20) into prices from public.finance_invoice_lines(a);
   select revision into rev from public.stock_entry_groups where id=a;
   perform public.save_finance_sales_invoice(a,rev,0,'223B',prices,4,true);
@@ -92,8 +98,7 @@ begin
   perform public.change_stock_entry(a,rev,'edit_line',move_id,jsonb_build_object(
     'item_id',metres,'move_date',current_date,'qty_main',25,'qty_rolls',3));
   if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Approved quantity edit did not requeue';end if;
-  perform public.quantity_review_action(null,null,'settings',null,null,current_date-1);
-  perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','SINGLE-01',null,null);
+  perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','SNG1',null,null);
   if public.quantity_review_detail(b)->>'state'<>'approved' then raise exception 'Single-unit invoice did not approve';end if;
   if not exists(select 1 from public.operation_events where record_id=a::text and action='approved'
      and actor_id=reviewer::uuid and (after_data->'snapshot'->'lines') is not null) then

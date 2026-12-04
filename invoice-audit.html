@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
-    <link rel="stylesheet" href="css/pages/invoice-audit.css" />
+    <link rel="stylesheet" href="css/pages/invoice-audit.css?v=filters-2" />
   </head>
   <body class="stock-page ui-page">
     <div id="authGate" role="status">
@@ -18,11 +18,21 @@
       <div class="stock-heading"><h1>تدقيق الفواتير</h1></div>
       <p id="audit-feedback" class="stock-message" role="status"></p>
       <section id="audit-list">
-        <div class="audit-stats" id="audit-stats" aria-label="ملخص حالات التدقيق"></div>
-        <form id="audit-settings" class="audit-fields entry-panel" hidden>
-          <label>تاريخ بداية التدقيق <input type="date" name="start" required /></label>
-          <button type="submit" class="secondary">حفظ تاريخ البداية</button>
-        </form>
+        <div
+          class="review-stats audit-stats"
+          id="audit-stats"
+          aria-label="ملخص الفواتير المطابقة"
+        ></div>
+        <div class="audit-actions audit-presets" aria-label="فلترة حسب تاريخ الفاتورة">
+          <button type="button" class="secondary" data-days="1" aria-pressed="false">اليوم</button>
+          <button type="button" class="secondary" data-days="7" aria-pressed="false">
+            منذ أسبوع
+          </button>
+          <button type="button" class="secondary" data-days="30" aria-pressed="false">
+            منذ شهر
+          </button>
+          <button type="button" class="secondary" id="audit-clear">مسح الفلتر</button>
+        </div>
         <form id="audit-filters" class="audit-fields entry-panel">
           <label
             >البحث <input type="search" name="search" placeholder="اسم الزبون أو رقم الفاتورة"
@@ -56,6 +66,6 @@
       <form id="audit-decision"></form>
     </dialog>
     <script type="module" src="js/session-ui.js?v=quantity-audit-1"></script>
-    <script type="module" src="js/invoice-audit.js"></script>
+    <script type="module" src="js/invoice-audit.js?v=filters-2"></script>
   </body>
 </html>
