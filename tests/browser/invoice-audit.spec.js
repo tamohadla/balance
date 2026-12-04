@@ -102,7 +102,12 @@ for (const width of [390, 1440]) {
 
     await expect(page.getByRole('link', { name: 'الفواتير المالية' })).toHaveCount(0);
     await expect(page.locator('#audit-settings')).toHaveCount(0);
-    await expect(page.locator('#audit-stats')).toContainText('المجموعات المطابقة');
+    const cards = page.locator('#audit-stats');
+    await expect(cards.locator('strong')).toHaveText(['2', '0', '0']);
+    await cards.getByRole('button', { name: /معتمد التدقيق/ }).click();
+    await expect(page.getByLabel('الحالة')).toHaveValue('approved');
+    await cards.getByRole('button', { name: /يحتاج تدقيق/ }).click();
+    await expect(page.getByLabel('الحالة')).toHaveValue('pending');
     await page.getByRole('button', { name: 'اليوم' }).click();
     await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-12-05');
     await page.getByRole('button', { name: 'منذ أسبوع' }).click();
@@ -135,6 +140,7 @@ for (const width of [390, 1440]) {
     await approval.getByRole('textbox').fill('عدد الأتواب مختلف');
     await approval.getByRole('button', { name: 'تأكيد', exact: true }).click();
     await expect(detail.getByText('تحتاج تصحيحًا')).toBeVisible();
+    await expect(cards.locator('strong')).toHaveText(['0', '1', '1']);
     await expect(detail.getByText('عدد الأتواب مختلف')).toBeVisible();
     const calls = await page.evaluate(() => window.invoiceReviewFixture.calls);
     expect(calls.find((call) => call.args?.p_action === 'approve').args).toMatchObject({

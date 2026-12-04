@@ -135,15 +135,16 @@ async function loadList() {
   });
   if (request !== listRequest) return [];
   const rows = data.rows.slice(0, pageSize);
-  const summary = data.summary;
   $('audit-stats').innerHTML = [
-    ['المجموعات المطابقة', summary.invoices],
-    ['البنود', summary.lines],
-    ['إجمالي الأتواب', summary.rolls],
+    ['pending', 'يحتاج تدقيق'],
+    ['approved', 'معتمد التدقيق'],
+    ['correction', 'تحتاج إصلاح'],
   ]
     .map(
-      ([label, value]) =>
-        `<div><span>${label}</span><strong>${number.format(value)}</strong></div>`,
+      ([state, label]) => `<button type="button" class="secondary" data-status="${state}"
+    aria-pressed="${String(filters.elements.state.value === state)}">
+    <span>${label}</span><strong>${number.format(data[state])}</strong>
+  </button>`,
     )
     .join('');
   $('audit-invoices').innerHTML = rows.length
@@ -355,6 +356,10 @@ $('audit-list').addEventListener('click', async (event) => {
     if (button.dataset.open) {
       await openInvoice(button.dataset.open);
       message('');
+    } else if (button.dataset.status) {
+      filters.elements.state.value = button.dataset.status;
+      offset = 0;
+      await loadList();
     } else if (button.dataset.days || button.id === 'audit-clear') {
       if (button.dataset.days) setDatePreset(Number(button.dataset.days));
       else {

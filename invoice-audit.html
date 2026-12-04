@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
-    <link rel="stylesheet" href="css/pages/invoice-audit.css?v=filters-2" />
+    <link rel="stylesheet" href="css/pages/invoice-audit.css?v=status-cards-3" />
   </head>
   <body class="stock-page ui-page">
     <div id="authGate" role="status">
@@ -21,7 +21,7 @@
         <div
           class="review-stats audit-stats"
           id="audit-stats"
-          aria-label="ملخص الفواتير المطابقة"
+          aria-label="ملخص حالات التدقيق"
         ></div>
         <div class="audit-actions audit-presets" aria-label="فلترة حسب تاريخ الفاتورة">
           <button type="button" class="secondary" data-days="1" aria-pressed="false">اليوم</button>
@@ -66,6 +66,6 @@
       <form id="audit-decision"></form>
     </dialog>
     <script type="module" src="js/session-ui.js?v=quantity-audit-1"></script>
-    <script type="module" src="js/invoice-audit.js?v=filters-2"></script>
+    <script type="module" src="js/invoice-audit.js?v=status-cards-3"></script>
   </body>
 </html>
