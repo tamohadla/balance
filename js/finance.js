@@ -1,4 +1,9 @@
 import {
+  accountantNumberError,
+  prepareAccountantNumber,
+  readAccountantNumber,
+} from './accountant-number.js';
+import {
   customerCards,
   decimalAmount,
   moneyCents,
@@ -77,6 +82,7 @@ function showStatus(message, error = false, target = status) {
 }
 
 const errorMessages = {
+  REVIEW_NUMBER: accountantNumberError,
   FINANCE_FORBIDDEN: 'هذا الحساب لا يملك صلاحية الحسابات.',
   REVIEW_NUMBER_LOCKED: 'رقم المحاسب مثبت في تدقيق الكميات. راجع المدير لتغييره.',
   FINANCE_SOURCE_CHANGED: 'تغيّرت مجموعة المبيعات. أعد فتح الفاتورة لمراجعة البنود.',
@@ -421,7 +427,8 @@ function renderInvoice(invoice, saved, lines) {
       <label>رقم فاتورة المحاسب ${
         locked
           ? `<strong><bdi>${esc(saved.accountant_number)}</bdi></strong>`
-          : `<input name="number" maxlength="60" dir="ltr" value="${esc(invoice.accountant_number || '')}">`
+          : `<input name="number" type="text" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="characters"
+            value="${esc(invoice.accountant_number || '')}">`
       }</label>
       <label ${locked ? 'data-screen-only' : ''}>خصم الفاتورة ${
         locked
@@ -490,6 +497,7 @@ function renderInvoice(invoice, saved, lines) {
       }
     </footer>
   </form>`;
+  prepareAccountantNumber(dialog.querySelector('[name="number"]'));
   if (!locked) preview();
   if (!writable)
     dialog
@@ -811,7 +819,7 @@ dialog.addEventListener('submit', async (event) => {
         p_group: opened.id,
         p_revision: opened.revision,
         p_version: opened.version ?? 0,
-        p_number: form.elements.number.value,
+        p_number: readAccountantNumber(form.elements.number),
         p_prices: Object.fromEntries(
           priceInputs().map((field) => [field.dataset.id, decimal(field.value)]),
         ),

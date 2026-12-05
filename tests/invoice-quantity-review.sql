@@ -51,12 +51,12 @@ begin
     perform public.quantity_review_action(a,token,'approve','22-B',null,null);
     raise exception 'Invalid format accepted';
   exception when others then if sqlerrm<>'REVIEW_NUMBER' then raise;end if;end;
-  perform public.quantity_review_action(a,token,'approve','٢۲٣b',null,null);
-  if public.quantity_review_detail(a)->>'number'<>'223B' then raise exception 'Number not normalized';end if;
+  perform public.quantity_review_action(a,token,'approve','٢۳b',null,null);
+  if public.quantity_review_detail(a)->>'number'<>'023B' then raise exception 'Number not normalized';end if;
   if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Approval missing';end if;
   if exists(select 1 from public.finance_sales_register) then raise exception 'Auditor can read the finance register';end if;
   begin
-    perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','٢٢٣b',null,null);
+    perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','0023b',null,null);
     raise exception 'Duplicate number accepted';
   exception when unique_violation then null;end;
   begin
@@ -72,7 +72,7 @@ begin
   if (select jsonb_agg(to_jsonb(m) order by id) from public.stock_moves m) is distinct from moves_before
     or exists(select 1 from public.finance_sales_invoices) then raise exception 'Review mutated stock or finance';end if;
   if not exists(select 1 from public.finance_sales_register
-    where id=a and accountant_number='223B' and quantity_review_state='approved' and status='pending' and total is null and approved_at is null)
+    where id=a and accountant_number='023B' and quantity_review_state='approved' and status='pending' and total is null and approved_at is null)
     or exists(select 1 from public.finance_customer_sales where party_id=customer)
   then raise exception 'Review number missing from unactioned finance list or changed finance state';end if;
   update public.stock_entry_groups set note='different notes',revision=revision+1 where id=a;
@@ -89,10 +89,10 @@ begin
   perform public.quantity_review_action(ret,public.quantity_review_detail(ret)->>'token','approve','RET1',null,null);
   select jsonb_object_agg(id::text,20) into prices from public.finance_invoice_lines(a);
   select revision into rev from public.stock_entry_groups where id=a;
-  perform public.save_finance_sales_invoice(a,rev,0,'223B',prices,4,true);
+  perform public.save_finance_sales_invoice(a,rev,0,'023B',prices,4,true);
   if public.quantity_review_detail(a)->>'state'<>'approved' then raise exception 'Financial approval invalidated quantities';end if;
-  perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','renumber','224B','Paper number corrected',null);
-  if (select accountant_number from public.finance_sales_invoices where id=a)<>'224B'
+  perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','renumber','0025B','Paper number corrected',null);
+  if (select accountant_number from public.finance_sales_invoices where id=a)<>'025B'
     or (select total from public.finance_sales_invoices where id=a)<>716 then raise exception 'Number change did not preserve financial values';end if;
   token:=public.quantity_review_detail(b)->>'token';
   update public.items set item_name='Renamed item',color_name='Renamed color' where id=kg;
@@ -102,8 +102,8 @@ begin
   then raise exception 'Catalog label change affected quantity review';end if;
   update public.items set color_code='3' where id=kg;
   if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Color code change did not invalidate';end if;
-  if public.quantity_review_detail(a)->>'number'<>'224B' then raise exception 'Number lost on recheck';end if;
-  perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','approve','224B',null,null);
+  if public.quantity_review_detail(a)->>'number'<>'025B' then raise exception 'Number lost on recheck';end if;
+  perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','approve','025B',null,null);
   select id into move_id from public.stock_moves where entry_group_id=a and item_id=metres;
   select revision into rev from public.stock_entry_groups where id=a;
   perform public.change_stock_entry(a,rev,'edit_line',move_id,jsonb_build_object(
