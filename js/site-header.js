@@ -1,66 +1,12 @@
 import { canAccessPage, homePage, ROLE_LABELS } from './permissions.js';
-const mainLinks = [
-  ['index.html', 'الرئيسية', '⌂'],
-  ['items.html', 'المواد', '▦'],
-  ['inventory.html', 'المخزون', '▤'],
-];
-const groups = [
-  [
-    'المشتريات',
-    [
-      ['purchases.html', 'إدخال مشتريات'],
-      ['purchases.html?return=1', 'إدخال مرتجع مشتريات'],
-      ['purchases-review.html', 'سجل المشتريات'],
-    ],
-  ],
-  [
-    'المبيعات',
-    [
-      ['sales.html', 'إدخال مبيعات'],
-      ['sales.html?return=1', 'إدخال مرتجع مبيعات'],
-      ['sales-review.html', 'سجل المبيعات'],
-    ],
-  ],
-  [
-    'الحسابات',
-    [
-      ['invoice-audit.html', 'تدقيق الفواتير'],
-      ['finance-invoices.html', 'الفواتير المالية'],
-      ['finance-customers.html', 'حسابات الزبائن'],
-    ],
-  ],
-  [
-    'الطلبات',
-    [
-      ['preorders.html', 'إنشاء طلب'],
-      ['orders.html', 'متابعة الطلبات'],
-    ],
-  ],
-  [
-    'الزبائن والموردون',
-    [
-      ['customer-entry.html', 'إدخال الزبائن'],
-      ['customers.html', 'إدارة الزبائن'],
-      ['suppliers.html', 'الموردون'],
-    ],
-  ],
-  [
-    'التسويات',
-    [
-      ['reconciliation.html', 'التسوية الشهرية'],
-      ['adjustments.html', 'سجل التسويات'],
-    ],
-  ],
-  [
-    'أدوات واستيراد',
-    [
-      ['operation-history.html', 'سجل العمليات'],
-      ['import-batches.html', 'استيراد المشتريات والمبيعات'],
-      ['import-printed.html', 'استيراد المواد المطبوعة'],
-      ['color-names.html', 'أسماء الألوان'],
-    ],
-  ],
-];
+import { PAGE_GROUPS } from './page-catalog.js';
+const mainLinks = PAGE_GROUPS.filter(([, type]) => type === 'main').flatMap(([, , pages]) =>
+  pages.filter(([, , , , nav]) => nav).map(([href, text, , , , , icon]) => [href, text, icon]),
+);
+const groups = PAGE_GROUPS.filter(([, type]) => type === 'group').map(([title, , pages]) => [
+  title,
+  pages.filter(([, , , , nav]) => nav).map(([href, text]) => [href, text]),
+]);
 export function buildHeader(access, logout) {
   const page = location.pathname.split('/').pop() || 'index.html';
   const current =

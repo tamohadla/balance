@@ -1,3 +1,5 @@
+import { PAGE_OPTIONS, SENSITIVE_ACTIONS, pageOption } from './page-catalog.js';
+
 export const SECTIONS = [
   ['dashboard', 'الرئيسية والتلخيص'],
   ['items', 'المواد والمجموعات والصور'],
@@ -128,7 +130,12 @@ const PAGE_RESTRICTIONS = {
   'reconciliation.html': 'page_reconciliation',
   'adjustments.html': 'page_adjustment_review',
 };
+export const explicitPages = (member) =>
+  member?.role === 'assistant' && member.permissions?.page_model === 'manage';
+
 export function allowed(member, key) {
+  if (explicitPages(member) && key.startsWith('action_'))
+    return !!member.is_active && member.permissions[key] === 'manage';
   return (
     !!member?.is_active && (member.role !== 'assistant' || member.permissions?.[key] !== 'off')
   );
@@ -183,9 +190,10 @@ export function canManage(member, section) {
   );
 }
 export function canCreateOrder(member) {
+  if (explicitPages(member)) return canManagePage(member, 'preorders.html');
   return canManage(member, 'orders') || (member?.is_active && member.role === 'viewer');
 }
-export function canAccessPage(member, page) {
+function legacyCanAccessPage(member, page) {
   if (!member?.is_active) return false;
   const [name, query] = page.split('?');
   const returnPage = new URLSearchParams(query).get('return') === '1';
@@ -205,6 +213,76 @@ export function canAccessPage(member, page) {
   if (page === 'customer-entry.html') return canManage(member, 'sales') || canCreateOrder(member);
   return !!PAGE_SECTIONS[page] && canView(member, PAGE_SECTIONS[page]);
 }
+export function canAccessPage(member, page) {
+  if (!explicitPages(member)) return legacyCanAccessPage(member, page);
+  if (!member.is_active) return false;
+  const name = page.split('?')[0];
+  if (name === 'account.html') return true;
+  const option = pageOption(page);
+  if (!option) return false;
+  if (name === 'stock-sticker.html' && !allowed(member, 'action_export')) return false;
+  return ['read', 'manage'].includes(member.permissions[option[2]]);
+}
+
+export function canManagePage(member, page) {
+  if (!member?.is_active) return false;
+  if (explicitPages(member)) return member.permissions[pageOption(page)?.[2]] === 'manage';
+  if (!legacyCanAccessPage(member, page)) return false;
+  if (member.role === 'admin') return true;
+  const name = page.split('?')[0];
+  if (name === 'preorders.html') return canCreateOrder(member);
+  if (name === 'customer-entry.html') return canManage(member, 'sales') || canCreateOrder(member);
+  if (name === 'import-batches.html' || name === 'import-batch-details.html')
+    return canManage(member, 'sales') || canManage(member, 'purchases');
+  return canManage(member, PAGE_SECTIONS[name]);
+}
+
+export function pageEditorValues(permissions = {}) {
+  if (permissions.page_model === 'manage') return permissions;
+  const member = { role: 'assistant', is_active: true, permissions };
+  const values = {};
+  for (const [href, , key] of PAGE_OPTIONS)
+    values[key] = canManagePage(member, href)
+      ? 'manage'
+      : canAccessPage(member, href)
+        ? 'read'
+        : 'off';
+  for (const [key] of SENSITIVE_ACTIONS) {
+    let enabled;
+    if (key === 'action_quantity_approve') enabled = canManage(member, 'invoice_quantity_review');
+    else if (key === 'finance_approval' || key === 'customer_approval')
+      enabled = canManage(member, key);
+    else if (key === 'action_order_execute')
+      enabled = canManage(member, 'orders') && canManage(member, 'sales') && allowed(member, key);
+    else if (key === 'action_export')
+      enabled = PAGE_OPTIONS.some(([href]) => canAccessPage(member, href)) && allowed(member, key);
+    else
+      enabled =
+        (canManage(member, 'sales') || canManage(member, 'purchases')) && allowed(member, key);
+    values[key] = enabled ? 'manage' : 'off';
+  }
+  return values;
+}
+
+export function encodePagePermissions(values) {
+  const result = { page_model: 'manage' };
+  for (const [, , key, section, , readOnly] of PAGE_OPTIONS) {
+    const value = ['read', 'manage'].includes(values[key]) ? values[key] : 'off';
+    result[key] = value;
+    if (section && value !== 'off') {
+      const grant = readOnly ? 'read' : value;
+      if (result[section] !== 'manage') result[section] = grant;
+    }
+  }
+  for (const [key] of SENSITIVE_ACTIONS) {
+    const enabled = values[key] === 'manage';
+    if (key === 'finance_approval' || key === 'customer_approval') {
+      if (enabled) result[key] = 'manage';
+    } else result[key] = enabled ? 'manage' : 'off';
+  }
+  return result;
+}
+
 export function homePage(member) {
   return (
     [
