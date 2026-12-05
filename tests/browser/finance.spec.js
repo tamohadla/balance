@@ -135,6 +135,7 @@ test('prints the sorted approved snapshot without interface controls', async ({
 }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const approvedAt = '2026-11-26T10:00:00Z';
+  const currentCustomerName = 'اسم الزبون بعد التعديل';
   const baseLine = {
     move_date: '2026-11-24',
     quantity: 2,
@@ -145,7 +146,14 @@ test('prints the sorted approved snapshot without interface controls', async ({
   };
   await mockBackend(page, {
     tableRows: {
-      finance_sales_register: [{ ...invoice, status: 'approved', approved_at: approvedAt }],
+      finance_sales_register: [
+        {
+          ...invoice,
+          status: 'approved',
+          approved_at: approvedAt,
+          current_party_name: currentCustomerName,
+        },
+      ],
       finance_sales_invoices: [
         {
           source_revision: 3,
@@ -184,6 +192,7 @@ test('prints the sorted approved snapshot without interface controls', async ({
   await page.goto('/finance-invoices.html');
   await page.getByRole('button', { name: 'عرض الفاتورة' }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText(currentCustomerName);
   await expect(dialog.locator('tbody td:first-child')).toHaveText(['خامة أ', 'خامة ب']);
   expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
   const originalTitle = await page.title();
@@ -199,6 +208,7 @@ test('prints the sorted approved snapshot without interface controls', async ({
   await page.emulateMedia({ media: 'print' });
   const sheet = page.locator('.finance-print-sheet');
   await expect(sheet).toBeVisible();
+  await expect(sheet).toContainText(customer.name);
   await expect(dialog).toBeHidden();
   await expect(sheet.locator('tbody td:first-child')).toHaveText(['خامة أ', 'خامة ب']);
   await expect(sheet.getByRole('heading')).toHaveText('فاتورة بيع : 001-A');
