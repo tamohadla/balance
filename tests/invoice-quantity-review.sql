@@ -105,9 +105,10 @@ begin
     or public.quantity_review_detail(b)->>'token' is distinct from token
   then raise exception 'Catalog label change affected quantity review';end if;
   update public.items set color_code='3' where id=kg;
-  if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Color code change did not invalidate';end if;
-  if public.quantity_review_detail(a)->>'number'<>'025B' then raise exception 'Number lost on recheck';end if;
-  perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','approve','025B',null,null);
+  if public.quantity_review_detail(a)->>'state' is distinct from 'approved'
+    or public.quantity_review_detail(b)->>'token' is distinct from token
+    or public.quantity_review_detail(a)->>'number' is distinct from '025B'
+    then raise exception 'Catalog code edit affected approval, token or number'; end if;
   select id into move_id from public.stock_moves where entry_group_id=a and item_id=metres;
   select revision into rev from public.stock_entry_groups where id=a;
   if (select public.sale_document(g)->>'number' from public.stock_entry_groups g where id=a) is distinct from '025B'
@@ -121,15 +122,18 @@ begin
     if sqlerrm not like 'الفاتورة معتمدة%' then raise; end if;
   end;
   if public.quantity_review_detail(a)->>'state' is distinct from 'approved' then raise exception 'Blocked edit invalidated review'; end if;
-  -- Exercise independent review state through a catalog code correction.
-  update public.items set color_code='4' where id=kg;
   perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','001S',null,null);
   if public.quantity_review_detail(b)->>'state'<>'approved' then raise exception 'Single-unit invoice did not approve';end if;
   if not exists(select 1 from public.operation_events where record_id=a::text and action='approved'
      and actor_id=reviewer::uuid and (after_data->'snapshot'->'lines') is not null) then
      raise exception 'Approval audit missing';
   end if;
-  if not exists(select 1 from public.operation_events where record_id=a::text and action='invalidated')
+  -- A different item ID must still invalidate a quantity-only approval.
+  insert into public.items(main_category,item_name,color_code,unit_type)
+    values ('Audit','Replacement','4','kg') returning id into move_id;
+  update public.stock_moves set item_id=move_id where entry_group_id=b;
+  if public.quantity_review_detail(b)->>'state' is distinct from 'recheck' then raise exception 'Replacement missed'; end if;
+  if not exists(select 1 from public.operation_events where record_id=b::text and action='invalidated')
     or not exists(select 1 from public.operation_events where record_id=ret::text and action='corrected') then
     raise exception 'Invalidation or correction audit missing';
   end if;
@@ -140,7 +144,7 @@ begin
     or exists(select 1 from public.finance_sales_invoices)
   then raise exception 'Reviewer financial status missing or finance data leaked';end if;
   if not exists(select 1 from jsonb_array_elements(public.quantity_review_list(null,'Audit',null,null,0)->'rows') row
-     where row->>'id'=a::text and row->>'financial_state'='approved' and row->>'state'='recheck')
+     where row->>'id'=a::text and row->>'financial_state'='approved' and row->>'state'='approved')
   then raise exception 'Review list conflated finance and quantity approval';end if;
   perform set_config('request.jwt.claim.sub',denied,true);
   begin

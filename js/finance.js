@@ -1,3 +1,4 @@
+import { catalogLine } from './invoice-catalog.js';
 import { invoiceQuery } from './sale-reference.js';
 import {
   accountantNumberError,
@@ -519,7 +520,7 @@ async function invoiceItems(lines) {
     const items = await readResult(
       supabase
         .from('items')
-        .select('id,main_category,sub_category,item_name,color_code')
+        .select('id,main_category,sub_category,item_name,color_code,color_name,image_path')
         .in('id', itemIds.slice(start, start + 100)),
     );
     for (const item of items) categories.set(item.id, item);
@@ -575,7 +576,7 @@ async function openInvoice(id) {
         item_name: line.material,
         color_code: line.color_code,
         ...items.get(line.item_id),
-        line,
+        line: catalogLine(line, items.get(line.item_id)),
       })),
     'default',
   ).map(({ line }) => line);
@@ -603,6 +604,15 @@ async function openInvoice(id) {
     groups: saved?.approved_at ? [] : pricingGroups(lines, items),
   };
   renderInvoice(opened, saved, lines);
+  if (saved?.approved_at && lines.some((line) => !items.has(line.item_id))) {
+    const warning = document.createElement('p');
+    warning.className = 'finance-warning';
+    warning.textContent = 'تعذر تحميل بيانات بعض الأصناف الحالية. أعد فتح الفاتورة قبل الطباعة.';
+    dialog.querySelector('form')?.prepend(warning);
+    dialog.querySelectorAll('[data-print],[data-download-pdf]').forEach((button) => {
+      button.disabled = true;
+    });
+  }
   dialog.showModal();
 }
 
