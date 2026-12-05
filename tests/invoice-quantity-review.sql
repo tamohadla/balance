@@ -98,6 +98,14 @@ begin
   perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','renumber','0025B','Paper number corrected',null);
   if (select accountant_number from public.finance_sales_invoices where id=a)<>'025B'
     or (select total from public.finance_sales_invoices where id=a)<>716 then raise exception 'Number change did not preserve financial values';end if;
+  update public.business_contacts set name='Audit renamed customer' where id=customer;
+  if not exists(select 1 from public.finance_sales_register
+      where id=b and current_party_name='Audit renamed customer' and party_name='Audit test' and status='pending')
+    or not exists(select 1 from public.finance_sales_register
+      where id=a and current_party_name='Audit renamed customer' and party_name='Audit test'
+        and status='approved' and quantity_review_state='approved' and total=716)
+    or (select party_name from public.finance_sales_invoices where id=a) is distinct from 'Audit test'
+  then raise exception 'Customer rename was not shown or altered an approved invoice';end if;
   token:=public.quantity_review_detail(b)->>'token';
   update public.items set item_name='Renamed item',color_name='Renamed color' where id=kg;
   if public.quantity_review_detail(a)->>'state'<>'approved'
@@ -125,14 +133,19 @@ begin
   end if;
   perform set_config('request.jwt.claim.sub',reviewer,true);
   invoice:=public.quantity_review_detail(a);
-  if invoice->>'financial_state' is distinct from 'approved' or invoice ? 'total' or invoice ? 'discount'
+  if invoice->>'party_name' is distinct from 'Audit renamed customer'
+    or invoice->>'financial_state' is distinct from 'approved' or invoice ? 'total' or invoice ? 'discount'
     or exists(select 1 from jsonb_array_elements(invoice->'lines') line where line ? 'price' or line ? 'amount')
     or exists(select 1 from public.finance_sales_invoices)
   then raise exception 'Reviewer financial status missing or finance data leaked';end if;
-  if not exists(select 1 from jsonb_array_elements(public.quantity_review_list(null,'Audit',null,null,0)->'rows') row
-     where row->>'id'=a::text and row->>'financial_state'='approved' and row->>'state'='recheck')
+  if not exists(select 1 from jsonb_array_elements(public.quantity_review_list(null,'renamed customer',null,null,0)->'rows') row
+     where row->>'id'=a::text and row->>'customer'='Audit renamed customer'
+       and row->>'financial_state'='approved' and row->>'state'='recheck')
   then raise exception 'Review list conflated finance and quantity approval';end if;
   perform set_config('request.jwt.claim.sub',denied,true);
+  if app_private.finance_invoice_current_customer_name(a) is not null then
+    raise exception 'Restricted user can resolve finance customer name';
+  end if;
   begin
     perform public.quantity_review_detail(a);
     raise exception 'Assistant with sales read can use audit';

@@ -56,8 +56,9 @@ function quantityBadge(state) {
 }
 const serial = (id) => (id ? `#${id.slice(0, 8).toUpperCase()}` : '—');
 const customerLink = (id) => `finance-customers.html?customer=${encodeURIComponent(id)}`;
-const customerName = (invoice) =>
+const storedCustomerName = (invoice) =>
   invoice.party_name || (invoice.cash_customer ? 'زبون نقدي' : 'زبون غير محدد');
+const customerName = (invoice) => invoice.current_party_name || storedCustomerName(invoice);
 const groupName = (invoice) => (invoice.is_return ? 'مرتجع مبيعات' : 'فاتورة بيع');
 const pageSize = 30;
 let invoices = [];
@@ -671,6 +672,7 @@ async function invoiceDocument(form, invoice) {
   const number = document.createElement('bdi');
   number.textContent = invoice.accountant_number || '—';
   title.replaceChildren(`${groupName(invoice)} : `, number);
+  copy.querySelector('.finance-invoice-meta > strong').textContent = storedCustomerName(invoice);
   copy.querySelector('.finance-fields')?.remove();
   copy.querySelectorAll('[data-screen-only]').forEach((node) => node.remove());
   copy.querySelectorAll('[id], [tabindex]').forEach((node) => {
@@ -690,7 +692,7 @@ async function invoiceDocument(form, invoice) {
 }
 
 function invoiceFileName(invoice) {
-  return [invoice.accountant_number, customerName(invoice), invoice.issue_date]
+  return [invoice.accountant_number, storedCustomerName(invoice), invoice.issue_date]
     .filter(Boolean)
     .map((part) => part.replace(/[<>:"/\\|?*]/g, '-').trim())
     .join(' - ');
