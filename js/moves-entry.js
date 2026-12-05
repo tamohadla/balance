@@ -448,7 +448,9 @@ try {
   if (originalId) {
     const { data: g, error } = await supabase
       .from('stock_entry_groups')
-      .select('id,party_id,party_name,cash_customer,note')
+      .select(
+        'id,party_id,party_name,cash_customer,note' + (type === 'sale' ? ',sale_document' : ''),
+      )
       .eq('id', originalId)
       .eq('type', type)
       .eq('is_return', false)
@@ -463,7 +465,7 @@ try {
     $('originalInfo').hidden = false;
     $('originalInfo').textContent =
       'الفاتورة الأصلية #' +
-      g.id.slice(0, 8) +
+      (g.sale_document?.number || g.id.slice(0, 8)) +
       ' · ' +
       (g.note || '') +
       ' — اختر من أصنافها المرتجعة.';

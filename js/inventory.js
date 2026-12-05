@@ -95,6 +95,7 @@ let preordersByItem = new Map();
 let preorderDetailsByItem = new Map();
 
 const view = createInventoryView({
+  canOpenSale: canAccessPage(access.member, 'sales-review.html'),
   escapeHtml,
   materialLabel,
   unitLabel,

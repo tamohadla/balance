@@ -1,8 +1,10 @@
+import { saleLink } from '../sale-reference.js';
 import { stockTotals } from '../inventory-model.js';
 
 // Rendering receives presentation helpers explicitly, keeping this module usable
 // in tests without loading sessions, network clients or browser observers.
 export function createInventoryView({
+  canOpenSale = false,
   escapeHtml,
   materialLabel,
   unitLabel,
@@ -171,7 +173,7 @@ export function createInventoryView({
         <tr>
           <td>${escapeHtml(m.move_date ? new Date(m.move_date).toLocaleDateString('ar-EG', { timeZone: 'UTC' }) : '—')}</td>
           <td>${m.entry_group_id ? `<a href="${m.type === 'purchase' ? 'purchases' : 'sales'}-review.html?group=${encodeURIComponent(m.entry_group_id)}">${escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))} ←</a>` : escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))}</td>
-          <td>${escapeHtml(m.stock_entry_groups?.party_name || '—')}</td>
+          <td>${escapeHtml(m.stock_entry_groups?.party_name || '—')}${m.stock_entry_groups?.sale_document ? '<div>' + saleLink(m.stock_entry_groups, canOpenSale, escapeHtml) + '</div>' : ''}</td>
           <td>${deltaMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))}</td>
           <td>${deltaRolls}</td>
           <td>${runningMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))} / ${runningRolls} توب</td>

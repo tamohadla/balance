@@ -21,12 +21,15 @@ export function bindOriginalPicker(container, type, getParty, choose) {
       return;
     }
     status.textContent = 'جارٍ البحث…';
-    const { data, error } = await supabase.rpc('search_return_original', {
-      p_type: type,
-      p_party: party.id ?? null,
-      p_cash: Boolean(party.cash),
-      p_query: query,
-    });
+    const { data, error } = await supabase.rpc(
+      type === 'sale' ? 'find_original_sale' : 'search_return_original',
+      {
+        ...(type === 'sale' ? {} : { p_type: type }),
+        p_party: party.id ?? null,
+        p_cash: Boolean(party.cash),
+        p_query: query,
+      },
+    );
     if (attempt !== version) return;
     status.textContent = error ? 'تعذر البحث.' : data.length ? '' : 'لا توجد فواتير مطابقة.';
     for (const row of data || []) {
@@ -34,9 +37,9 @@ export function bindOriginalPicker(container, type, getParty, choose) {
       button.type = 'button';
       button.className = 'secondary';
       button.textContent = [
-        row.id.slice(0, 8),
+        row.sale_document?.number || row.id.slice(0, 8),
         row.note,
-        new Date(row.created_at).toLocaleDateString('ar-EG'),
+        row.sale_document?.day || new Date(row.created_at).toLocaleDateString('ar-EG'),
       ]
         .filter(Boolean)
         .join(' · ');

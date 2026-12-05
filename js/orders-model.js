@@ -1,3 +1,4 @@
+import { invoiceQuery } from './sale-reference.js';
 export const STATUS = Object.freeze({
   draft: 'مسودة',
   confirmed: 'مؤكد',
@@ -26,7 +27,7 @@ export function filterOrders(
   { search = '', status = 'all', period = 'all', sort = 'newest' } = {},
   now = new Date(),
 ) {
-  const term = normalizeSearch(search);
+  const term = normalizeSearch(invoiceQuery(search));
   const start = new Date(now);
   start.setHours(0, 0, 0, 0);
   if (period !== 'today' && period !== 'all')
@@ -38,7 +39,13 @@ export function filterOrders(
       if (period !== 'all' && (!Number.isFinite(+date) || date < start || date > now)) return false;
       const compactTerm = term.replace(/[\s()+-]/g, '');
       const text = normalizeSearch(
-        [order.id, order.customer_name, order.customer_phone, order.note].join(' '),
+        [
+          order.sale_document?.number,
+          order.id,
+          order.customer_name,
+          order.customer_phone,
+          order.note,
+        ].join(' '),
       );
       return (
         !term ||

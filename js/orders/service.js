@@ -2,12 +2,14 @@ import { readAllRows } from '../core/pagination.js';
 export const ORDER_FIELDS =
   'id, created_at, customer_name, customer_phone, status, note, sales_group_id, customer_id, customer_request_id';
 const READ_FIELDS =
-  ORDER_FIELDS + ', linked_sale:stock_entry_groups!sales_group_id(party_id,party_name,deleted_at)';
+  ORDER_FIELDS +
+  ', linked_sale:stock_entry_groups!sales_group_id(party_id,party_name,deleted_at,sale_document)';
 function displayOrder(row) {
   if (!row) return row;
   const { linked_sale: sale, ...order } = row;
   if (!order.customer_id && order.status === 'executed' && sale?.party_id && !sale.deleted_at)
     order.customer_name = sale.party_name;
+  if (sale?.sale_document) order.sale_document = sale.sale_document;
   return order;
 }
 export const ITEM_FIELDS =

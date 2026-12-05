@@ -1,3 +1,4 @@
+import { invoiceQuery } from '../sale-reference.js';
 import { sortItemMoves } from './model.js';
 
 /** Own the asynchronous history dialog lifetime; late responses cannot reopen it. */
@@ -25,7 +26,29 @@ export function createInventoryHistory({
       try {
         const moves = await readItemMoves(itemId);
         if (version !== movesVersion) return;
-        $('movesTbody').innerHTML = view.movesHtml(sortItemMoves(moves), row.unit_type);
+        const input = $('moveNumber');
+        const render = (q = '') => {
+          $('movesTbody').innerHTML = view.movesHtml(
+            sortItemMoves(
+              q
+                ? moves.filter((m) =>
+                    [
+                      m.stock_entry_groups?.sale_document?.number,
+                      m.stock_entry_groups?.sale_document?.original,
+                    ].some((n) => n?.includes(q)),
+                  )
+                : moves,
+            ),
+            row.unit_type,
+          );
+        };
+        if (input) {
+          input.value = '';
+          input.oninput = () => {
+            if (version === movesVersion) render(invoiceQuery(input.value).trim().toUpperCase());
+          };
+        }
+        render();
       } catch (error) {
         if (version !== movesVersion) return;
         $('movesTbody').innerHTML =

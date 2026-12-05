@@ -45,14 +45,18 @@
         >
         <div class="search-field">
           <label for="search">بحث في المجموعات والمواد</label
-          ><input id="search" type="search" placeholder="المادة، الموظف، المرجع أو اسم الملف…" />
+          ><input
+            id="search"
+            type="search"
+            placeholder="رقم المحاسب، المادة، الموظف، المرجع أو اسم الملف…"
+          />
         </div>
         <label>من تاريخ<input id="from" type="date" /></label
         ><label>إلى تاريخ<input id="to" type="date" /></label
         ><label
           >نوع التاريخ<select id="dateBasis">
             <option value="entry">تاريخ الإدخال</option>
-            <option value="movement">تاريخ الحركة</option>
+            <option value="movement" selected>تاريخ الفاتورة</option>
           </select></label
         ><button id="btnReload" class="secondary">تحديث السجل</button>
         <div class="filter-pills" id="sourceFilters">
@@ -167,6 +171,6 @@
       </dialog>
     </main>
     <script type="module" src="js/session-ui.js?v=code-quality-1"></script>
-    <script type="module" src="js/moves-review.js?v=finance-shortcut-1"></script>
+    <script type="module" src="js/moves-review.js?v=sale-ref-1"></script>
   </body>
 </html>

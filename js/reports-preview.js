@@ -1,3 +1,6 @@
+import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
+import { requireAccess } from './auth-guard.js';
+import { canAccessPage } from './permissions.js';
 let partyLabels = new Map();
 import { supabase } from './supabaseClient.js';
 import { escapeHtml as esc, materialLabel } from './core/text-utils.js';
@@ -20,6 +23,8 @@ const getThumbnailImageUrl = (path) =>
 
 const $ = (id) => document.getElementById(id);
 const type = document.body.dataset.reportType;
+const canOpenSale =
+  type === 'sale' && canAccessPage((await requireAccess()).member, 'sales-review.html');
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
 const z2 = (n) => String(n).padStart(2, '0');
 const localDay = (d) => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
@@ -77,7 +82,7 @@ function title(g) {
     ? (type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') + ' #' + g.id.slice(0, 8) + ' · '
     : '';
   return (
-    label +
+    (g.sale_document?.number ? g.sale_document.number + ' · ' : label) +
     (g.party_name ||
       g.note ||
       g.source_file_name ||
@@ -176,7 +181,8 @@ async function load() {
         supabase
           .from('stock_entry_groups')
           .select(
-            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_id,party_name,is_return',
+            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_id,party_name,is_return' +
+              (type === 'sale' ? ',sale_document' : ''),
           )
           .eq('type', type)
           .is('deleted_at', null)
@@ -299,7 +305,9 @@ function applyFilters() {
   const from = $('fromDate').value,
     to = $('toDate').value;
   const basis = $('dateBasis').value;
-  const query = $('search').value.trim().toLocaleLowerCase();
+  const query = (type === 'sale' ? invoiceQuery($('search').value) : $('search').value)
+    .trim()
+    .toLocaleLowerCase();
   const cat = $('mainCategory').value,
     sub = $('subCategory').value,
     employee = $('employee').value,
@@ -321,7 +329,8 @@ function applyFilters() {
     if (party && reportPartyValue(g) !== party) return false;
     if (cat && m.items?.main_category !== cat) return false;
     if (sub && m.items?.sub_category !== sub) return false;
-    const date = basis === 'entry' ? localDay(new Date(g.created_at)) : m.move_date;
+    const date =
+      basis === 'entry' ? localDay(new Date(g.created_at)) : g.sale_document?.day || m.move_date;
     if (!within(date, from, to)) return false;
     if (!query) return true;
     const hay = [
@@ -332,6 +341,7 @@ function applyFilters() {
       m.items?.sub_category,
       m.note,
       g.note,
+      saleLabel(g),
       g.party_name,
       g.source_file_name,
       g.created_by_name,
@@ -416,7 +426,8 @@ function buildRows() {
         date:
           $('dateBasis').value === 'entry'
             ? g.created_at || ''
-            : lines.reduce((z, m) => (m.move_date > z ? m.move_date : z), ''),
+            : g.sale_document?.day ||
+              lines.reduce((z, m) => (m.move_date > z ? m.move_date : z), ''),
         quantity: lines.reduce((z, m) => z + getMain(m), 0),
         rolls: lines.reduce((z, m) => z + getRolls(m), 0),
         name: title(g),
@@ -446,7 +457,7 @@ function buildRows() {
           rolls: getRolls(m),
           unit: unit(m),
           isReturn: Boolean(group.is_return),
-          date: entryDates ? group.created_at : m.move_date,
+          date: entryDates ? group.created_at : group.sale_document?.day || m.move_date,
           groupId: group.id,
           itemId: m.item_id,
         };
@@ -518,13 +529,15 @@ function renderGroups(rows) {
         const date =
           $('dateBasis').value === 'entry'
             ? dateStamp(g.created_at)
-            : (dates.length === 1 ? dates[0] : dates[0] + ' ← ' + dates[dates.length - 1]) || '—';
+            : g.sale_document?.day ||
+              (dates.length === 1 ? dates[0] : dates[0] + ' ← ' + dates[dates.length - 1]) ||
+              '—';
         const open = isReportDetailOpen(key, allDetailsOpen, expanded);
         return (
           '<tr><td><span class="primary">' +
           safe(title(g)) +
-          '</span><span class="muted">#' +
-          safe(g.id.slice(0, 8).toUpperCase()) +
+          '</span><span class="muted">' +
+          (saleLink(g, canOpenSale, safe) || '#' + safe(g.id.slice(0, 8).toUpperCase())) +
           '</span></td><td class="slim">' +
           safe(date) +
           '</td><td>' +

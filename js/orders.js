@@ -1,3 +1,4 @@
+import { saleLabel } from './sale-reference.js';
 import { exportElementToPng } from './ui/image-export.js';
 import { mountOrderLineEditor } from './orders/line-editor.js';
 import { createOrderService } from './orders/service.js';
@@ -8,7 +9,7 @@ import {
   orderReference as reference,
   sortOrderLines,
 } from './orders/views.js';
-import { canManagePage, allowed } from './permissions.js';
+import { canAccessPage, canManagePage, allowed } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
@@ -219,6 +220,15 @@ async function openOrder(id) {
 }
 function renderDetails() {
   $('dTitle').textContent = current.customer_name || 'عميل بدون اسم';
+  if (current.sale_document) {
+    const link = document.createElement(
+      canAccessPage(access.member, 'sales-review.html') ? 'a' : 'span',
+    );
+    if (link.tagName === 'A')
+      link.href = 'sales-review.html?group=' + encodeURIComponent(current.sales_group_id);
+    link.textContent = saleLabel(current) + ' · ' + current.sale_document.day;
+    $('dTitle').append(' · ', link);
+  }
   $('details').innerHTML = orderDetails(current, currentLines, currentItems, getThumbnailImageUrl);
 }
 $('btnCustomerPreview').addEventListener('click', () => {

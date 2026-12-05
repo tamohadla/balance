@@ -1,3 +1,4 @@
+import { invoiceQuery } from './sale-reference.js';
 import {
   accountantNumberError,
   prepareAccountantNumber,
@@ -17,7 +18,7 @@ import { sortInventoryRows } from './inventory/model.js';
 import { readAllRows } from './core/pagination.js';
 import { escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
 
-import { canManage, canManagePage, allowed, explicitPages } from './permissions.js';
+import { canAccessPage, canManage, canManagePage, allowed, explicitPages } from './permissions.js';
 
 const { member } = await requireAccess();
 const writable = explicitPages(member)
@@ -197,7 +198,7 @@ function applyPeriodPreset(preset) {
 }
 
 function renderInvoiceList() {
-  const search = content.querySelector('[name="search"]').value.trim().toLowerCase();
+  const search = invoiceQuery(content.querySelector('[name="search"]').value).trim().toLowerCase();
   const filter = content.querySelector('[name="status"]').value;
   const period = periodInvoices();
   renderPeriodTotals(period);
@@ -229,7 +230,7 @@ function renderInvoiceList() {
 }
 
 function renderCustomerList() {
-  const search = content.querySelector('[name="search"]').value.trim().toLowerCase();
+  const search = invoiceQuery(content.querySelector('[name="search"]').value).trim().toLowerCase();
   const order = content.querySelector('[name="customer-sort"]').value;
   const totals = new Map(customerTotals.map((row) => [row.party_id, row]));
   const list = contacts
@@ -422,7 +423,7 @@ function renderInvoice(invoice, saved, lines) {
       </div>
     </header>
     ${invoice.reference ? `<p class="helper">${esc(invoice.reference)}</p>` : ''}
-    ${invoice.is_return && invoice.original_group_id ? `<p class="helper">مرجع البيع الأصلي ${esc(serial(invoice.original_group_id))}</p>` : ''}
+    ${invoice.is_return && invoice.original_group_id ? `<p class="helper">مرجع البيع الأصلي ${esc(invoice.originalNumber || 'بانتظار رقم المحاسب')}</p>` : ''}
     ${invoice.source_changed ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد بعد الاعتماد. تُعرض النسخة المعتمدة.</p>' : ''}
     ${!locked && saved && saved.source_revision !== invoice.revision ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد منذ المسودة. أعد تسعير البنود.</p>' : ''}
     ${!locked && !invoice.party_id && !invoice.cash_customer ? '<p class="finance-warning" data-screen-only>اربط الزبون من تعديل المجموعة في سجل المبيعات قبل الاعتماد.</p>' : ''}
@@ -481,6 +482,7 @@ function renderInvoice(invoice, saved, lines) {
       <div><span class="helper">صافي الفاتورة</span><strong id="invoice-total">${esc(money(saved?.total))}</strong></div>
     </div>
     <div class="finance-actions finance-source-links" data-screen-only>
+      ${invoice.orderId ? `<a class="secondary" data-screen-only href="orders.html?id=${encodeURIComponent(invoice.orderId)}">فتح الطلب المرتبط</a>` : ''}
       <a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.id)}" target="_blank" rel="noopener">عرض الفاتورة في سجل المبيعات</a>
       ${invoice.is_return && invoice.original_group_id ? `<a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.original_group_id)}" target="_blank" rel="noopener">عرض فاتورة البيع الأصلية</a>` : ''}
     </div>
@@ -577,8 +579,20 @@ async function openInvoice(id) {
       })),
     'default',
   ).map(({ line }) => line);
+  const source = await readResult(
+    supabase
+      .from('stock_entry_groups')
+      .select(
+        'sale_document' +
+          (canAccessPage(member, 'orders.html') ? ',customer_orders!sales_group_id(id)' : ''),
+      )
+      .eq('id', id)
+      .maybeSingle(),
+  );
   opened = {
     ...invoice,
+    originalNumber: source?.sale_document?.original,
+    orderId: source?.customer_orders?.[0]?.id || source?.customer_orders?.id,
     accountant_number:
       saved?.accountant_number ??
       invoice.accountant_number ??
