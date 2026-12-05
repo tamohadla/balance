@@ -8,6 +8,7 @@ const invoice = {
   party_id: customer.id,
   party_name: customer.name,
   status: 'pending',
+  quantity_review_state: 'approved',
   issue_date: '2026-11-24',
   revision: 3,
 };
@@ -25,6 +26,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   });
   await page.goto('/finance-invoices.html');
   await expect(page.getByText('#ABCDEF12')).toBeVisible();
+  await expect(page.getByText('معتمدة الكميات', { exact: true })).toBeVisible();
   await page.evaluate(async () => {
     const { supabase } = await import('/js/supabaseClient.js');
     supabase.rpc = async (name, args) => {
@@ -107,6 +109,25 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
       p_approve: true,
     },
   });
+});
+
+test('allows draft pricing while quantities await review', async ({ page }) => {
+  await mockBackend(page, {
+    tableRows: { finance_sales_register: [{ ...invoice, quantity_review_state: 'recheck' }] },
+  });
+  await page.goto('/finance-invoices.html');
+  await page.evaluate(async () => {
+    const { supabase } = await import('/js/supabaseClient.js');
+    supabase.rpc = async (name) => ({
+      data: name === 'finance_invoice_lines' ? [] : null,
+      error: null,
+    });
+  });
+  await page.getByRole('button', { name: 'فتح التسعير' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('بانتظار إعادة تدقيق الكميات')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'حفظ مسودة' })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'اعتماد مالي' })).toHaveCount(0);
 });
 
 test('prints the sorted approved snapshot without interface controls', async ({

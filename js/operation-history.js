@@ -17,6 +17,7 @@ const actions = {
   delete: 'حذف',
   approved: 'اعتماد الكميات',
   reapproved: 'إعادة اعتماد الكميات',
+  restored: 'استعادة اعتماد الكميات السابق',
   discrepancy: 'إبلاغ عن اختلاف',
   number_registered: 'تسجيل رقم المحاسب',
   renumbered: 'تعديل رقم المحاسب',

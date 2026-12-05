@@ -18,7 +18,7 @@ for (const width of [390, 1440]) {
         const fixture = { first, second, calls: [] };
         window.invoiceReviewFixture = fixture;
         const examples = [
-          { id: fixture.first, name: 'عميل تجريبي', state: 'pending' },
+          { id: fixture.first, name: 'عميل تجريبي', state: 'pending', financial_state: 'approved' },
           { id: fixture.second, name: 'عميل المرتجع', state: 'pending', is_return: true },
         ];
         const lines = [
@@ -102,6 +102,7 @@ for (const width of [390, 1440]) {
 
     await expect(page.getByRole('link', { name: 'الفواتير المالية' })).toHaveCount(0);
     await expect(page.locator('#audit-settings')).toHaveCount(0);
+    await expect(page.getByText('معتمدة ماليًا', { exact: true })).toBeVisible();
     const cards = page.locator('#audit-stats');
     await expect(cards.locator('strong')).toHaveText(['2', '0', '0']);
     await cards.getByRole('button', { name: /معتمد التدقيق/ }).click();

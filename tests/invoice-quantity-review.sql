@@ -72,7 +72,7 @@ begin
   if (select jsonb_agg(to_jsonb(m) order by id) from public.stock_moves m) is distinct from moves_before
     or exists(select 1 from public.finance_sales_invoices) then raise exception 'Review mutated stock or finance';end if;
   if not exists(select 1 from public.finance_sales_register
-    where id=a and accountant_number='223B' and status='pending' and total is null and approved_at is null)
+    where id=a and accountant_number='223B' and quantity_review_state='approved' and status='pending' and total is null and approved_at is null)
     or exists(select 1 from public.finance_customer_sales where party_id=customer)
   then raise exception 'Review number missing from unactioned finance list or changed finance state';end if;
   update public.stock_entry_groups set note='different notes',revision=revision+1 where id=a;
@@ -94,8 +94,14 @@ begin
   perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','renumber','224B','Paper number corrected',null);
   if (select accountant_number from public.finance_sales_invoices where id=a)<>'224B'
     or (select total from public.finance_sales_invoices where id=a)<>716 then raise exception 'Number change did not preserve financial values';end if;
-  update public.items set color_name='Changed' where id=kg;
-  if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Color change did not invalidate';end if;
+  token:=public.quantity_review_detail(b)->>'token';
+  update public.items set item_name='Renamed item',color_name='Renamed color' where id=kg;
+  if public.quantity_review_detail(a)->>'state'<>'approved'
+    or (select quantity_review_state from public.finance_sales_register where id=a) is distinct from 'approved'
+    or public.quantity_review_detail(b)->>'token' is distinct from token
+  then raise exception 'Catalog label change affected quantity review';end if;
+  update public.items set color_code='3' where id=kg;
+  if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Color code change did not invalidate';end if;
   if public.quantity_review_detail(a)->>'number'<>'224B' then raise exception 'Number lost on recheck';end if;
   perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','approve','224B',null,null);
   select id into move_id from public.stock_moves where entry_group_id=a and item_id=metres;
@@ -113,6 +119,15 @@ begin
     or not exists(select 1 from public.operation_events where record_id=ret::text and action='corrected') then
     raise exception 'Invalidation or correction audit missing';
   end if;
+  perform set_config('request.jwt.claim.sub',reviewer,true);
+  invoice:=public.quantity_review_detail(a);
+  if invoice->>'financial_state' is distinct from 'approved' or invoice ? 'total' or invoice ? 'discount'
+    or exists(select 1 from jsonb_array_elements(invoice->'lines') line where line ? 'price' or line ? 'amount')
+    or exists(select 1 from public.finance_sales_invoices)
+  then raise exception 'Reviewer financial status missing or finance data leaked';end if;
+  if not exists(select 1 from jsonb_array_elements(public.quantity_review_list(null,'Audit',null,null,0)->'rows') row
+     where row->>'id'=a::text and row->>'financial_state'='approved' and row->>'state'='recheck')
+  then raise exception 'Review list conflated finance and quantity approval';end if;
   perform set_config('request.jwt.claim.sub',denied,true);
   begin
     perform public.quantity_review_detail(a);
