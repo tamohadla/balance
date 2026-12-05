@@ -1,4 +1,4 @@
-export const accountantNumberError = 'أدخل رقمًا من 001 إلى 999 يتبعه حرف إنجليزي، مثل 023B.';
+export const accountantNumberError = 'أدخل ثلاثة أرقام (001–999) ثم حرف إنجليزي، مثل 023B.';
 
 export function normalizeAccountantNumber(value) {
   return value
