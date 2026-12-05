@@ -2,7 +2,7 @@ import {
   accountantNumberError,
   prepareAccountantNumber,
   readAccountantNumber,
-} from './accountant-number.js';
+} from './accountant-invoice-number.js';
 import {
   customerCards,
   decimalAmount,
