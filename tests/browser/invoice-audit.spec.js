@@ -109,7 +109,10 @@ for (const width of [390, 1440]) {
     await expect(page.getByLabel('الحالة')).toHaveValue('approved');
     await cards.getByRole('button', { name: /يحتاج تدقيق/ }).click();
     await expect(page.getByLabel('الحالة')).toHaveValue('pending');
-    await page.getByRole('button', { name: 'اليوم' }).click();
+    const today = page.getByRole('button', { name: 'اليوم' });
+    await expect(today).toHaveCSS('min-height', width <= 768 ? '44px' : '40px');
+    await today.click();
+    await expect(today).toHaveCSS('border-top-color', 'rgb(8, 127, 120)');
     await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-12-05');
     await page.getByRole('button', { name: 'منذ أسبوع' }).click();
     await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-11-29');
@@ -130,7 +133,7 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'اعتماد الكميات', exact: true }).click();
     const approval = page.getByRole('dialog');
     const input = approval.getByLabel('رقم الفاتورة المحاسبي / الورقي');
-    await expect(input).toHaveCSS('font-size', '16px');
+    await expect(input).toHaveCSS('font-size', width <= 768 ? '16px' : '14px');
     await input.fill('١٢٣٤b');
     await approval.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
     await expect(approval.getByRole('alert')).toContainText('ثلاثة أرقام');

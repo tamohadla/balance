@@ -8,7 +8,8 @@
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
-    <link rel="stylesheet" href="css/pages/invoice-audit.css?v=status-cards-3" />
+    <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
+    <link rel="stylesheet" href="css/pages/invoice-audit.css?v=shared-controls-1" />
   </head>
   <body class="stock-page ui-page">
     <div id="authGate" role="status">
@@ -23,7 +24,7 @@
           id="audit-stats"
           aria-label="ملخص حالات التدقيق"
         ></div>
-        <div class="audit-actions audit-presets" aria-label="فلترة حسب تاريخ الفاتورة">
+        <div class="review-date-tools audit-presets" aria-label="فلترة حسب تاريخ الفاتورة">
           <button type="button" class="secondary" data-days="1" aria-pressed="false">اليوم</button>
           <button type="button" class="secondary" data-days="7" aria-pressed="false">
             منذ أسبوع
@@ -33,8 +34,8 @@
           </button>
           <button type="button" class="secondary" id="audit-clear">مسح الفلتر</button>
         </div>
-        <form id="audit-filters" class="audit-fields entry-panel">
-          <label
+        <form id="audit-filters" class="entry-panel review-filters audit-fields">
+          <label class="search-field"
             >البحث <input type="search" name="search" placeholder="اسم الزبون أو رقم الفاتورة"
           /></label>
           <label
