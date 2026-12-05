@@ -1,3 +1,9 @@
+import {
+  accountantNumberError,
+  normalizeAccountantNumber,
+  prepareAccountantNumber,
+  readAccountantNumber,
+} from './accountant-number.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabaseClient.js';
 import { sortInventoryRows } from './inventory/model.js';
@@ -46,7 +52,8 @@ const errors = {
   REVIEW_STATE: 'تغيّرت حالة الفاتورة. حدّث البيانات.',
   REVIEW_FORBIDDEN: 'هذا الحساب لا يملك صلاحية هذه العملية.',
   REVIEW_NUMBER_LOCKED: 'رقم المحاسب مثبت لهذه الفاتورة. يقدر المدير تعديله مع تسجيل السبب.',
-  REVIEW_NUMBER: 'رقم الفاتورة لازم يكون 4 خانات من الأرقام 0–9 والحروف الإنجليزية الكبيرة.',
+  REVIEW_NUMBER: accountantNumberError,
+  REVIEW_NUMBER_REQUIRED: 'أدخل رقم الفاتورة المحاسبي / الورقي.',
   REVIEW_NOTE: 'اكتب الملاحظة أو سبب التعديل.',
 };
 const pageSize = 30;
@@ -57,12 +64,6 @@ let opening = false;
 let submitting = false;
 let confirmed = false;
 let nextId;
-
-function normalizeInvoiceNumber(value) {
-  return value
-    .replace(/[٠-٩۰-۹]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10))
-    .replace(/[a-z]/g, (letter) => letter.toUpperCase());
-}
 
 const cairoDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', dateStyle: 'short' });
 function setDatePreset(days) {
@@ -123,7 +124,7 @@ function tags(invoice) {
 function meta(invoice) {
   return `<div class="audit-meta"><bdi>${esc(invoice.issue_date)}</bdi>
     <bdi>#${esc(invoice.id.slice(0, 8).toUpperCase())}</bdi>
-    ${invoice.number ? `<span>رقم المحاسب <bdi>${esc(normalizeInvoiceNumber(invoice.number))}</bdi></span>` : ''}
+    ${invoice.number ? `<span>رقم المحاسب <bdi>${esc(normalizeAccountantNumber(invoice.number))}</bdi></span>` : ''}
     ${tags(invoice)}</div>`;
 }
 function customerName(invoice) {
@@ -207,8 +208,8 @@ function renderDetail() {
     .map(
       (event) => `<li><strong>${events[event.action] || esc(event.action)}</strong>
     · ${esc(event.actor_name || '—')} · ${esc(date.format(new Date(event.created_at)))}
-    ${event.number ? `<span> · <bdi>${esc(normalizeInvoiceNumber(event.number))}</bdi></span>` : ''}
-    ${event.action === 'renumbered' && event.previous_number ? `<span> · الرقم السابق <bdi>${esc(normalizeInvoiceNumber(event.previous_number))}</bdi></span>` : ''}
+    ${event.number ? `<span> · <bdi>${esc(normalizeAccountantNumber(event.number))}</bdi></span>` : ''}
+    ${event.action === 'renumbered' && event.previous_number ? `<span> · الرقم السابق <bdi>${esc(normalizeAccountantNumber(event.previous_number))}</bdi></span>` : ''}
     ${event.note ? `<div>${esc(event.note)}</div>` : ''}
     ${
       event.previous && event.current
@@ -278,8 +279,7 @@ function openDecision(action) {
     ${
       askNumber
         ? `<label>رقم الفاتورة المحاسبي / الورقي <input name="number" type="text" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="characters"
-        value="${esc(normalizeInvoiceNumber(current.number || ''))}" required
-        ${readonly ? 'readonly' : 'maxlength="4" pattern="[0-9A-Z]{4}" title="أربع خانات من الأرقام 0–9 والحروف الإنجليزية الكبيرة"'}></label>`
+        value="${esc(current.number || '')}" ${readonly ? 'readonly' : ''}></label>`
         : ''
     }
     ${
@@ -290,6 +290,7 @@ function openDecision(action) {
     <p id="decision-feedback" class="stock-message" role="alert"></p>
     <div class="audit-actions"><button type="submit">${action === 'approve' ? prompts[action] : 'تأكيد'}</button>
     <button type="button" class="secondary" data-cancel>إلغاء</button></div>`;
+  prepareAccountantNumber(decision.elements.number);
   dialog.showModal();
 }
 
@@ -310,10 +311,6 @@ async function afterDecision(invoice, action) {
   renderDetail();
 }
 
-decision.addEventListener('input', (event) => {
-  if (event.target.name === 'number')
-    event.target.value = normalizeInvoiceNumber(event.target.value);
-});
 decision.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (submitting || !current) return;
@@ -327,7 +324,10 @@ decision.addEventListener('submit', async (event) => {
       p_group: invoice.id,
       p_token: invoice.token,
       p_action: action,
-      p_number: decision.elements.number?.value.trim() || null,
+      p_number: readAccountantNumber(
+        decision.elements.number,
+        ['approve', 'renumber'].includes(action),
+      ),
       p_note: decision.elements.note?.value.trim() || null,
       p_start: null,
     });

@@ -75,7 +75,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
     'قطن',
     'ريب',
   ]);
-  await page.getByLabel('رقم فاتورة المحاسب').fill('001-A');
+  await page.getByLabel('رقم فاتورة المحاسب').fill('٠٠٢٥b');
   await page
     .getByRole('button', { name: /^آخر سعر/ })
     .first()
@@ -103,7 +103,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
       p_group: invoice.id,
       p_revision: 3,
       p_version: 0,
-      p_number: '001-A',
+      p_number: '025B',
       p_prices: { line1: 20.22, line2: 20.22, line3: 30 },
       p_discount: 4.73,
       p_approve: true,

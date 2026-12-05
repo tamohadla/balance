@@ -19,8 +19,8 @@ begin
   perform public.create_stock_entry_with_party(sale,'sale','manual','Warehouse reference',null,inputs,customer,false);
   select revision into rev from public.stock_entry_groups where id=sale;
   select jsonb_object_agg(id::text,20.22) into prices from public.finance_invoice_lines(sale);
-  perform public.save_finance_sales_invoice(sale,rev,0,'001A',prices,4.73,false);
-  if (select status from public.finance_sales_register where id=sale) is distinct from 'priced'
+  perform public.save_finance_sales_invoice(sale,rev,0,'0001a',prices,4.73,false);
+  if not exists(select 1 from public.finance_sales_register where id=sale and status='priced' and accountant_number='001A')
       or exists (select 1 from public.finance_customer_sales where party_id=customer)
   then raise exception 'incorrect draft state'; end if;
   if public.quantity_review_detail(sale)->>'financial_state' is distinct from 'priced'
@@ -46,7 +46,7 @@ begin
   then raise exception 'expected original invoice price suggestion'; end if;
   select jsonb_object_agg(id::text,20.22) into prices from public.finance_invoice_lines(returned);
   begin
-    perform public.save_finance_sales_invoice(returned,rev,0,'001a',prices,0,false);
+    perform public.save_finance_sales_invoice(returned,rev,0,'1a',prices,0,false);
     raise exception 'duplicate accountant number accepted';
   exception when unique_violation then null; end;
   perform public.quantity_review_action(returned,public.quantity_review_detail(returned)->>'token','approve','RET1',null,null);

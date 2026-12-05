@@ -131,8 +131,13 @@ for (const width of [390, 1440]) {
     const approval = page.getByRole('dialog');
     const input = approval.getByLabel('رقم الفاتورة المحاسبي / الورقي');
     await expect(input).toHaveCSS('font-size', '16px');
-    await input.fill('٢۲٣b');
-    await expect(input).toHaveValue('223B');
+    await input.fill('١٢٣٤b');
+    await approval.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
+    await expect(approval.getByRole('alert')).toContainText('أربع خانات');
+    await input.fill('٢۳ bع');
+    await expect(input).toHaveValue('23B');
+    await input.press('Tab');
+    await expect(input).toHaveValue('023B');
     await approval.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
     await expect(detail.getByText('معتمدة الكميات')).toBeVisible();
     await page.getByRole('button', { name: 'الفاتورة التالية' }).click();
@@ -146,7 +151,7 @@ for (const width of [390, 1440]) {
     const calls = await page.evaluate(() => window.invoiceReviewFixture.calls);
     expect(calls.find((call) => call.args?.p_action === 'approve').args).toMatchObject({
       p_group: first,
-      p_number: '223B',
+      p_number: '023B',
       p_token: 'current-version',
     });
   });
