@@ -11,7 +11,7 @@ import {
   reportPartyName,
   reportPartyValue,
   isReportDetailOpen,
-} from './report-controls.js?v=identity1';
+} from './report-controls.js';
 const unitLabel = (unit) => (unit === 'kg' ? 'كغ' : unit === 'm' ? 'متر' : '');
 const getThumbnailImageUrl = (path) =>
   path
