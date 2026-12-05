@@ -68,7 +68,7 @@ create or replace function public.order_create_access() returns boolean language
 $$;
 -- Excel bulk entry and staged import share the import permission in the explicit model.
 create or replace function public.stock_entry_operation_allowed(p_type text,p_return boolean,p_source text)
-returns boolean language sql stable security invoker set search_path='' as $
+returns boolean language sql stable security invoker set search_path='' as $$
  select public.operation_allowed(case when p_type='sale' then
   case when p_return then 'page_sale_return'
    when p_source='import' or (p_source='excel' and public.explicit_page_permissions()) then 'page_sale_import'
@@ -76,7 +76,7 @@ returns boolean language sql stable security invoker set search_path='' as $
  when p_type='purchase' then case when p_return then 'page_purchase_return'
    when p_source='import' or (p_source='excel' and public.explicit_page_permissions()) then 'page_purchase_import'
    else 'page_purchase_entry' end end)
-$;
+$$;
 -- Readonly order review cannot mutate existing orders even if creation is enabled.
 create function public.guard_explicit_order_review() returns trigger language plpgsql security invoker set search_path='' as $$
 begin
