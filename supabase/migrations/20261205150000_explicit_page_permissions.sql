@@ -289,8 +289,7 @@ declare
   r app_private.quantity_reviews%rowtype; n text; s jsonb; next_state text; effective_state text;
   administrator boolean:=public.section_access(null,true);
   note_text text:=nullif(btrim(p_note),'');
-  submitted_number text:=nullif(translate(btrim(p_number),'٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789'),'');
-  number_text text:=upper(submitted_number);
+  number_text text:=app_private.format_accountant_number(p_number);
   event_action text; source_revision bigint;
 begin
   if not public.section_access('invoice_quantity_review',true) or (p_action='approve' and not public.operation_allowed('action_quantity_approve')) then
@@ -309,10 +308,12 @@ begin
   case p_action
     when 'approve' then
       if effective_state not in ('pending','recheck') then raise exception 'REVIEW_STATE'; end if;
-      if n is null and (submitted_number is null or submitted_number !~ '^[0-9A-Za-z]{4}$') then
+      if n is null and number_text is null then
         raise exception 'REVIEW_NUMBER';
       end if;
-      if n is not null and app_private.normalize_review_number(n) is distinct from number_text then
+      if n is not null
+        and app_private.normalize_review_number(n) is distinct from app_private.normalize_review_number(p_number)
+        and (number_text is null or number_text is distinct from app_private.format_accountant_number(n)) then
         raise exception 'REVIEW_NUMBER_LOCKED';
       end if;
       number_text:=coalesce(n,number_text);
@@ -334,7 +335,7 @@ begin
       next_state:='recheck'; event_action:='reopened';
     when 'renumber' then
       if not administrator then raise exception 'REVIEW_FORBIDDEN' using errcode='42501'; end if;
-      if n is null or submitted_number is null or submitted_number !~ '^[0-9A-Za-z]{4}$' or n=number_text then
+      if n is null or number_text is null or n=number_text then
         raise exception 'REVIEW_NUMBER';
       end if;
       if r.group_id is null then raise exception 'REVIEW_STATE'; end if;

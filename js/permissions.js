@@ -284,6 +284,8 @@ export function encodePagePermissions(values) {
 }
 
 export function homePage(member) {
+  if (explicitPages(member))
+    return PAGE_OPTIONS.find(([href]) => canAccessPage(member, href))?.[0] || 'account.html';
   return (
     [
       'index.html',
