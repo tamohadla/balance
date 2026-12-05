@@ -158,7 +158,7 @@ test('prints the sorted approved snapshot without interface controls', async ({
               ...baseLine,
               id: 'line-1',
               item_id: 'item-1',
-              material: 'خامة ب',
+              material: 'اسم سابق',
               image_path: 'fabric.png',
             },
             { ...baseLine, id: 'line-2', item_id: 'item-2', material: 'خامة أ' },
@@ -166,7 +166,7 @@ test('prints the sorted approved snapshot without interface controls', async ({
         },
       ],
       items: [
-        { id: 'item-1', main_category: 'محلي', sub_category: 'ريب' },
+        { id: 'item-1', item_name: 'خامة ب', main_category: 'محلي', sub_category: 'ريب' },
         { id: 'item-2', main_category: 'محلي', sub_category: 'أقمشة قطنية' },
       ],
     },
