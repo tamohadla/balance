@@ -3,9 +3,7 @@ export const PAGE_GROUPS = [
   [
     'الرئيسية',
     'main',
-    [
-      ['index.html', 'الرئيسية', 'page_dashboard', 'dashboard', true, false, '⌂'],
-    ],
+    [['index.html', 'الرئيسية', 'page_dashboard', 'dashboard', true, false, '⌂']],
   ],
   [
     'التقارير',

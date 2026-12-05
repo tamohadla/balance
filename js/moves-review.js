@@ -12,10 +12,7 @@ const $ = (id) => document.getElementById(id),
   admin = canManagePage(member, type === 'sale' ? 'sales-review.html' : 'purchases-review.html'),
   canEdit = admin && allowed(member, 'action_invoice_edit'),
   canDelete = admin && allowed(member, 'action_invoice_delete'),
-  canReturn = canManagePage(
-    member,
-    (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1',
-  ),
+  canReturn = canManagePage(member, (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1'),
   financeAccess = type === 'sale' && canAccessPage(member, 'finance-invoices.html');
 let groups = [],
   moves = [],
