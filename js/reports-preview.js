@@ -238,14 +238,21 @@ function fillOptions() {
     staff.map((x) => '<option value="' + safe(x) + '">' + safe(x) + '</option>').join('');
   $('employee').value = staff.includes(emp) ? emp : '';
   const usedGroups = groups.filter((g) => orderIndex.has(g.id));
-  const parties = [...new Map(usedGroups.filter(reportPartyName).map((group) => [
-    reportPartyValue(group), reportPartyName(group),
-  ])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ar') || a[0].localeCompare(b[0]));
+  const parties = [
+    ...new Map(
+      usedGroups
+        .filter(reportPartyName)
+        .map((group) => [reportPartyValue(group), reportPartyName(group)]),
+    ).entries(),
+  ].sort((a, b) => a[1].localeCompare(b[1], 'ar') || a[0].localeCompare(b[0]));
   const counts = new Map();
   for (const [, name] of parties) counts.set(name, (counts.get(name) || 0) + 1);
-  partyLabels = new Map(parties.map(([key, name], i) => [
-    key, counts.get(name) > 1 ? name + ' (' + (i + 1) + ')' : name,
-  ]));
+  partyLabels = new Map(
+    parties.map(([key, name], i) => [
+      key,
+      counts.get(name) > 1 ? name + ' (' + (i + 1) + ')' : name,
+    ]),
+  );
   const partyValues = [...partyLabels.keys()];
   const partyNames = [...partyLabels.values()];
   const missingLabel = type === 'sale' ? 'بدون زبون (فواتير قديمة)' : 'بدون مورد (فواتير قديمة)';

@@ -1,7 +1,8 @@
 import { readAllRows } from '../core/pagination.js';
 export const ORDER_FIELDS =
   'id, created_at, customer_name, customer_phone, status, note, sales_group_id, customer_id, customer_request_id';
-const READ_FIELDS = ORDER_FIELDS + ', linked_sale:stock_entry_groups!sales_group_id(party_id,party_name,deleted_at)';
+const READ_FIELDS =
+  ORDER_FIELDS + ', linked_sale:stock_entry_groups!sales_group_id(party_id,party_name,deleted_at)';
 function displayOrder(row) {
   if (!row) return row;
   const { linked_sale: sale, ...order } = row;
