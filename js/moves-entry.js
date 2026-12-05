@@ -1,5 +1,5 @@
 import { createStockEntryDraft } from './stock-entry/draft.js';
-import { canManage } from './permissions.js';
+import { canManagePage } from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import {
@@ -20,7 +20,7 @@ const $ = (id) => document.getElementById(id),
   type = document.body.dataset.moveType,
   review = type === 'sale' ? 'sales-review.html' : 'purchases-review.html';
 const access = await requireAccess(),
-  admin = canManage(access.member, type === 'sale' ? 'sales' : 'purchases');
+  admin = canManagePage(access.member, location.pathname.split('/').pop() + location.search);
 let pendingOrderId = null;
 const returnScope = isReturn ? ':return:' + (originalId || 'direct') : '';
 if (isReturn) {
@@ -515,7 +515,7 @@ try {
     addRow(item ? { item_id: item } : {});
   }
   draft.mount();
-  if (!isReturn)
+  if (!isReturn && admin)
     initMovesBulkImport({
       moveType: type,
       msgEl: $('msg'),

@@ -1,3 +1,4 @@
+import { canManagePage } from './permissions.js';
 import { requireAccess } from './auth-guard.js';
 import { compareItems } from './items/model.js';
 import { createReconciliationDraft } from './core/reconciliation-draft.js';
@@ -23,6 +24,7 @@ import {
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient.js';
 
 const access = await requireAccess();
+const canWrite = canManagePage(access.member, 'reconciliation.html');
 let reconBusy = false;
 const msg = $('msg');
 const reconciliationClient = createReconciliationClient({
@@ -239,7 +241,7 @@ $('btnLoad').addEventListener('click', load);
 $('scope').addEventListener('change', () => render($('scope').value));
 
 $('btnSave').addEventListener('click', async () => {
-  if (reconBusy) return;
+  if (!canWrite || reconBusy) return;
   const reconDate = $('recon_date').value;
   if (!reconDate) return setMsg(msg, 'اختر تاريخ التسوية', false);
 

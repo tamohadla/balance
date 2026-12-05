@@ -1,3 +1,4 @@
+import { canManagePage, allowed } from './permissions.js';
 import {
   accountantNumberError,
   normalizeAccountantNumber,
@@ -12,6 +13,8 @@ import { $, escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.
 
 const { member } = await requireAccess();
 const admin = member.role === 'admin';
+const canWrite = canManagePage(member, 'invoice-audit.html');
+const canApprove = canWrite && allowed(member, 'action_quantity_approve');
 const filters = $('audit-filters');
 const feedback = $('audit-feedback');
 const dialog = $('audit-confirm');
@@ -228,7 +231,8 @@ function renderDetail() {
     <details class="entry-panel audit-history" ${audit.state === 'correction' ? 'open' : ''}>
       <summary>سجل التدقيق والاعتماد</summary><ol>${history}</ol></details>
     <div class="audit-actions audit-bar">
-     ${pending ? '<button type="button" data-decision="approve">اعتماد الكميات</button><button type="button" class="secondary" data-decision="discrepancy">يوجد اختلاف في الفاتورة</button>' : ''}
+     ${pending && canApprove ? '<button type="button" data-decision="approve">اعتماد الكميات</button>' : ''}
+     ${pending && canWrite ? '<button type="button" class="secondary" data-decision="discrepancy">يوجد اختلاف في الفاتورة</button>' : ''}
      ${confirmed && nextId ? '<button type="button" data-next-invoice>الفاتورة التالية</button>' : ''}
      ${admin && !pending ? '<button type="button" class="secondary" data-decision="reopen">إعادة فتح التدقيق</button>' : ''}
      ${admin && audit.number && audit.state !== 'pending' ? '<button type="button" class="secondary" data-decision="renumber">تعديل رقم المحاسب</button>' : ''}
@@ -272,6 +276,7 @@ const prompts = {
   renumber: 'تعديل رقم الفاتورة المحاسبي',
 };
 function openDecision(action) {
+  if (!canWrite || (action === 'approve' && !canApprove)) return;
   decision.dataset.action = action;
   const askNumber = ['approve', 'renumber'].includes(action);
   const readonly = action === 'approve' && current.number;
@@ -313,7 +318,8 @@ async function afterDecision(invoice, action) {
 
 decision.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (submitting || !current) return;
+  if (!canWrite || submitting || !current) return;
+  if (decision.dataset.action === 'approve' && !canApprove) return;
   submitting = true;
   const button = event.submitter;
   button.disabled = true;

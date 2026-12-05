@@ -1,3 +1,4 @@
+import { canCreateOrder } from './permissions.js';
 import { exportElementToPng } from './ui/image-export.js';
 import {
   productActions,
@@ -20,6 +21,7 @@ import {
 } from './shared.js';
 import { quantity, cleanCart, cartTotals, filterCatalog, stockIssues } from './preorders-model.js';
 const access = await requireAccess();
+const canWrite = canCreateOrder(access.member);
 const KEY = `adlatex_order_cart_v2:${access.user.id}`;
 const num = new Intl.NumberFormat('en-US');
 let state = {
@@ -89,7 +91,7 @@ function persist(next) {
   }
 }
 function locked() {
-  return busy || !!state.pending;
+  return !canWrite || busy || !!state.pending;
 }
 function categories() {
   const counts = new Map();
@@ -280,7 +282,7 @@ function saveUI() {
   refreshCart();
 }
 async function saveRequest() {
-  if (busy || !state.pending) return;
+  if (!canWrite || busy || !state.pending) return;
   const request = state.pending;
   busy = true;
   saveUI();
