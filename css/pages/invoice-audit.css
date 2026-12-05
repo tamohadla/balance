@@ -178,17 +178,12 @@ html[data-auth-pending] body > :not(#authGate) {
     display: block;
     min-width: 0;
   }
-  .audit-table-scroll {
-    overflow: auto;
-    max-height: 68vh;
-    border: 1px solid var(--ui-line);
-    border-radius: var(--ui-radius);
-  }
+
   .stock-page .audit-table {
     width: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    font-size: 14px;
+    font-size: 12px;
     background: var(--ui-surface);
   }
   .audit-table tr.audit-line {
@@ -197,18 +192,23 @@ html[data-auth-pending] body > :not(#authGate) {
     border: 0;
   }
   .stock-page .audit-table :is(th, td) {
-    padding: 9px 10px;
+    padding: 12px clamp(6px, 0.9vw, 13px);
     border: 0;
     border-bottom: 1px solid var(--ui-line);
-    text-align: center;
+    text-align: right;
+    color: #334d5b;
     vertical-align: middle;
   }
   .stock-page .audit-table thead th {
     position: sticky;
-    top: 0;
-    z-index: 1;
-    background: #e9eef7;
-    color: #253857;
+    top: var(--audit-top, 0px);
+    z-index: 3;
+    height: 42px;
+    box-sizing: border-box;
+    font-size: 11px;
+    font-weight: 750;
+    background: #f2f7f8;
+    color: #647984;
     white-space: nowrap;
   }
   .stock-page .audit-table tbody th {
@@ -218,14 +218,14 @@ html[data-auth-pending] body > :not(#authGate) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .stock-page .audit-table tbody tr > * {
+  .stock-page .audit-table > tbody > tr > * {
     background: var(--ui-surface);
   }
-  .stock-page .audit-table tbody tr:nth-child(even) > * {
-    background: #f5f8fc;
+  .stock-page .audit-table > tbody > tr:nth-child(even) > * {
+    background: #fbfdfd;
   }
-  .stock-page .audit-table tbody tr:hover > * {
-    background: #edf3ff;
+  .stock-page .audit-table > tbody > tr:hover > * {
+    background: #f2fafa;
   }
   .audit-table small {
     display: block;
@@ -251,8 +251,78 @@ html[data-auth-pending] body > :not(#authGate) {
   }
   .stock-page .audit-table .audit-photo,
   .audit-table .audit-photo img {
-    width: 54px;
-    height: 54px;
+    width: 60px;
+    height: 60px;
     padding: 0;
+  }
+}
+
+#audit-count {
+  text-align: center;
+  color: #647984;
+  font-size: 13px;
+  padding: 12px;
+}
+.audit-total > strong {
+  display: none;
+}
+@media (min-width: 960px) {
+  .stock-page .audit-table-wrap {
+    overflow: visible;
+  }
+  .stock-page .audit-table > tbody > tr.audit-expanded > td {
+    padding: 16px;
+    background: #f4f9fa;
+    border-inline-start: 3px solid #287b86;
+    white-space: normal;
+  }
+  #audit-detail:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    scroll-margin-top: calc(var(--audit-top, 0px) + 52px);
+  }
+  #audit-detail [data-back] {
+    align-self: flex-end;
+  }
+  #audit-customer {
+    scroll-margin-top: calc(var(--audit-top, 0px) + 60px);
+  }
+  .audit-expanded #audit-lines thead th {
+    top: calc(var(--audit-top, 0px) + 42px);
+    z-index: 2;
+  }
+  .audit-total {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    background: #e8f3f3;
+    padding: 6px 16px;
+    border-radius: 8px;
+  }
+  .audit-total > strong {
+    display: block;
+  }
+  #audit-detail .audit-bar {
+    order: 2;
+    position: static;
+    background: transparent;
+  }
+  .audit-table .audit-tag {
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+  .stock-page .audit-table button[data-open] {
+    font-size: 12px;
+    color: #245e68;
+  }
+  .stock-page .audit-table tbody th {
+    color: #224454;
+    font-size: 12px;
+    font-weight: 750;
+  }
+  .audit-table .audit-value {
+    direction: ltr;
   }
 }

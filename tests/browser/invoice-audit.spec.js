@@ -104,6 +104,7 @@ for (const width of [390, 1440]) {
     await expect(page.locator('#audit-settings')).toHaveCount(0);
     await expect(page.getByText('معتمدة ماليًا', { exact: true })).toBeVisible();
     await expect(page.locator('#audit-invoices table')).toHaveCount(width >= 960 ? 1 : 0);
+    await expect(page.locator('#audit-more')).toHaveCount(0);
     const cards = page.locator('#audit-stats');
     await expect(cards.locator('strong')).toHaveText(['2', '0', '0']);
     await cards.getByRole('button', { name: /معتمد التدقيق/ }).click();
@@ -126,6 +127,8 @@ for (const width of [390, 1440]) {
     await expect(detail.getByRole('heading', { name: 'عميل تجريبي' })).toBeVisible();
     await expect(detail.locator('#audit-lines table')).toHaveCount(width >= 960 ? 1 : 0);
     if (width >= 960) {
+      await expect(page.locator('#audit-invoices .audit-expanded #audit-detail')).toBeVisible();
+      await expect(page.locator('.audit-table-wrap').first()).toHaveCSS('overflow-y', 'visible');
       await page.setViewportSize({ width: 390, height: 850 });
       await expect(detail.locator('article.audit-line')).toHaveCount(2);
       await page.setViewportSize({ width, height: 850 });
@@ -174,4 +177,49 @@ test('assistant without review permission is redirected away from the audit page
   await mockBackend(page, { role: 'assistant', permissions: { sales: 'read' } });
   await page.goto('/invoice-audit.html');
   await expect(page).toHaveURL(/\/sales-review\.html/);
+});
+
+test('scroll appends invoices and book sorting includes later pages', async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 800 });
+  await mockBackend(page, {
+    role: 'assistant',
+    permissions: { invoice_quantity_review: 'manage' },
+  });
+  await page.addInitScript(() => {
+    const rows = Array.from({ length: 35 }, (_, i) => ({
+      id: String(i),
+      customer: 'زبون ' + i,
+      issue_date: '2026-12-04',
+      state: 'pending',
+      financial_state: 'pending',
+      lines: 1,
+      rolls: 3,
+      kg: 41,
+      number: i === 34 ? '001A' : null,
+    }));
+    window.mockBalanceRpc = async (name, args) =>
+      name === 'quantity_review_list'
+        ? {
+            data: {
+              summary: { invoices: 35 },
+              pending: 35,
+              approved: 0,
+              correction: 0,
+              rows: rows.slice(args.p_offset, args.p_offset + 31),
+            },
+          }
+        : null;
+  });
+  await page.goto('/invoice-audit.html');
+  const rows = page.locator('#audit-invoices [data-open]');
+  await expect(rows).toHaveCount(30);
+  await page.locator('#audit-count').scrollIntoViewIfNeeded();
+  await expect(rows).toHaveCount(35);
+  await expect(rows.first()).toHaveAttribute('data-open', '0');
+  await expect(
+    page.locator('body').evaluate((body) => body.scrollWidth),
+  ).resolves.toBeLessThanOrEqual(960);
+  await page.locator('[name=book]').selectOption('number');
+  await page.getByRole('button', { name: 'عرض النتائج' }).click();
+  await expect(rows.first()).toHaveAttribute('data-open', '34');
 });

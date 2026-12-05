@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
     <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
-    <link rel="stylesheet" href="css/pages/invoice-audit.css?v=desktop-table-1" />
+    <link rel="stylesheet" href="css/pages/invoice-audit.css?v=report-layout-2" />
   </head>
   <body class="stock-page ui-page">
     <div id="authGate" role="status">
@@ -35,6 +35,13 @@
           <button type="button" class="secondary" id="audit-clear">مسح الفلتر</button>
         </div>
         <form id="audit-filters" class="entry-panel review-filters audit-fields">
+          <label
+            >عرض الفواتير<select name="book">
+              <option value="">الأحدث أولًا</option>
+              <option value="number">حسب حرف الدفتر ثم الرقم</option>
+              <option value="missing">بدون رقم محاسب</option>
+            </select></label
+          >
           <label class="search-field"
             >البحث <input type="search" name="search" placeholder="اسم الزبون أو رقم الفاتورة"
           /></label>
@@ -52,10 +59,7 @@
           <button type="submit" class="secondary">عرض النتائج</button>
         </form>
         <div id="audit-invoices" class="audit-grid"></div>
-        <div class="audit-actions">
-          <button type="button" id="audit-previous" class="secondary" hidden>السابق</button>
-          <button type="button" id="audit-more" class="secondary" hidden>المزيد</button>
-        </div>
+        <p id="audit-count" role="status"></p>
       </section>
       <section id="audit-detail" hidden></section>
     </main>
@@ -67,6 +71,6 @@
       <form id="audit-decision"></form>
     </dialog>
     <script type="module" src="js/session-ui.js?v=quantity-audit-1"></script>
-    <script type="module" src="js/invoice-audit.js?v=desktop-table-1"></script>
+    <script type="module" src="js/invoice-audit.js?v=report-layout-2"></script>
   </body>
 </html>

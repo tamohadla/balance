@@ -61,7 +61,7 @@ const errors = {
 };
 const pageSize = 30;
 let current;
-let offset = 0;
+let loadedDepth = pageSize;
 let listRequest = 0;
 let opening = false;
 let submitting = false;
@@ -139,7 +139,7 @@ function customerName(invoice) {
 const desktopAudit = matchMedia('(min-width: 960px)');
 let visibleInvoices;
 function auditTable(label, headings, body) {
-  return `<div class="audit-table-scroll" tabindex="0" role="region" aria-label="${label}">
+  return `<div class="audit-table-wrap" role="region" aria-label="${label}">
  <table class="audit-table" aria-label="${label}"><thead><tr>${headings.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 function quantityCell(value) {
@@ -164,11 +164,11 @@ function renderInvoices(rows) {
         .map(
           (invoice) => `<tr>
  <th scope="row">${esc(customerName(invoice))}</th>
- <td><strong><bdi>${invoice.number ? esc(normalizeAccountantNumber(invoice.number)) : '—'}</bdi></strong><small><bdi>#${esc(invoice.id.slice(0, 8).toUpperCase())}</bdi></small></td>
+ <td><strong><bdi>${invoice.number ? esc(normalizeAccountantNumber(invoice.number)) : '—'}</bdi></strong></td>
  <td class="audit-value"><bdi>${esc(invoice.issue_date)}</bdi></td>
  ${[invoice.lines, invoice.rolls, invoice.kg, invoice.metres].map(quantityCell).join('')}
  <td><div class="audit-badges">${tags(invoice)}</div></td>
- <td><button class="secondary" type="button" data-open="${esc(invoice.id)}">فتح الفاتورة</button></td></tr>`,
+ <td><button class="secondary" type="button" aria-expanded="false" aria-label="فتح الفاتورة" data-open="${esc(invoice.id)}">التفاصيل</button></td></tr>`,
         )
         .join(''),
     );
@@ -189,46 +189,144 @@ function renderLines(lines) {
   return desktopAudit.matches
     ? auditTable(
         'بنود الفاتورة',
-        ['الصورة', 'الصنف', 'رقم الرسمة', 'اللون', 'كود اللون', 'الأتواب', 'الكمية', 'الوحدة'],
+        ['م', 'الصورة', 'الصنف', 'رقم الرسمة', 'اللون', 'كود اللون', 'الأتواب', 'الكمية', 'الوحدة'],
         body,
       )
     : body;
 }
 desktopAudit.addEventListener('change', () => {
-  if (visibleInvoices) renderInvoices(visibleInvoices);
+  if (visibleInvoices) paintList();
   const container = $('audit-lines');
   if (container && current)
     container.innerHTML = renderLines(sortInventoryRows(current.lines, 'default'));
 });
 
-async function loadList() {
+const list = $('audit-list');
+const marker = $('audit-count');
+let position = 0,
+  more = false,
+  busyList = false,
+  localRows = null,
+  totalRows = 0,
+  query;
+function dockDetail() {
+  list.after(detail);
+  document.querySelector('.audit-expanded')?.remove();
+  const previous = list.querySelector('[aria-expanded="true"][data-open]');
+  if (previous) {
+    previous.setAttribute('aria-expanded', 'false');
+    previous.setAttribute('aria-label', 'فتح الفاتورة');
+    previous.textContent = 'التفاصيل';
+  }
+  list.hidden = !!current && !desktopAudit.matches;
+  if (!current || !desktopAudit.matches) return;
+  const body = $('audit-invoices').querySelector('tbody');
+  if (!body) return;
+  const buttons = [...body.querySelectorAll('[data-open]')];
+  const index = buttons.findIndex((button) => button.dataset.open === current.id);
+  if (index >= 0) {
+    position = index;
+    buttons[index].setAttribute('aria-expanded', 'true');
+    buttons[index].setAttribute('aria-label', 'إغلاق التفاصيل');
+    buttons[index].textContent = 'إغلاق';
+  }
+  const row = body.insertRow(index >= 0 ? index + 1 : Math.min(position, buttons.length));
+  row.className = 'audit-expanded';
+  const cell = row.insertCell();
+  cell.colSpan = 9;
+  cell.append(detail);
+}
+function paintList() {
+  list.after(detail);
+  renderInvoices(visibleInvoices);
+  dockDetail();
+  marker.textContent =
+    number.format(visibleInvoices.length) + ' من ' + number.format(totalRows) + ' فاتورة';
+}
+const observer = new IntersectionObserver(
+  (entries) => {
+    if (entries.some((e) => e.isIntersecting) && more && !busyList && !list.hidden)
+      loadList(true).catch((error) => {
+        marker.textContent = 'تعذر التحميل. أعد تطبيق الفلتر.';
+        failure(error);
+      });
+  },
+  { rootMargin: '300px' },
+);
+function headerOffset() {
+  const header = document.querySelector('body > header');
+  const height =
+    header && ['fixed', 'sticky'].includes(getComputedStyle(header).position)
+      ? header.offsetHeight
+      : 0;
+  document.documentElement.style.setProperty('--audit-top', height + 'px');
+}
+window.addEventListener('resize', headerOffset);
+
+async function loadList(append = false, preserve = false) {
   const request = ++listRequest;
-  const data = await rpc('quantity_review_list', {
-    p_state: filters.elements.state.value || null,
-    p_search: filters.elements.search.value.trim(),
-    p_from: filters.elements.from.value || null,
-    p_to: filters.elements.to.value || null,
-    p_offset: offset,
-  });
-  if (request !== listRequest) return [];
-  const rows = data.rows.slice(0, pageSize);
-  $('audit-stats').innerHTML = [
-    ['pending', 'يحتاج تدقيق'],
-    ['approved', 'معتمد التدقيق'],
-    ['correction', 'تحتاج إصلاح'],
-  ]
-    .map(
-      ([state, label]) => `<button type="button" class="secondary" data-status="${state}"
+  observer.disconnect();
+  busyList = true;
+  marker.textContent = 'جارٍ تحميل الفواتير…';
+  if (!append && !preserve) {
+    showList();
+    loadedDepth = pageSize;
+    query = {
+      p_state: filters.elements.state.value || null,
+      p_search: filters.elements.search.value.trim(),
+      p_from: filters.elements.from.value || null,
+      p_to: filters.elements.to.value || null,
+      book: filters.elements.book.value,
+    };
+  }
+  const { book, ...params } = query;
+  const depth = append ? loadedDepth + pageSize : loadedDepth;
+  try {
+    let rows = append ? [...visibleInvoices] : [];
+    let data;
+    if (!(append && localRows)) {
+      let cursor = append ? loadedDepth : 0;
+      do {
+        data = await rpc('quantity_review_list', { ...params, p_offset: cursor });
+        if (request !== listRequest) return;
+        rows.push(...data.rows.slice(0, pageSize));
+        cursor += pageSize;
+        more = data.rows.length > pageSize;
+      } while (more && (book || cursor < depth));
+      rows = [...new Map(rows.map((row) => [row.id, row])).values()];
+      localRows = null;
+      if (book === 'missing') localRows = rows.filter((row) => !row.number);
+      if (book === 'number') {
+        const key = (row) => (row.number ? row.number.slice(-1) + row.number.slice(0, -1) : '~');
+        localRows = rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+      }
+      totalRows = localRows?.length ?? data.summary?.invoices ?? rows.length;
+      $('audit-stats').innerHTML = [
+        ['pending', 'يحتاج تدقيق'],
+        ['approved', 'معتمد التدقيق'],
+        ['correction', 'تحتاج إصلاح'],
+      ]
+        .map(
+          ([state, label]) => `<button type="button" class="secondary" data-status="${state}"
     aria-pressed="${String(filters.elements.state.value === state)}">
     <span>${label}</span><strong>${number.format(data[state])}</strong>
   </button>`,
-    )
-    .join('');
-  visibleInvoices = rows;
-  renderInvoices(rows);
-  $('audit-previous').hidden = offset === 0;
-  $('audit-more').hidden = data.rows.length <= pageSize;
-  return rows;
+        )
+        .join('');
+    }
+    if (localRows) {
+      rows = localRows.slice(0, depth);
+      more = depth < localRows.length;
+    }
+    loadedDepth = depth;
+    visibleInvoices = rows;
+    headerOffset();
+    paintList();
+    if (more) observer.observe(marker);
+    return rows;
+  } finally {
+    if (request === listRequest) busyList = false;
+  }
 }
 
 function totals(invoice) {
@@ -241,7 +339,7 @@ function totals(invoice) {
   return { ...sum, lines: invoice.lines.length };
 }
 
-function lineCard(line) {
+function lineCard(line, index) {
   const picture = getThumbnailImageUrl(line.image_path);
   const design = line.item_name.match(
     /(?:رسمة|رسمه|دسان|design)\s*[:#-]?\s*([\p{L}\p{N}-]*\p{N}[\p{L}\p{N}-]*)/iu,
@@ -252,7 +350,7 @@ function lineCard(line) {
     : '';
   if (desktopAudit.matches)
     return `<tr class="audit-line">
- <td>${photo || '—'}</td><th scope="row">${esc(line.item_name)}</th>
+ ${quantityCell(index + 1)}<td>${photo || '—'}</td><th scope="row">${esc(line.item_name)}</th>
  <td><bdi>${esc(design || '—')}</bdi></td><td>${esc(line.color_name || '—')}</td>
  <td><bdi>${esc(line.color_code || '—')}</bdi></td>
  ${quantityCell(line.rolls)}${quantityCell(line.quantity)}<td>${esc(unitLabel(line.unit_type))}</td></tr>`;
@@ -289,7 +387,7 @@ function renderDetail() {
     .join('');
   detail.innerHTML = `<button type="button" class="secondary" data-back>قائمة الفواتير</button>
     <div class="audit-title"><h2 tabindex="-1" id="audit-customer">${esc(customerName(audit))}</h2></div>
-    ${meta(audit)}${metrics(totals(audit))}
+    ${meta(audit)}<div class="audit-total"><strong>إجمالي الفاتورة</strong>${metrics(totals(audit))}</div>
     <div id="audit-lines" class="audit-grid">${renderLines(lines)}</div>
     <details class="entry-panel audit-history" ${audit.state === 'correction' ? 'open' : ''}>
       <summary>سجل التدقيق والاعتماد</summary><ol>${history}</ol></details>
@@ -312,10 +410,12 @@ async function openInvoice(id, focus = true) {
       (min, line) => (line.move_date < min ? line.move_date : min),
       invoice.lines[0].move_date,
     );
+    const match = visibleInvoices?.findIndex((row) => row.id === id);
+    if (match >= 0) position = match;
     current = invoice;
     confirmed = false;
     nextId = null;
-    $('audit-list').hidden = true;
+    dockDetail();
     detail.hidden = false;
     renderDetail();
     if (focus) $('audit-customer').focus();
@@ -329,7 +429,7 @@ function showList() {
   confirmed = false;
   nextId = null;
   detail.hidden = true;
-  $('audit-list').hidden = false;
+  dockDetail();
 }
 
 const prompts = {
@@ -364,8 +464,8 @@ function openDecision(action) {
 
 async function afterDecision(invoice, action) {
   await openInvoice(invoice.id, false);
-  offset = 0;
-  await loadList();
+  await loadList(false, true);
+  if (desktopAudit.matches) detail.scrollIntoView({ block: 'start' });
   if (action !== 'approve') return;
   const queue = await rpc('quantity_review_list', {
     p_state: 'pending',
@@ -431,11 +531,12 @@ $('audit-list').addEventListener('click', async (event) => {
   if (!button) return;
   try {
     if (button.dataset.open) {
-      await openInvoice(button.dataset.open);
+      if (current?.id === button.dataset.open) showList();
+      else await openInvoice(button.dataset.open);
       message('');
     } else if (button.dataset.status) {
       filters.elements.state.value = button.dataset.status;
-      offset = 0;
+
       await loadList();
     } else if (button.dataset.days || button.id === 'audit-clear') {
       if (button.dataset.days) setDatePreset(Number(button.dataset.days));
@@ -444,10 +545,7 @@ $('audit-list').addEventListener('click', async (event) => {
         filters.elements.state.value = '';
       }
       markPreset(button.dataset.days);
-      offset = 0;
-      await loadList();
-    } else if (button.id === 'audit-more' || button.id === 'audit-previous') {
-      offset += button.id === 'audit-more' ? pageSize : -pageSize;
+
       await loadList();
     }
   } catch (error) {
@@ -461,7 +559,7 @@ detail.addEventListener('click', async (event) => {
   try {
     if (button.hasAttribute('data-back')) {
       showList();
-      await loadList();
+      list.querySelectorAll('[data-open]')[position]?.focus();
     } else if (button.hasAttribute('data-next-invoice')) {
       await openInvoice(nextId);
       message('');
@@ -477,7 +575,7 @@ detail.addEventListener('click', async (event) => {
 
 filters.addEventListener('submit', async (event) => {
   event.preventDefault();
-  offset = 0;
+
   try {
     await loadList();
     message('');
