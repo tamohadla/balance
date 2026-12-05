@@ -138,7 +138,11 @@
     </template>
     <script type="module">
       import { requireAccess } from './js/auth-guard.js';
-      await requireAccess();
+      import { allowed, canManagePage, explicitPages } from './js/permissions.js';
+      const { member } = await requireAccess();
+      const canPrint =
+        allowed(member, 'action_export') &&
+        (!explicitPages(member) || canManagePage(member, 'stock-sticker.html'));
 
       const settings = document.querySelector('#settings');
       const sheet = document.querySelector('#sheet');
@@ -148,6 +152,7 @@
       const color = label.get('color')?.trim() || '';
       const code = label.get('code')?.trim() || '';
 
+      if (!canPrint) settings.querySelector('button').hidden = true;
       if (!fabric) {
         settings.querySelector('button').disabled = true;
         const message = document.createElement('p');
@@ -181,7 +186,7 @@
 
       settings.addEventListener('submit', (event) => {
         event.preventDefault();
-        if (!fabric) return;
+        if (!fabric || !canPrint) return;
         render(settings.elements.count.valueAsNumber);
         window.print();
       });

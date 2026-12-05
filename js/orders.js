@@ -356,6 +356,7 @@ async function submitAction(event) {
   }
 }
 async function download() {
+  if (!allowed(access.member, 'action_export')) return;
   if (!current || busy) return;
   const order = { ...current },
     element = $('snapshotArea');

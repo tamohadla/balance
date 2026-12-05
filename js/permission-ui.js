@@ -14,8 +14,8 @@ export function applyPermissionUI(member) {
   ]);
   const selectors = {
     'items.html': '#itemForm,#btnBulk,#itemsTbody [data-act],#editItemForm,#bulkApply',
-    'import-printed.html': '#btnOpenModal,#btnConfirm',
-    'import-v2.html': '#btnOpenModal,#btnConfirm',
+    'import-printed.html': '#btnOpenModal,#btnConfirmImport',
+    'import-v2.html': '#btnOpenModal,#btnConfirmImport',
     'customer-entry.html': '#customerRequestForm button[type="submit"]',
     'item-groups.html': '[data-group],#applyGroup',
     'color-names.html': '#btnReview,#btnApply,#tbody input',
@@ -57,6 +57,7 @@ export function applyPermissionUI(member) {
           '[data-print]',
           '[data-download-pdf]',
           '#downloadOrder',
+          '#btnDownload',
           '#btnExportExcel',
           '[data-act="print-sticker"]',
         );

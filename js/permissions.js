@@ -220,7 +220,6 @@ export function canAccessPage(member, page) {
   if (name === 'account.html') return true;
   const option = pageOption(page);
   if (!option) return false;
-  if (name === 'stock-sticker.html' && !allowed(member, 'action_export')) return false;
   return ['read', 'manage'].includes(member.permissions[option[2]]);
 }
 

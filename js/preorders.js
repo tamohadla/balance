@@ -1,4 +1,4 @@
-import { canCreateOrder } from './permissions.js';
+import { canCreateOrder, allowed } from './permissions.js';
 import { exportElementToPng } from './ui/image-export.js';
 import {
   productActions,
@@ -374,6 +374,7 @@ async function submit(event) {
   await saveRequest();
 }
 async function downloadSaved() {
+  if (!allowed(access.member, 'action_export')) return;
   const saved = state.lastSaved;
   if (!saved || busy) return;
   busy = true;

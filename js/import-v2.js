@@ -1,3 +1,5 @@
+import { canManagePage } from './permissions.js';
+import { requireAccess } from './auth-guard.js';
 import { readAllRows } from './core/pagination.js';
 import { saveImagePair } from './item-image-store.js';
 import { createClient } from './supabaseRaw.js';
@@ -10,6 +12,8 @@ const PRINTED_CONF = {
   TABLE: 'printed_mariages',
   DEST_BUCKET: 'item-images',
 };
+const { member } = await requireAccess();
+const canWrite = canManagePage(member, 'import-printed.html');
 const printedSupabase = createClient(PRINTED_CONF.URL, PRINTED_CONF.KEY);
 
 const el = {
@@ -153,6 +157,7 @@ function renderTable() {
 
 // --- إصلاح المودال والمراجعة ---
 el.btnOpenModal.onclick = () => {
+  if (!canWrite) return;
   // بناء ملخص المواد المختارة
   const selectedItems = SOURCE_DATA.filter((r) =>
     SELECTED_KEYS.has(`${r.quality} مطبوع رسمة ${r.designcode}|||${r.mariagenumber}`.toLowerCase()),
@@ -176,6 +181,7 @@ el.btnOpenModal.onclick = () => {
 
 // --- منطق الاستيراد مع شريط الحالة المطور ---
 el.btnConfirm.onclick = async () => {
+  if (!canWrite) return;
   const main = document.getElementById('destMain').value.trim();
   if (!main) return alert('يرجى إدخال المجموعة الأساسية');
 
@@ -239,7 +245,7 @@ el.tbody.onchange = (e) => {
       ? SELECTED_KEYS.add(e.target.dataset.key)
       : SELECTED_KEYS.delete(e.target.dataset.key);
     el.selectedCount.textContent = SELECTED_KEYS.size;
-    el.btnOpenModal.disabled = SELECTED_KEYS.size === 0;
+    el.btnOpenModal.disabled = !canWrite || SELECTED_KEYS.size === 0;
   }
 };
 
@@ -249,7 +255,7 @@ el.selectAll.onchange = (e) => {
     e.target.checked ? SELECTED_KEYS.add(ch.dataset.key) : SELECTED_KEYS.delete(ch.dataset.key);
   });
   el.selectedCount.textContent = SELECTED_KEYS.size;
-  el.btnOpenModal.disabled = SELECTED_KEYS.size === 0;
+  el.btnOpenModal.disabled = !canWrite || SELECTED_KEYS.size === 0;
 };
 
 document.getElementById('btnCloseModal').onclick = () => {

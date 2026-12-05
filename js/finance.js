@@ -749,7 +749,8 @@ dialog.addEventListener('click', (event) => {
   if (!button) return;
   if (button.hasAttribute('data-close')) dialog.close();
   if (button.hasAttribute('data-print') && allowed(member, 'action_export')) printInvoice(button);
-  if (button.hasAttribute('data-download-pdf')) printInvoice(button, true);
+  if (button.hasAttribute('data-download-pdf') && allowed(member, 'action_export'))
+    printInvoice(button, true);
   if (button.hasAttribute('data-suggestion')) {
     button.closest('td').querySelector('[data-price]').value = button.dataset.suggestion;
     preview();
