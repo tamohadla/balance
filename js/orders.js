@@ -1,6 +1,6 @@
 import { exportElementToPng } from './ui/image-export.js';
 import { mountOrderLineEditor } from './orders/line-editor.js';
-import { createOrderService } from './orders/service.js';
+import { createOrderService } from './orders/service.js?v=identity1';
 import {
   orderCards,
   orderPreview,

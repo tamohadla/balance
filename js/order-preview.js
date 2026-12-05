@@ -1,5 +1,5 @@
 import { requireAccess } from './auth-guard.js';
-import { createOrderService } from './orders/service.js';
+import { createOrderService } from './orders/service.js?v=identity1';
 import { orderDetails, sortOrderLines } from './orders/views.js';
 import { getThumbnailImageUrl } from './shared.js';
 import { supabase } from './supabaseClient.js';

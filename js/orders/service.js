@@ -1,6 +1,14 @@
 import { readAllRows } from '../core/pagination.js';
 export const ORDER_FIELDS =
   'id, created_at, customer_name, customer_phone, status, note, sales_group_id, customer_id, customer_request_id';
+const READ_FIELDS = ORDER_FIELDS + ', linked_sale:stock_entry_groups!sales_group_id(party_id,party_name,deleted_at)';
+function displayOrder(row) {
+  if (!row) return row;
+  const { linked_sale: sale, ...order } = row;
+  if (!order.customer_id && order.status === 'executed' && sale?.party_id && !sale.deleted_at)
+    order.customer_name = sale.party_name;
+  return order;
+}
 export const ITEM_FIELDS =
   'id, main_category, sub_category, item_name, color_code, color_name, image_path, is_active';
 
@@ -21,10 +29,10 @@ export function createOrderService(supabase) {
     return readAllRows(() =>
       supabase
         .from('customer_orders')
-        .select(`${ORDER_FIELDS}, customer_order_lines(item_id, qty_rolls)`)
+        .select(`${READ_FIELDS}, customer_order_lines(item_id, qty_rolls)`)
         .order('created_at', { ascending: false })
         .order('id', { ascending: false }),
-    );
+    ).then((rows) => rows.map(displayOrder));
   }
   function fetchLines(id) {
     return readAllRows(() =>
@@ -38,12 +46,12 @@ export function createOrderService(supabase) {
   async function freshOrder(id) {
     const { data, error } = await supabase
       .from('customer_orders')
-      .select(ORDER_FIELDS)
+      .select(READ_FIELDS)
       .eq('id', id)
       .maybeSingle();
     if (error) throw error;
     if (!data) throw new Error('الطلب غير موجود أو لم يعد متاحًا.');
-    return data;
+    return displayOrder(data);
   }
   function matchStatus(query, order) {
     return order.status == null ? query.is('status', null) : query.eq('status', order.status);

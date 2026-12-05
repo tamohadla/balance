@@ -1,3 +1,4 @@
+let partyLabels = new Map();
 import { supabase } from './supabaseClient.js';
 import { escapeHtml as esc, materialLabel } from './core/text-utils.js';
 import { thumbnailPath } from './image-variants.js';
@@ -9,9 +10,8 @@ import {
   REPORT_PARTY_UNASSIGNED,
   reportPartyName,
   reportPartyValue,
-  reportPartyNames,
   isReportDetailOpen,
-} from './report-controls.js';
+} from './report-controls.js?v=identity1';
 const unitLabel = (unit) => (unit === 'kg' ? 'كغ' : unit === 'm' ? 'متر' : '');
 const getThumbnailImageUrl = (path) =>
   path
@@ -176,7 +176,7 @@ async function load() {
         supabase
           .from('stock_entry_groups')
           .select(
-            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_name,is_return',
+            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_id,party_name,is_return',
           )
           .eq('type', type)
           .is('deleted_at', null)
@@ -238,8 +238,16 @@ function fillOptions() {
     staff.map((x) => '<option value="' + safe(x) + '">' + safe(x) + '</option>').join('');
   $('employee').value = staff.includes(emp) ? emp : '';
   const usedGroups = groups.filter((g) => orderIndex.has(g.id));
-  const partyNames = reportPartyNames(usedGroups);
-  const partyValues = partyNames.map((name) => reportPartyValue({ party_name: name }));
+  const parties = [...new Map(usedGroups.filter(reportPartyName).map((group) => [
+    reportPartyValue(group), reportPartyName(group),
+  ])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'ar') || a[0].localeCompare(b[0]));
+  const counts = new Map();
+  for (const [, name] of parties) counts.set(name, (counts.get(name) || 0) + 1);
+  partyLabels = new Map(parties.map(([key, name], i) => [
+    key, counts.get(name) > 1 ? name + ' (' + (i + 1) + ')' : name,
+  ]));
+  const partyValues = [...partyLabels.keys()];
+  const partyNames = [...partyLabels.values()];
   const missingLabel = type === 'sale' ? 'بدون زبون (فواتير قديمة)' : 'بدون مورد (فواتير قديمة)';
   const everyLabel = type === 'sale' ? 'جميع الزبائن' : 'جميع الموردين';
   const hasMissingParty = usedGroups.some((g) => !reportPartyName(g));
@@ -420,7 +428,7 @@ function buildRows() {
     displayRows = sorted(
       aggregateReportLines(filteredMoves, (m) => {
         const group = groupIndex.get(m.entry_group_id);
-        const party = reportPartyName(group);
+        const party = partyLabels.get(reportPartyValue(group)) || reportPartyName(group);
         const main = m.items?.main_category || 'غير محددة';
         const sub = m.items?.sub_category || 'غير محددة';
         return {

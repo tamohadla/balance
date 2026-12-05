@@ -8,6 +8,7 @@ export function reportPartyName(group) {
 }
 
 export function reportPartyValue(group) {
+  if (group?.party_id) return `id:${group.party_id}`;
   const name = reportPartyName(group);
   return name ? 'name:' + name : REPORT_PARTY_UNASSIGNED;
 }
