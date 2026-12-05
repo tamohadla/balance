@@ -110,9 +110,19 @@ begin
   perform public.quantity_review_action(a,public.quantity_review_detail(a)->>'token','approve','025B',null,null);
   select id into move_id from public.stock_moves where entry_group_id=a and item_id=metres;
   select revision into rev from public.stock_entry_groups where id=a;
+  if (select public.sale_document(g)->>'number' from public.stock_entry_groups g where id=a) is distinct from '025B'
+    or not exists(select 1 from public.stock_entry_groups g cross join lateral public.find_original_sale(g.party_id,g.cash_customer,'٠٢٥b') found where g.id=a and found.id=a)
+  then raise exception 'Renumbered sale not discoverable';end if;
+  begin
   perform public.change_stock_entry(a,rev,'edit_line',move_id,jsonb_build_object(
     'item_id',metres,'move_date',current_date,'qty_main',25,'qty_rolls',3));
-  if public.quantity_review_detail(a)->>'state'<>'recheck' then raise exception 'Approved quantity edit did not requeue';end if;
+    raise exception 'Accepted edit after financial approval';
+  exception when raise_exception then
+    if sqlerrm not like 'الفاتورة معتمدة%' then raise; end if;
+  end;
+  if public.quantity_review_detail(a)->>'state' is distinct from 'approved' then raise exception 'Blocked edit invalidated review'; end if;
+  -- Exercise independent review state through a catalog code correction.
+  update public.items set color_code='4' where id=kg;
   perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','001S',null,null);
   if public.quantity_review_detail(b)->>'state'<>'approved' then raise exception 'Single-unit invoice did not approve';end if;
   if not exists(select 1 from public.operation_events where record_id=a::text and action='approved'
