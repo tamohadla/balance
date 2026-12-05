@@ -23,10 +23,16 @@ const labels = {
   approved: 'معتمدة الكميات',
   correction: 'تحتاج تصحيحًا',
 };
+const financialLabels = {
+  pending: 'بانتظار التسعير',
+  priced: 'مسعّرة بانتظار الاعتماد المالي',
+  approved: 'معتمدة ماليًا',
+};
 const events = {
   created: 'إنشاء الفاتورة',
   approved: 'اعتماد الكميات',
   reapproved: 'إعادة اعتماد الكميات',
+  restored: 'استعادة اعتماد الكميات السابق',
   number_registered: 'تسجيل رقم الفاتورة المحاسبي',
   discrepancy: 'الإبلاغ عن اختلاف',
   corrected: 'تصحيح الفاتورة',
@@ -109,7 +115,9 @@ function metrics({ lines, rolls, kg, metres }) {
 }
 
 function tags(invoice) {
+  const financialLabel = financialLabels[invoice.financial_state];
   return `<span class="audit-tag" data-state="${esc(invoice.state)}">${labels[invoice.state]}</span>
+    ${financialLabel ? `<span class="audit-tag" data-state="${esc(invoice.financial_state)}">${financialLabel}</span>` : ''}
     ${invoice.is_return ? '<span class="audit-tag audit-return">مرتجع مبيعات</span>' : ''}`;
 }
 function meta(invoice) {

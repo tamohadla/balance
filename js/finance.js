@@ -36,6 +36,16 @@ const states = {
   priced: 'مسعّرة بانتظار الاعتماد',
   approved: 'معتمدة',
 };
+const quantityStates = {
+  pending: 'بانتظار تدقيق الكميات',
+  recheck: 'بانتظار إعادة تدقيق الكميات',
+  correction: 'الكميات تحتاج تصحيحًا',
+  approved: 'معتمدة الكميات',
+};
+function quantityBadge(state) {
+  const label = quantityStates[state];
+  return label ? `<span class="finance-invoice-state" data-state="${state}">${label}</span>` : '';
+}
 const serial = (id) => (id ? `#${id.slice(0, 8).toUpperCase()}` : '—');
 const customerLink = (id) => `finance-customers.html?customer=${encodeURIComponent(id)}`;
 const customerName = (invoice) =>
@@ -73,6 +83,8 @@ const errorMessages = {
   FINANCE_DRAFT_CHANGED: 'عُدلت المسودة في جلسة أخرى. أعد فتحها.',
   FINANCE_ALREADY_APPROVED: 'هذه الفاتورة معتمدة بالفعل.',
   FINANCE_INVALID_VALUES: 'راجع الأسعار والخصم. يقبل السعر منزلتين عشريتين.',
+  FINANCE_QUANTITIES_NOT_APPROVED:
+    'اعتماد الكميات مطلوب أولًا. أعد فتح التسعير بعد اكتمال التدقيق.',
   FINANCE_INCOMPLETE: 'أدخل رقم المحاسب، وأكمل التسعير وتأكد من ربط الزبون قبل الاعتماد.',
 };
 const errorText = (error) =>
@@ -198,7 +210,7 @@ function renderInvoiceList() {
       row.party_id
         ? `<a href="${customerLink(row.party_id)}">${esc(customerName(row))}</a>`
         : esc(customerName(row)),
-      `${states[row.status]}${row.source_changed ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`,
+      `<div class="finance-invoice-badges"><span>${states[row.status]}</span>${quantityBadge(row.quantity_review_state)}</div>${row.source_changed ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`,
       esc(row.status === 'pending' ? '—' : money(row.total)),
       `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${row.approved_at ? 'عرض الفاتورة' : 'فتح التسعير'}</button>`,
     ]),
@@ -382,6 +394,7 @@ function preview() {
 
 function renderInvoice(invoice, saved, lines) {
   const locked = Boolean(saved?.approved_at);
+  const quantitiesApproved = invoice.quantity_review_state === 'approved';
   const prices = new Map(
     (saved?.source_revision === invoice.revision ? saved.lines : []).map((line) => [
       line.id,
@@ -394,7 +407,10 @@ function renderInvoice(invoice, saved, lines) {
     <h2 id="invoice-title">${groupName(invoice)} <bdi>${esc(serial(invoice.id))}</bdi></h2>
     <p class="finance-invoice-meta"><strong>${esc(customerName(invoice))}</strong> <bdi>${esc(invoice.issue_date)}</bdi></p>
       </div>
-      <span class="finance-invoice-state" data-state="${locked ? 'approved' : invoice.status}">${states[invoice.status]}</span>
+      <div class="finance-invoice-badges">
+        <span class="finance-invoice-state" data-state="${locked ? 'approved' : invoice.status}">${states[invoice.status]}</span>
+        ${quantityBadge(invoice.quantity_review_state)}
+      </div>
     </header>
     ${invoice.reference ? `<p class="helper">${esc(invoice.reference)}</p>` : ''}
     ${invoice.is_return && invoice.original_group_id ? `<p class="helper">مرجع البيع الأصلي ${esc(serial(invoice.original_group_id))}</p>` : ''}
@@ -458,6 +474,7 @@ function renderInvoice(invoice, saved, lines) {
       <a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.id)}" target="_blank" rel="noopener">عرض الفاتورة في سجل المبيعات</a>
       ${invoice.is_return && invoice.original_group_id ? `<a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.original_group_id)}" target="_blank" rel="noopener">عرض فاتورة البيع الأصلية</a>` : ''}
     </div>
+    ${!locked && canApprove && !quantitiesApproved ? '<p class="finance-warning" data-screen-only>اعتماد الكميات مطلوب قبل الاعتماد المالي. يمكنك حفظ التسعير كمسودة.</p>' : ''}
     <p data-screen-only id="invoice-status" class="stock-message" role="status"></p>
     <footer class="finance-actions finance-invoice-footer" data-screen-only>
       <button type="button" class="secondary" data-close>إغلاق</button>
@@ -466,7 +483,9 @@ function renderInvoice(invoice, saved, lines) {
           ? '<button type="button" data-download-pdf>تنزيل PDF</button><button type="button" class="secondary" data-print>طباعة الفاتورة</button>'
           : writable
             ? '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>' +
-              (canApprove ? '<button type="submit" value="approve">اعتماد مالي</button>' : '')
+              (canApprove && quantitiesApproved
+                ? '<button type="submit" value="approve">اعتماد مالي</button>'
+                : '')
             : ''
       }
     </footer>
@@ -515,7 +534,11 @@ function pricingGroups(lines, items) {
 }
 
 async function openInvoice(id) {
-  const invoice = invoices.find((item) => item.id === id);
+  const invoice = customerPage
+    ? invoices.find((item) => item.id === id)
+    : await readResult(
+        supabase.from('finance_sales_register').select('*').eq('id', id).maybeSingle(),
+      );
   if (!invoice) return;
   const saved = await readResult(
     supabase
@@ -764,7 +787,11 @@ dialog.addEventListener('cancel', (event) => {
 });
 
 dialog.addEventListener('submit', async (event) => {
-  if (!writable || (event.submitter?.value === 'approve' && !canApprove)) {
+  if (
+    !writable ||
+    (event.submitter?.value === 'approve' &&
+      (!canApprove || opened.quantity_review_state !== 'approved'))
+  ) {
     event.preventDefault();
     return;
   }

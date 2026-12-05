@@ -19,11 +19,18 @@ begin
   perform public.create_stock_entry_with_party(sale,'sale','manual','Warehouse reference',null,inputs,customer,false);
   select revision into rev from public.stock_entry_groups where id=sale;
   select jsonb_object_agg(id::text,20.22) into prices from public.finance_invoice_lines(sale);
-  perform public.save_finance_sales_invoice(sale,rev,0,'001-A',prices,4.73,false);
+  perform public.save_finance_sales_invoice(sale,rev,0,'001A',prices,4.73,false);
   if (select status from public.finance_sales_register where id=sale) is distinct from 'priced'
       or exists (select 1 from public.finance_customer_sales where party_id=customer)
   then raise exception 'incorrect draft state'; end if;
-  perform public.save_finance_sales_invoice(sale,rev,1,'001-A',prices,4.73,true);
+  if public.quantity_review_detail(sale)->>'financial_state' is distinct from 'priced'
+  then raise exception 'Draft pricing state missing from review'; end if;
+  begin
+    perform public.save_finance_sales_invoice(sale,rev,1,'001A',prices,4.73,true);
+    raise exception 'Financial approval bypassed quantity review';
+  exception when others then if sqlerrm<>'FINANCE_QUANTITIES_NOT_APPROVED' then raise; end if; end;
+  perform public.quantity_review_action(sale,public.quantity_review_detail(sale)->>'token','approve','001A',null,null);
+  perform public.save_finance_sales_invoice(sale,rev,1,'001A',prices,4.73,true);
   if (select total from public.finance_sales_invoices where id=sale) is distinct from 200.00::numeric
   then raise exception 'incorrect exact invoice total'; end if;
   begin
@@ -39,10 +46,11 @@ begin
   then raise exception 'expected original invoice price suggestion'; end if;
   select jsonb_object_agg(id::text,20.22) into prices from public.finance_invoice_lines(returned);
   begin
-    perform public.save_finance_sales_invoice(returned,rev,0,'001-a',prices,0,true);
+    perform public.save_finance_sales_invoice(returned,rev,0,'001a',prices,0,false);
     raise exception 'duplicate accountant number accepted';
   exception when unique_violation then null; end;
-  perform public.save_finance_sales_invoice(returned,rev,0,'RET-001',prices,0,true);
+  perform public.quantity_review_action(returned,public.quantity_review_detail(returned)->>'token','approve','RET1',null,null);
+  perform public.save_finance_sales_invoice(returned,rev,0,'RET1',prices,0,true);
   if not exists (select 1 from public.finance_customer_sales
     where party_id=customer and sales=200 and returns=40.44 and net=159.56)
   then raise exception 'incorrect customer sales/return aggregates'; end if;
