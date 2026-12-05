@@ -1,4 +1,4 @@
-import { canManage } from './permissions.js';
+import { canManagePage } from './permissions.js';
 import { requireAccess } from './auth-guard.js';
 const member = (await requireAccess()).member;
 import { escapeHtml, setMsg } from './shared.js';
@@ -34,7 +34,7 @@ async function load() {
           <div class="actionsRow">
             <a class="secondary smallBtn asBtn" href="./import-batch-details.html?batchId=${r.id}">عرض التفاصيل</a>
             <a class="secondary smallBtn asBtn" href="./${r.batch_type === 'purchase' ? 'purchases-import-review' : 'sales-import-review'}.html?batchId=${r.id}">متابعة المراجعة</a>
-            ${canManage(member, r.batch_type === 'sale' ? 'sales' : 'purchases') ? `<button class="danger smallBtn" data-id="${r.id}">حذف الحزمة</button>` : ''}
+            ${canManagePage(member, r.batch_type === 'sale' ? 'sales-import-review.html' : 'purchases-import-review.html') && canManagePage(member, 'import-batches.html') ? `<button class="danger smallBtn" data-id="${r.id}">حذف الحزمة</button>` : ''}
           </div>
         </td>
       </tr>

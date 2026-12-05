@@ -1,12 +1,5 @@
-import {
-  SECTIONS,
-  ROLE_LABELS,
-  PERMISSION_GROUPS,
-  READ_ONLY_SECTIONS,
-  MANAGE_ONLY_SECTIONS,
-  RESTRICTIONS,
-  RESTRICTION_GROUPS,
-} from './permissions.js';
+import { ROLE_LABELS, pageEditorValues, encodePagePermissions } from './permissions.js';
+import { PAGE_GROUPS, SENSITIVE_ACTIONS } from './page-catalog.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
@@ -392,7 +385,7 @@ function renderPermissions(prefix, values = {}) {
   const help = document.createElement('p');
   help.className = 'hint';
   help.textContent =
-    'القسم المغلق لا يظهر ولا يفتح بالرابط. عرض وإدارة يتيح العمليات المتاحة داخل القسم. اعتماد الزبائن يتطلب إدارة الزبائن، والاعتماد المالي يتطلب إدارة الفواتير المالية. سجل العمليات وإدارة المستخدمين للأدمن فقط. الصلاحيات الفرعية تقيد صلاحية القسم ولا توسعها. أدوات التصدير تخص أزرار الموقع، ولا تمنع نسخ البيانات المتاحة للعرض.';
+    'صلاحية كل صفحة مستقلة: مغلق، عرض فقط، عرض وإدارة. العمليات الحساسة لا تصبح متاحة إلا مع صلاحية الإدارة للصفحة المعنية. سجل العمليات وإدارة الحسابات للأدمن فقط. منع التصدير يخص أدوات الموقع وليس نسخ البيانات المتاحة للعرض.';
   panel.append(help);
   const toolbar = document.createElement('div');
   toolbar.className = 'actions';
@@ -408,57 +401,66 @@ function renderPermissions(prefix, values = {}) {
     toolbar.append(button);
   }
   panel.append(toolbar);
-  const names = new Map([...SECTIONS, ...RESTRICTIONS]);
-  const restrictions = new Set(RESTRICTIONS.map(([key]) => key));
-  for (const [groupLabel, keys] of [...PERMISSION_GROUPS, ...RESTRICTION_GROUPS]) {
+  const pageValues = pageEditorValues(values);
+  const groups = PAGE_GROUPS.map(([name, , pages]) => [
+    name,
+    pages.map(([, label, key]) => [key, label]),
+  ]);
+  groups.push(['العمليات الحساسة', SENSITIVE_ACTIONS]);
+  for (const [groupLabel, entries] of groups) {
+    const sensitive = groupLabel === 'العمليات الحساسة';
     const group = document.createElement('details');
     group.className = 'permission-group';
-    group.open = keys.some((key) => values[key]);
+    group.open = entries.some(([key]) => key && ['read', 'manage'].includes(pageValues[key]));
     const summary = document.createElement('summary');
     summary.textContent = groupLabel;
     group.append(summary);
     panel.append(group);
-    for (const key of keys) {
-      const label = names.get(key);
+    for (const [key, label] of entries) {
       const row = document.createElement('label');
       row.className = 'permission-row';
       const name = document.createElement('span');
       name.textContent = label;
+      if (!key) {
+        const note = document.createElement('span');
+        note.textContent = 'للأدمن فقط';
+        row.append(name, note);
+        group.append(row);
+        continue;
+      }
       const select = document.createElement('select');
       select.dataset.section = key;
       select.setAttribute('aria-label', label);
-      const options = restrictions.has(key)
+      const options = sensitive
         ? [
-            ['', 'حسب القسم'],
             ['off', 'مغلق'],
+            ['manage', 'مسموح'],
           ]
         : [
-            ['', 'مغلق'],
+            ['off', 'مغلق'],
             ['read', 'عرض فقط'],
             ['manage', 'عرض وإدارة'],
           ];
-      for (const [v, t] of options) {
-        if (
-          (v === 'manage' && READ_ONLY_SECTIONS.includes(key)) ||
-          (v === 'read' && MANAGE_ONLY_SECTIONS.includes(key))
-        )
-          continue;
-        const o = document.createElement('option');
-        o.value = v;
-        o.textContent = t;
-        select.append(o);
+      for (const [value, text] of options) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = text;
+        select.append(option);
       }
-      select.value = values[key] || '';
+      select.value = pageValues[key] || 'off';
       row.append(name, select);
       group.append(row);
     }
   }
 }
 function readPermissions(prefix) {
-  return Object.fromEntries(
-    [...$(prefix + 'Permissions').querySelectorAll('select')]
-      .filter((s) => s.value)
-      .map((s) => [s.dataset.section, s.value]),
+  return encodePagePermissions(
+    Object.fromEntries(
+      [...$(prefix + 'Permissions').querySelectorAll('select')].map((s) => [
+        s.dataset.section,
+        s.value,
+      ]),
+    ),
   );
 }
 for (const prefix of ['invite', 'edit']) {

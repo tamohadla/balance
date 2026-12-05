@@ -17,10 +17,13 @@ import { sortInventoryRows } from './inventory/model.js';
 import { readAllRows } from './core/pagination.js';
 import { escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
 
-import { canManage } from './permissions.js';
+import { canManage, canManagePage, allowed, explicitPages } from './permissions.js';
 
 const { member } = await requireAccess();
-const writable = canManage(member, 'finance_invoices');
+const writable = explicitPages(member)
+  ? canManagePage(member, 'finance-invoices.html') &&
+    document.body.dataset.financePage !== 'finance-customers'
+  : canManage(member, 'finance_invoices');
 const canApprove = writable && canManage(member, 'finance_approval');
 
 const content = document.getElementById('finance-content');
@@ -745,8 +748,9 @@ dialog.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.hasAttribute('data-close')) dialog.close();
-  if (button.hasAttribute('data-print')) printInvoice(button);
-  if (button.hasAttribute('data-download-pdf')) printInvoice(button, true);
+  if (button.hasAttribute('data-print') && allowed(member, 'action_export')) printInvoice(button);
+  if (button.hasAttribute('data-download-pdf') && allowed(member, 'action_export'))
+    printInvoice(button, true);
   if (button.hasAttribute('data-suggestion')) {
     button.closest('td').querySelector('[data-price]').value = button.dataset.suggestion;
     preview();

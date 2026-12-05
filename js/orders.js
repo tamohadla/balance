@@ -8,7 +8,7 @@ import {
   orderReference as reference,
   sortOrderLines,
 } from './orders/views.js';
-import { canManage, canAccessPage, allowed } from './permissions.js';
+import { canManagePage, allowed } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
@@ -16,9 +16,9 @@ import { $, explainSupabaseError, getThumbnailImageUrl } from './shared.js';
 import { statusOf, filterOrders, transferOrder, SALES_PREFILL_KEY } from './orders-model.js';
 
 const access = await requireAccess();
-const canWrite = canManage(access.member, 'orders');
+const canWrite = canManagePage(access.member, 'orders.html');
 const canExecute =
-  canAccessPage(access.member, 'sales.html') && allowed(access.member, 'action_order_execute');
+  canManagePage(access.member, 'sales.html') && allowed(access.member, 'action_order_execute');
 const PAGE_SIZE = 12;
 const dialog = $('orderDialog');
 let orders = [],
@@ -356,6 +356,7 @@ async function submitAction(event) {
   }
 }
 async function download() {
+  if (!allowed(access.member, 'action_export')) return;
   if (!current || busy) return;
   const order = { ...current },
     element = $('snapshotArea');

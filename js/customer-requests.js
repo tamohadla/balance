@@ -3,9 +3,10 @@ import { requireAccess } from './auth-guard.js';
 import { readAllRows } from './core/pagination.js';
 import { normalizeMatchToken } from './core/text-utils.js';
 
-import { canManage } from './permissions.js';
+import { canManage, canManagePage } from './permissions.js';
 
 const { user, member } = await requireAccess();
+const canSubmit = canManagePage(member, 'customer-entry.html');
 const canReview = canManage(member, 'customers') && canManage(member, 'customer_approval');
 const byId = (id) => document.getElementById(id);
 const entry = byId('customerRequestForm');
@@ -99,7 +100,7 @@ async function refresh() {
 
 entry?.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (busy) return;
+  if (!canSubmit || busy) return;
   busy = true;
   const submit = entry.querySelector('[type="submit"]');
   submit.disabled = true;

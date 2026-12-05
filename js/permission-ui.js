@@ -1,10 +1,8 @@
-import { canAccessPage, canManage, PAGE_SECTIONS, allowed } from './permissions.js';
+import { canAccessPage, canManagePage, PAGE_SECTIONS, allowed } from './permissions.js';
 export function applyPermissionUI(member) {
   const page = location.pathname.split('/').pop() || 'index.html',
     section = PAGE_SECTIONS[page];
-  const write = section
-    ? canManage(member, section)
-    : canManage(member, 'purchases') || canManage(member, 'sales');
+  const write = canManagePage(member, page + location.search);
   const known = new Set([
     ...Object.keys(PAGE_SECTIONS),
     'customer-entry.html',
@@ -16,6 +14,9 @@ export function applyPermissionUI(member) {
   ]);
   const selectors = {
     'items.html': '#itemForm,#btnBulk,#itemsTbody [data-act],#editItemForm,#bulkApply',
+    'import-printed.html': '#btnOpenModal,#btnConfirmImport',
+    'import-v2.html': '#btnOpenModal,#btnConfirmImport',
+    'customer-entry.html': '#customerRequestForm button[type="submit"]',
     'item-groups.html': '[data-group],#applyGroup',
     'color-names.html': '#btnReview,#btnApply,#tbody input',
     'reconciliation.html': '#btnSave,#tbody input',
@@ -54,6 +55,10 @@ export function applyPermissionUI(member) {
           '#previewStock',
           '#lastOrderImage',
           '[data-print]',
+          '[data-download-pdf]',
+          '#downloadOrder',
+          '#btnDownload',
+          '#btnExportExcel',
           '[data-act="print-sticker"]',
         );
       if (!canAccessPage(member, 'stock-sticker.html')) hide.push('[data-act="print-sticker"]');

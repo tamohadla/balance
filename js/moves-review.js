@@ -1,6 +1,6 @@
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
-import { canAccessPage, canManage, allowed } from './permissions.js';
+import { canAccessPage, canManagePage, allowed } from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import { escapeHtml as esc, materialLabel, unitLabel, getThumbnailImageUrl } from './shared.js';
@@ -9,10 +9,10 @@ import { bindOriginalPicker } from './stock-entry/original-picker.js';
 const $ = (id) => document.getElementById(id),
   type = document.body.dataset.moveType,
   { member } = await requireAccess(),
-  admin = canManage(member, type === 'sale' ? 'sales' : 'purchases'),
+  admin = canManagePage(member, type === 'sale' ? 'sales-review.html' : 'purchases-review.html'),
   canEdit = admin && allowed(member, 'action_invoice_edit'),
   canDelete = admin && allowed(member, 'action_invoice_delete'),
-  canReturn = canAccessPage(member, (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1'),
+  canReturn = canManagePage(member, (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1'),
   financeAccess = type === 'sale' && canAccessPage(member, 'finance-invoices.html');
 let groups = [],
   moves = [],

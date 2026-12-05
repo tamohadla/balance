@@ -14,13 +14,15 @@ import {
   mountReconciliationRecovery,
   reconciliationError,
 } from './reconciliation-service.js';
-import { canManage, canAccessPage, allowed } from './permissions.js';
+import { canManage, canManagePage, canAccessPage, allowed, explicitPages } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
 import { readStock, readItemMoves } from './inventory-data.js';
 import { STOCK_FILTERS } from './inventory-model.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
-const canWrite = canManage(access.member, 'inventory') || canManage(access.member, 'adjustments');
+const canWrite = explicitPages(access.member)
+  ? canManagePage(access.member, 'inventory.html')
+  : canManage(access.member, 'inventory') || canManage(access.member, 'adjustments');
 const isAdmin = !!access.member?.is_active && access.member.role === 'admin';
 let itemStatusBusy = false;
 const viewKey = 'inventory-view:' + access.user.id;

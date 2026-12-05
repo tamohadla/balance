@@ -1,11 +1,11 @@
-import { canManage } from './permissions.js';
+import { canManagePage } from './permissions.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import { allRows } from './stock-entries.js';
 import { escapeHtml as esc } from './shared.js';
 import { materialGroups, groupCounts, groupQuery } from './item-groups-model.js';
 const $ = (id) => document.getElementById(id),
-  canWrite = canManage((await requireAccess()).member, 'items');
+  canWrite = canManagePage((await requireAccess()).member, 'item-groups.html');
 let items = [],
   targets = [],
   busy = false,

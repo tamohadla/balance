@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canAccessPage, canView, canManage, canCreateOrder, homePage } from '../js/permissions.js';
+import {
+  canAccessPage,
+  canView,
+  canManage,
+  canCreateOrder,
+  homePage,
+  canManagePage,
+  encodePagePermissions,
+  pageEditorValues,
+} from '../js/permissions.js';
 const viewer = { role: 'viewer', is_active: true };
 test('viewer is limited to inventory, order creation/review and own account', () => {
   for (const page of ['inventory.html', 'orders.html', 'preorders.html', 'account.html'])
@@ -73,4 +82,30 @@ test('page restrictions narrow existing section access without granting anything
   assert.equal(canAccessPage(member, 'sales-report-preview.html'), false);
   assert.equal(canAccessPage(member, 'sales-review.html'), true);
   assert.equal(canAccessPage(member, 'purchases.html'), false);
+});
+
+test('explicit page settings are independent and retain old effective routes', () => {
+  const old = { sales: 'manage', page_sale_return: 'off', purchases: 'read' };
+  const converted = encodePagePermissions(pageEditorValues(old));
+  const member = { role: 'assistant', is_active: true, permissions: converted };
+  assert.equal(canAccessPage(member, 'sales.html'), true);
+  assert.equal(canAccessPage(member, 'sales.html?return=1'), false);
+  assert.equal(canAccessPage(member, 'purchases.html'), false);
+  assert.equal(canAccessPage(member, 'purchases-review.html'), true);
+  assert.equal(canManagePage(member, 'purchases-review.html'), false);
+  const independent = {
+    ...member,
+    permissions: encodePagePermissions({
+      page_sale_entry: 'manage',
+      page_sale_review: 'read',
+      page_purchase_report: 'read',
+      page_audit: 'read',
+    }),
+  };
+  assert.equal(canManagePage(independent, 'sales.html'), true);
+  assert.equal(canManagePage(independent, 'sales-review.html'), false);
+  assert.equal(canAccessPage(independent, 'sales.html?return=1'), false);
+  assert.equal(canAccessPage(independent, 'purchases-report-preview.html'), true);
+  assert.equal(canAccessPage(independent, 'invoice-audit.html'), true);
+  assert.equal(canAccessPage(independent, 'purchases-review.html'), false);
 });
