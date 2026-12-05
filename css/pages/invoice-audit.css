@@ -157,6 +157,10 @@ html[data-auth-pending] body > :not(#authGate) {
 }
 
 @media (max-width: 520px) {
+  .audit-fields > label:has(select) {
+    grid-column: 1 / -1;
+  }
+
   .audit-grid {
     gap: var(--ui-control-gap);
   }
