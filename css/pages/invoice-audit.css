@@ -212,7 +212,7 @@ html[data-auth-pending] body > :not(#authGate) {
     color: #647984;
     white-space: nowrap;
   }
-  .stock-page .audit-table tbody th {
+  .stock-page .audit-table > tbody > tr > th {
     position: static;
     text-align: start;
     min-width: 130px;
@@ -318,7 +318,7 @@ html[data-auth-pending] body > :not(#authGate) {
     font-size: 12px;
     color: #245e68;
   }
-  .stock-page .audit-table tbody th {
+  .stock-page .audit-table > tbody > tr > th {
     color: #224454;
     font-size: 12px;
     font-weight: 750;
