@@ -1,4 +1,4 @@
-export const accountantNumberError = 'أدخل ثلاثة أرقام يتبعها حرف إنجليزي، مثل 023B.';
+export const accountantNumberError = 'أدخل رقمًا من 001 إلى 999 يتبعه حرف إنجليزي، مثل 023B.';
 
 export function normalizeAccountantNumber(value) {
   return value
@@ -11,7 +11,7 @@ export function formatAccountantNumber(value) {
   const serial = /^(\d+)([A-Z])$/.exec(normalized);
   if (serial) {
     const digits = serial[1].replace(/^0+/, '');
-    if (digits.length <= 3) return digits.padStart(3, '0') + serial[2];
+    if (digits.length && digits.length <= 3) return digits.padStart(3, '0') + serial[2];
   }
   return null;
 }
