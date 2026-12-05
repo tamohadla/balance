@@ -4,7 +4,7 @@ import { mockBackend } from './fixture.js';
 const first = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const second = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
-for (const width of [390, 1440]) {
+for (const width of [390, 960, 1440]) {
   test(`review-only accountant can approve quantities and flag the next invoice at ${width}px`, async ({
     page,
   }) => {
