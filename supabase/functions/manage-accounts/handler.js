@@ -40,12 +40,54 @@ const restrictions = [
   'action_order_execute',
   'action_export',
 ];
+const pageKeys = [
+  'page_dashboard',
+  'page_sale_report',
+  'page_purchase_report',
+  'page_materials',
+  'page_item_groups',
+  'page_inventory',
+  'page_stock_sticker',
+  'page_purchase_entry',
+  'page_purchase_return',
+  'page_purchase_review',
+  'page_sale_entry',
+  'page_sale_return',
+  'page_sale_review',
+  'page_audit',
+  'page_finance_invoices',
+  'page_finance_customers',
+  'page_order_entry',
+  'page_order_review',
+  'page_customer_entry',
+  'page_customers',
+  'page_suppliers',
+  'page_reconciliation',
+  'page_adjustment_review',
+  'page_import_batches',
+  'page_purchase_import',
+  'page_sale_import',
+  'page_item_import',
+  'page_color_names',
+];
+const actionKeys = [
+  'action_quantity_approve',
+  'action_invoice_edit',
+  'action_invoice_delete',
+  'action_order_execute',
+  'action_export',
+];
 const validPermissions = (p) =>
   p !== null &&
   typeof p === 'object' &&
   !Array.isArray(p) &&
   Object.entries(p).every(
     ([k, v]) =>
+      (p.page_model === 'manage' &&
+        ((k === 'page_model' && v === 'manage') ||
+          (pageKeys.includes(k) && ['off', 'read', 'manage'].includes(v)) ||
+          (actionKeys.includes(k) && ['off', 'manage'].includes(v)) ||
+          (k === 'invoice_quantity_review' && ['read', 'manage'].includes(v)))) ||
       (restrictions.includes(k) && v === 'off') ||
       (sections.includes(k) &&
         ['read', 'manage'].includes(v) &&
