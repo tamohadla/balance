@@ -136,6 +136,71 @@ function customerName(invoice) {
   );
 }
 
+const desktopAudit = matchMedia('(min-width: 960px)');
+let visibleInvoices;
+function auditTable(label, headings, body) {
+  return `<div class="audit-table-scroll" tabindex="0" role="region" aria-label="${label}">
+ <table class="audit-table" aria-label="${label}"><thead><tr>${headings.map((h) => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function quantityCell(value) {
+  return `<td class="audit-value">${value == null ? '—' : number.format(value)}</td>`;
+}
+function renderInvoices(rows) {
+  if (desktopAudit.matches && rows.length) {
+    $('audit-invoices').innerHTML = auditTable(
+      'الفواتير',
+      [
+        'الزبون',
+        'رقم المحاسب',
+        'تاريخ الفاتورة',
+        'البنود',
+        'الأتواب',
+        'كغ',
+        'متر',
+        'الحالة',
+        'التفاصيل',
+      ],
+      rows
+        .map(
+          (invoice) => `<tr>
+ <th scope="row">${esc(customerName(invoice))}</th>
+ <td><strong><bdi>${invoice.number ? esc(normalizeAccountantNumber(invoice.number)) : '—'}</bdi></strong><small><bdi>#${esc(invoice.id.slice(0, 8).toUpperCase())}</bdi></small></td>
+ <td class="audit-value"><bdi>${esc(invoice.issue_date)}</bdi></td>
+ ${[invoice.lines, invoice.rolls, invoice.kg, invoice.metres].map(quantityCell).join('')}
+ <td><div class="audit-badges">${tags(invoice)}</div></td>
+ <td><button class="secondary" type="button" data-open="${esc(invoice.id)}">فتح الفاتورة</button></td></tr>`,
+        )
+        .join(''),
+    );
+    return;
+  }
+  $('audit-invoices').innerHTML = rows.length
+    ? rows
+        .map(
+          (invoice) => `<article class="audit-card">
+      <h2>${esc(customerName(invoice))}</h2>${meta(invoice)}${metrics(invoice)}
+      <button type="button" class="secondary" data-open="${esc(invoice.id)}">فتح الفاتورة</button></article>`,
+        )
+        .join('')
+    : '<p>لا توجد فواتير مطابقة.</p>';
+}
+function renderLines(lines) {
+  const body = lines.map(lineCard).join('');
+  return desktopAudit.matches
+    ? auditTable(
+        'بنود الفاتورة',
+        ['الصورة', 'الصنف', 'رقم الرسمة', 'اللون', 'كود اللون', 'الأتواب', 'الكمية', 'الوحدة'],
+        body,
+      )
+    : body;
+}
+desktopAudit.addEventListener('change', () => {
+  if (visibleInvoices) renderInvoices(visibleInvoices);
+  const container = $('audit-lines');
+  if (container && current)
+    container.innerHTML = renderLines(sortInventoryRows(current.lines, 'default'));
+});
+
 async function loadList() {
   const request = ++listRequest;
   const data = await rpc('quantity_review_list', {
@@ -159,15 +224,8 @@ async function loadList() {
   </button>`,
     )
     .join('');
-  $('audit-invoices').innerHTML = rows.length
-    ? rows
-        .map(
-          (invoice) => `<article class="audit-card">
-      <h2>${esc(customerName(invoice))}</h2>${meta(invoice)}${metrics(invoice)}
-      <button type="button" class="secondary" data-open="${esc(invoice.id)}">فتح الفاتورة</button></article>`,
-        )
-        .join('')
-    : '<p>لا توجد فواتير مطابقة.</p>';
+  visibleInvoices = rows;
+  renderInvoices(rows);
   $('audit-previous').hidden = offset === 0;
   $('audit-more').hidden = data.rows.length <= pageSize;
   return rows;
@@ -188,13 +246,18 @@ function lineCard(line) {
   const design = line.item_name.match(
     /(?:رسمة|رسمه|دسان|design)\s*[:#-]?\s*([\p{L}\p{N}-]*\p{N}[\p{L}\p{N}-]*)/iu,
   )?.[1];
-  return `<article class="audit-line">
-    ${
-      picture
-        ? `<button class="audit-photo" type="button" data-photo="${esc(picture)}" aria-label="تكبير صورة ${esc(line.item_name)}">
+  const photo = picture
+    ? `<button class="audit-photo" type="button" data-photo="${esc(picture)}" aria-label="تكبير صورة ${esc(line.item_name)}">
       <img src="${esc(picture)}" alt="" loading="lazy" width="76" height="76"></button>`
-        : ''
-    }
+    : '';
+  if (desktopAudit.matches)
+    return `<tr class="audit-line">
+ <td>${photo || '—'}</td><th scope="row">${esc(line.item_name)}</th>
+ <td><bdi>${esc(design || '—')}</bdi></td><td>${esc(line.color_name || '—')}</td>
+ <td><bdi>${esc(line.color_code || '—')}</bdi></td>
+ ${quantityCell(line.rolls)}${quantityCell(line.quantity)}<td>${esc(unitLabel(line.unit_type))}</td></tr>`;
+  return `<article class="audit-line">
+    ${photo}
     <div><h3>${esc(line.item_name)}</h3>
     ${design ? `<div class="helper">رقم الرسمة <bdi>${esc(design)}</bdi></div>` : ''}
     <div class="helper">${esc(line.color_name || '—')} · <bdi>${esc(line.color_code || '—')}</bdi></div>
@@ -227,7 +290,7 @@ function renderDetail() {
   detail.innerHTML = `<button type="button" class="secondary" data-back>قائمة الفواتير</button>
     <div class="audit-title"><h2 tabindex="-1" id="audit-customer">${esc(customerName(audit))}</h2></div>
     ${meta(audit)}${metrics(totals(audit))}
-    <div class="audit-grid">${lines.map(lineCard).join('')}</div>
+    <div id="audit-lines" class="audit-grid">${renderLines(lines)}</div>
     <details class="entry-panel audit-history" ${audit.state === 'correction' ? 'open' : ''}>
       <summary>سجل التدقيق والاعتماد</summary><ol>${history}</ol></details>
     <div class="audit-actions audit-bar">

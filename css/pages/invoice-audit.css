@@ -171,3 +171,88 @@ html[data-auth-pending] body > :not(#authGate) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+@media (min-width: 960px) {
+  #audit-invoices,
+  #audit-lines {
+    display: block;
+    min-width: 0;
+  }
+  .audit-table-scroll {
+    overflow: auto;
+    max-height: 68vh;
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-radius);
+  }
+  .stock-page .audit-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 14px;
+    background: var(--ui-surface);
+  }
+  .audit-table tr.audit-line {
+    display: table-row;
+    padding: 0;
+    border: 0;
+  }
+  .stock-page .audit-table :is(th, td) {
+    padding: 9px 10px;
+    border: 0;
+    border-bottom: 1px solid var(--ui-line);
+    text-align: center;
+    vertical-align: middle;
+  }
+  .stock-page .audit-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #e9eef7;
+    color: #253857;
+    white-space: nowrap;
+  }
+  .stock-page .audit-table tbody th {
+    position: static;
+    text-align: start;
+    min-width: 130px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .stock-page .audit-table tbody tr > * {
+    background: var(--ui-surface);
+  }
+  .stock-page .audit-table tbody tr:nth-child(even) > * {
+    background: #f5f8fc;
+  }
+  .stock-page .audit-table tbody tr:hover > * {
+    background: #edf3ff;
+  }
+  .audit-table small {
+    display: block;
+    color: #596a82;
+  }
+  .audit-value {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .audit-badges {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+  }
+  .audit-badges > span {
+    white-space: nowrap;
+  }
+  .stock-page .audit-table button[data-open] {
+    white-space: nowrap;
+    padding: 6px 10px;
+    min-height: 34px;
+  }
+  .stock-page .audit-table .audit-photo,
+  .audit-table .audit-photo img {
+    width: 54px;
+    height: 54px;
+    padding: 0;
+  }
+}

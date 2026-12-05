@@ -103,6 +103,7 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole('link', { name: 'الفواتير المالية' })).toHaveCount(0);
     await expect(page.locator('#audit-settings')).toHaveCount(0);
     await expect(page.getByText('معتمدة ماليًا', { exact: true })).toBeVisible();
+    await expect(page.locator('#audit-invoices table')).toHaveCount(width >= 960 ? 1 : 0);
     const cards = page.locator('#audit-stats');
     await expect(cards.locator('strong')).toHaveText(['2', '0', '0']);
     await cards.getByRole('button', { name: /معتمد التدقيق/ }).click();
@@ -123,6 +124,13 @@ for (const width of [390, 1440]) {
     await page.getByRole('button', { name: 'فتح الفاتورة' }).first().click();
     const detail = page.locator('#audit-detail');
     await expect(detail.getByRole('heading', { name: 'عميل تجريبي' })).toBeVisible();
+    await expect(detail.locator('#audit-lines table')).toHaveCount(width >= 960 ? 1 : 0);
+    if (width >= 960) {
+      await page.setViewportSize({ width: 390, height: 850 });
+      await expect(detail.locator('article.audit-line')).toHaveCount(2);
+      await page.setViewportSize({ width, height: 850 });
+      await expect(detail.locator('tr.audit-line')).toHaveCount(2);
+    }
     await expect(detail.locator('.audit-line')).toHaveCount(2);
     await expect(detail.getByText('رقم الرسمة')).toBeVisible();
     await expect(detail.getByText('متر', { exact: true }).first()).toBeVisible();
