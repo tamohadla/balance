@@ -3,7 +3,7 @@ import {
   normalizeAccountantNumber,
   prepareAccountantNumber,
   readAccountantNumber,
-} from './accountant-number.js';
+} from './accountant-number.js?v=strict-1';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabaseClient.js';
 import { sortInventoryRows } from './inventory/model.js';

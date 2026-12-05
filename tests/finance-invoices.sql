@@ -19,6 +19,10 @@ begin
   perform public.create_stock_entry_with_party(sale,'sale','manual','Warehouse reference',null,inputs,customer,false);
   select revision into rev from public.stock_entry_groups where id=sale;
   select jsonb_object_agg(id::text,20.22) into prices from public.finance_invoice_lines(sale);
+  begin
+    perform public.save_finance_sales_invoice(sale,rev,0,'1234',prices,4.73,false);
+    raise exception 'Number without suffix accepted';
+  exception when others then if sqlerrm<>'REVIEW_NUMBER' then raise; end if; end;
   perform public.save_finance_sales_invoice(sale,rev,0,'0001a',prices,4.73,false);
   if not exists(select 1 from public.finance_sales_register where id=sale and status='priced' and accountant_number='001A')
       or exists (select 1 from public.finance_customer_sales where party_id=customer)
@@ -49,8 +53,8 @@ begin
     perform public.save_finance_sales_invoice(returned,rev,0,'1a',prices,0,false);
     raise exception 'duplicate accountant number accepted';
   exception when unique_violation then null; end;
-  perform public.quantity_review_action(returned,public.quantity_review_detail(returned)->>'token','approve','RET1',null,null);
-  perform public.save_finance_sales_invoice(returned,rev,0,'RET1',prices,0,true);
+  perform public.quantity_review_action(returned,public.quantity_review_detail(returned)->>'token','approve','002R',null,null);
+  perform public.save_finance_sales_invoice(returned,rev,0,'002R',prices,0,true);
   if not exists (select 1 from public.finance_customer_sales
     where party_id=customer and sales=200 and returns=40.44 and net=159.56)
   then raise exception 'incorrect customer sales/return aggregates'; end if;

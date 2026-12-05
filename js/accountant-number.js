@@ -1,4 +1,4 @@
-export const accountantNumberError = 'استخدم حتى أربع خانات من الأرقام والحروف الإنجليزية.';
+export const accountantNumberError = 'أدخل ثلاثة أرقام يتبعها حرف إنجليزي، مثل 023B.';
 
 export function normalizeAccountantNumber(value) {
   return value
@@ -13,7 +13,7 @@ export function formatAccountantNumber(value) {
     const digits = serial[1].replace(/^0+/, '');
     if (digits.length <= 3) return digits.padStart(3, '0') + serial[2];
   }
-  return /^[0-9A-Z]{1,4}$/.test(normalized) ? normalized : null;
+  return null;
 }
 
 export function readAccountantNumber(field, required = false) {
@@ -21,7 +21,6 @@ export function readAccountantNumber(field, required = false) {
     if (required) throw new Error('REVIEW_NUMBER_REQUIRED');
     return null;
   }
-  if (field.value === field.defaultValue && field.defaultValue) return field.value;
   const formatted = formatAccountantNumber(field.value);
   if (!formatted) throw new Error('REVIEW_NUMBER');
   field.value = formatted;

@@ -133,7 +133,7 @@ for (const width of [390, 1440]) {
     await expect(input).toHaveCSS('font-size', '16px');
     await input.fill('١٢٣٤b');
     await approval.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
-    await expect(approval.getByRole('alert')).toContainText('أربع خانات');
+    await expect(approval.getByRole('alert')).toContainText('ثلاثة أرقام');
     await input.fill('٢۳ bع');
     await expect(input).toHaveValue('23B');
     await input.press('Tab');
