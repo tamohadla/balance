@@ -363,3 +363,47 @@ test('switches between cards and table and sorts customer accounts', async ({ pa
   await expect(page.getByRole('link', { name: customer.name })).toHaveCount(0);
   await expect(page.getByRole('link', { name: other.name })).toBeVisible();
 });
+
+test('repricing opens all deliveries with old prices and one discount', async ({ page }) => {
+  const row = {
+    ...invoice,
+    status: 'approved',
+    needs_reprice: true,
+    paper_date: '2026-11-25',
+    accountant_number: '023B',
+    approved_at: '2026-11-24',
+    version: 1,
+    total: 95,
+  };
+  const line = {
+    id: 'old',
+    item_id: 'item-1',
+    material: 'قطن',
+    quantity: 10,
+    rolls: 1,
+    unit: 'kg',
+    price: 10,
+    amount: 100,
+  };
+  await mockBackend(page, {
+    tableRows: {
+      finance_sales_register: [row],
+      finance_sales_invoices: [{ ...row, lines: [line], source_revision: 2, discount: 5 }],
+      items: [{ id: 'item-1', item_name: 'قطن' }],
+    },
+  });
+  await page.goto('/finance-invoices.html');
+  await page.evaluate(async (line) => {
+    const { supabase } = await import('/js/supabaseClient.js');
+    supabase.rpc = async () => ({
+      data: [line, { ...line, id: 'new', price: null, amount: null }],
+    });
+  }, line);
+  await page.getByRole('button', { name: 'إعادة التسعير' }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('[data-price]')).toHaveCount(2);
+  await expect(dialog.locator('[data-id=old][data-price]')).toHaveValue('10');
+  await expect(dialog.locator('[name=discount]')).toHaveValue('5');
+  await expect(dialog.getByRole('button', { name: 'اعتماد مالي' })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'حفظ مسودة' })).toHaveCount(0);
+});

@@ -223,3 +223,82 @@ test('scroll appends invoices and book sorting includes later pages', async ({ p
   await page.getByRole('button', { name: 'عرض النتائج' }).click();
   await expect(rows.first()).toHaveAttribute('data-open', '34');
 });
+
+test('duplicate number requires explicit confirmation and shows repricing warning', async ({
+  page,
+}) => {
+  await mockBackend(page, {
+    role: 'assistant',
+    permissions: { invoice_quantity_review: 'manage' },
+  });
+  await page.addInitScript(
+    ({ first, second }) => {
+      const line = {
+        id: first,
+        item_name: 'قطن',
+        move_date: '2026-12-05',
+        unit_type: 'kg',
+        quantity: 12,
+        rolls: 1,
+      };
+      const incoming = {
+        id: first,
+        customer: 'عميل',
+        issue_date: line.move_date,
+        lines: [line],
+        token: 'one',
+        state: 'pending',
+        history: [],
+      };
+      const previous = { ...incoming, id: second, state: 'approved', number: '023B' };
+      window.mockBalanceRpc = async (name, args) => {
+        if (name === 'quantity_review_list')
+          return {
+            data: {
+              pending: 1,
+              approved: 1,
+              correction: 0,
+              rows: [{ ...incoming, lines: 1, rolls: 1, kg: 12 }],
+            },
+          };
+        if (name === 'quantity_review_action')
+          return { error: { code: '23505', message: 'duplicate' } };
+        if (name === 'attach_delivery') {
+          if (!args.p_confirmation)
+            return { data: { incoming, previous, approved: true, confirmation: 'preview' } };
+          window.joined = args;
+          return { data: { id: second } };
+        }
+        return {
+          data:
+            args.p_group === first
+              ? incoming
+              : {
+                  ...previous,
+                  lines: [line, { ...line, id: second, delivery: first }],
+                  financial_state: 'reprice',
+                },
+        };
+      };
+    },
+    { first, second },
+  );
+  await page.goto('/invoice-audit.html');
+  await page.getByRole('button', { name: 'فتح الفاتورة' }).first().click();
+  const dialog = page.getByRole('dialog');
+  for (const cancel of [true, false]) {
+    await page.getByRole('button', { name: 'اعتماد الكميات', exact: true }).click();
+    await dialog.getByLabel('رقم الفاتورة المحاسبي / الورقي').fill('023B');
+    await dialog.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
+    await expect(dialog).toContainText('تبقى القيمة السابقة');
+    expect(await page.evaluate(() => window.joined)).toBeUndefined();
+    await dialog
+      .getByRole('button', { name: cancel ? 'إلغاء' : 'تأكيد الضمّ واعتماد الكميات' })
+      .click();
+  }
+  await expect(page.locator('#audit-detail')).toContainText('تحتاج إعادة تسعير واعتماد');
+  expect(await page.evaluate(() => window.joined)).toMatchObject({
+    p_confirmation: 'preview',
+    p_day: '2026-12-05',
+  });
+});

@@ -172,12 +172,15 @@ function showGroup(id) {
   $('originalLink').href = '?group=' + encodeURIComponent(active.original_group_id || '');
   const financeShortcut = $('financeShortcut');
   if (financeShortcut && financeAccess) {
-    financeShortcut.href = 'finance-invoices.html?invoice=' + encodeURIComponent(id);
+    financeShortcut.href =
+      'finance-invoices.html?invoice=' + encodeURIComponent(active.sale_document?.invoice_id || id);
     financeShortcut.hidden = false;
   }
   $('newReturn').hidden = !canReturn || active.is_return;
   $('newReturn').href =
-    (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1&original=' + encodeURIComponent(id);
+    (type === 'sale' ? 'sales' : 'purchases') +
+    '.html?return=1&original=' +
+    encodeURIComponent(active.sale_document?.invoice_id || id);
   const groupLines = linesOf(id);
   const lines =
     type === 'sale'

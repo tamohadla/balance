@@ -42,6 +42,7 @@ const formatter = new Intl.NumberFormat('ar-EG', {
 const quantityFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 6 });
 const money = (value) => (value == null ? '—' : `${formatter.format(value)} ج.م`);
 const states = {
+  reprice: 'تحتاج إعادة تسعير واعتماد',
   pending: 'بانتظار التسعير',
   priced: 'مسعّرة بانتظار الاعتماد',
   approved: 'معتمدة',
@@ -205,7 +206,7 @@ function renderInvoiceList() {
   renderPeriodTotals(period);
   const list = period.filtered.filter(
     (row) =>
-      (!filter || row.status === filter) &&
+      (!filter || row.status === filter || (filter === 'reprice' && row.needs_reprice)) &&
       [row.accountant_number, serial(row.id), customerName(row), row.reference]
         .join(' ')
         .toLowerCase()
@@ -221,9 +222,9 @@ function renderInvoiceList() {
       row.party_id
         ? `<a href="${customerLink(row.party_id)}">${esc(customerName(row))}</a>`
         : esc(customerName(row)),
-      `<div class="finance-invoice-badges"><span>${states[row.status]}</span>${quantityBadge(row.quantity_review_state)}</div>${row.source_changed ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`,
+      `<div class="finance-invoice-badges"><span>${row.needs_reprice ? states.reprice : states[row.status]}</span>${quantityBadge(row.quantity_review_state)}</div>${row.source_changed && !row.needs_reprice ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`,
       esc(row.status === 'pending' ? '—' : money(row.total)),
-      `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${row.approved_at ? 'عرض الفاتورة' : 'فتح التسعير'}</button>`,
+      `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${row.needs_reprice && !customerPage && writable && canApprove ? 'إعادة التسعير' : row.approved_at ? 'عرض الفاتورة' : 'فتح التسعير'}</button>`,
     ]),
     'لا توجد فواتير مطابقة.',
   );
@@ -404,13 +405,13 @@ function preview() {
 }
 
 function renderInvoice(invoice, saved, lines) {
-  const locked = Boolean(saved?.approved_at);
+  const locked = Boolean(saved?.approved_at) && !invoice.repricing;
   const quantitiesApproved = invoice.quantity_review_state === 'approved';
   const prices = new Map(
-    (saved?.source_revision === invoice.revision ? saved.lines : []).map((line) => [
-      line.id,
-      line.price,
-    ]),
+    (saved && (saved.source_revision === invoice.revision || invoice.paper_date)
+      ? saved.lines
+      : []
+    ).map((line) => [line.id, line.price]),
   );
   dialog.innerHTML = `<form id="finance-invoice-form">
     <header class="finance-invoice-heading">
@@ -419,20 +420,20 @@ function renderInvoice(invoice, saved, lines) {
     <p class="finance-invoice-meta"><strong>${esc(customerName(invoice))}</strong> <bdi>${esc(invoice.issue_date)}</bdi></p>
       </div>
       <div class="finance-invoice-badges">
-        <span class="finance-invoice-state" data-state="${locked ? 'approved' : invoice.status}">${states[invoice.status]}</span>
+        <span class="finance-invoice-state" data-state="${locked ? 'approved' : invoice.status}">${invoice.needs_reprice ? states.reprice : states[invoice.status]}</span>
         ${quantityBadge(invoice.quantity_review_state)}
       </div>
     </header>
     ${invoice.reference ? `<p class="helper">${esc(invoice.reference)}</p>` : ''}
     ${invoice.is_return && invoice.original_group_id ? `<p class="helper">مرجع البيع الأصلي ${esc(invoice.originalNumber || 'بانتظار رقم المحاسب')}</p>` : ''}
-    ${invoice.source_changed ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد بعد الاعتماد. تُعرض النسخة المعتمدة.</p>' : ''}
-    ${!locked && saved && saved.source_revision !== invoice.revision ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد منذ المسودة. أعد تسعير البنود.</p>' : ''}
+    ${invoice.needs_reprice ? `<p class="finance-warning" data-screen-only>الصافي المعتمد حاليًا ${esc(money(saved.total))}. ${invoice.repricing ? 'راجع كل الأسعار والخصم. يحلّ الصافي الجديد محل السابق عند الاعتماد.' : 'تُعرض النسخة المعتمدة السابقة لحين اعتماد التسليم الإضافي.'}</p>` : invoice.source_changed ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد بعد الاعتماد. تُعرض النسخة المعتمدة.</p>' : ''}
+    ${!locked && !invoice.repricing && saved && saved.source_revision !== invoice.revision ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد منذ المسودة. أعد تسعير البنود.</p>' : ''}
     ${!locked && !invoice.party_id && !invoice.cash_customer ? '<p class="finance-warning" data-screen-only>اربط الزبون من تعديل المجموعة في سجل المبيعات قبل الاعتماد.</p>' : ''}
     <div class="finance-fields">
       <label>رقم فاتورة المحاسب ${
         locked
           ? `<strong><bdi>${esc(saved.accountant_number)}</bdi></strong>`
-          : `<input name="number" type="text" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="characters"
+          : `<input name="number" ${invoice.paper_date ? 'readonly' : ''} type="text" dir="ltr" autocomplete="off" spellcheck="false" autocapitalize="characters"
             value="${esc(invoice.accountant_number || '')}">`
       }</label>
       <label ${locked ? 'data-screen-only' : ''}>خصم الفاتورة ${
@@ -495,7 +496,9 @@ function renderInvoice(invoice, saved, lines) {
         locked
           ? '<button type="button" data-download-pdf>تنزيل PDF</button><button type="button" class="secondary" data-print>طباعة الفاتورة</button>'
           : writable
-            ? '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>' +
+            ? (invoice.repricing
+                ? ''
+                : '<button type="submit" class="secondary" value="draft">حفظ مسودة</button>') +
               (canApprove && quantitiesApproved
                 ? '<button type="submit" value="approve">اعتماد مالي</button>'
                 : '')
@@ -561,12 +564,14 @@ async function openInvoice(id) {
       .eq('id', id)
       .maybeSingle(),
   );
-  const sourceLines = saved?.approved_at
-    ? saved.lines
-    : await readResult(supabase.rpc('finance_invoice_lines', { p_group: id }));
+  const repricing = Boolean(invoice.needs_reprice && !customerPage && writable && canApprove);
+  const sourceLines =
+    saved?.approved_at && !repricing
+      ? saved.lines
+      : await readResult(supabase.rpc('finance_invoice_lines', { p_group: id }));
   const items = await invoiceItems(sourceLines).catch((error) => {
     // An approved snapshot remains readable if the inventory lookup is unavailable.
-    if (!saved?.approved_at) throw error;
+    if (!saved?.approved_at || repricing) throw error;
     return new Map();
   });
   const lines = sortInventoryRows(
@@ -592,6 +597,8 @@ async function openInvoice(id) {
   );
   opened = {
     ...invoice,
+    repricing,
+    issue_date: repricing ? invoice.paper_date : invoice.issue_date,
     originalNumber: source?.sale_document?.original,
     orderId: source?.customer_orders?.[0]?.id || source?.customer_orders?.id,
     accountant_number:
@@ -601,7 +608,7 @@ async function openInvoice(id) {
         ? null
         : (await supabase.rpc('reviewed_accountant_number', { p_group: id })).data),
     lines,
-    groups: saved?.approved_at ? [] : pricingGroups(lines, items),
+    groups: saved?.approved_at && !repricing ? [] : pricingGroups(lines, items),
   };
   renderInvoice(opened, saved, lines);
   if (saved?.approved_at && lines.some((line) => !items.has(line.item_id))) {

@@ -14,6 +14,7 @@ declare
   admin constant text:='11111111-1111-4111-8111-111111111111';
   reviewer constant text:='33333333-3333-4333-8333-333333333333';
   denied constant text:='44444444-4444-4444-8444-444444444444';
+  delivery uuid; target uuid; preview jsonb; old_total numeric; old_version integer;
   moves_before jsonb; prices jsonb;
 begin
   insert into public.business_contacts(kind,name) values('customers','Audit test') returning id into customer;
@@ -156,5 +157,52 @@ begin
     perform public.quantity_review_list(null,'',null,null,0);
     raise exception 'Viewer can use audit';
   exception when insufficient_privilege then null;end;
+  perform set_config('request.jwt.claim.sub',admin,true);
+  perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','001S',null,null);
+  foreach target in array array[b,a] loop
+    delivery:=gen_random_uuid();
+    perform public.create_stock_entry_with_party(delivery,'sale','manual','delivery',null,jsonb_build_array(
+      jsonb_build_object('item_id',kg,'move_date',current_date+1,'qty_main',7,'qty_rolls',1)),customer,false);
+    select total,version into old_total,old_version from public.finance_sales_invoices where id=target;
+    select jsonb_agg(to_jsonb(m) order by id) into moves_before from public.stock_moves m;
+    perform set_config('request.jwt.claim.sub',reviewer,true);
+    token:=public.quantity_review_detail(delivery)->>'token';
+    invoice:=public.quantity_review_detail(target);
+    begin
+      perform public.quantity_review_action(delivery,token,'approve',invoice->>'number',null,null);
+      raise exception 'Duplicate did not request confirmation';
+    exception when unique_violation then null; end;
+    preview:=public.attach_delivery(delivery,token,invoice->>'number');
+    begin
+      perform public.attach_delivery(delivery,token,invoice->>'number','stale',current_date);
+      raise exception 'Accepted stale preview';
+    exception when raise_exception then if sqlerrm<>'REVIEW_CHANGED' then raise; end if; end;
+    perform public.attach_delivery(delivery,token,invoice->>'number',preview->>'confirmation',current_date);
+    if public.quantity_review_detail(target)->>'state'<>'approved' then raise exception 'Combined review missing'; end if;
+    perform set_config('request.jwt.claim.sub',admin,true);
+    if exists(select from public.finance_sales_register where id=delivery)
+      or (select jsonb_agg(to_jsonb(m) order by id) from public.stock_moves m) is distinct from moves_before
+      or (select total from public.finance_sales_invoices where id=target) is distinct from old_total
+      or (select needs_reprice from public.finance_sales_register where id=target) is distinct from (target=a)
+    then raise exception 'Delivery counted twice or previous approval lost'; end if;
+    select revision into rev from public.stock_entry_groups where id=target;
+    select jsonb_object_agg(id,10) into prices from public.finance_invoice_lines(target);
+    perform public.save_finance_sales_invoice(target,rev,coalesce(old_version,0),invoice->>'number',prices,1,true);
+    if (select total from public.finance_sales_invoices where id=target) is distinct from
+      (select sum(quantity*10)-1 from public.finance_invoice_lines(target))
+      or (select needs_reprice from public.finance_sales_register where id=target)
+      or (select public.sale_document(g)->>'number' from public.stock_entry_groups g where id=delivery) is distinct from invoice->>'number'
+    then raise exception 'Incorrect replacement'; end if;
+  end loop;
+  if (select qty_main from public.stock_return_remaining(a) where item_id=kg) is distinct from 18::numeric then
+    raise exception 'Return balance missed deliveries or prior returns'; end if;
+  insert into public.business_contacts(kind,name) values('customers','Different customer') returning id into customer;
+  delivery:=gen_random_uuid();
+  perform public.create_stock_entry_with_party(delivery,'sale','manual','other',null,jsonb_build_array(
+    jsonb_build_object('item_id',kg,'move_date',current_date,'qty_main',7,'qty_rolls',1)),customer,false);
+  begin
+    perform public.attach_delivery(delivery,public.quantity_review_detail(delivery)->>'token','025B');
+    raise exception 'Different customer accepted';
+  exception when raise_exception then if sqlerrm<>'DELIVERY_PARTY' then raise; end if; end;
 end $test$;
 rollback;

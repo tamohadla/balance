@@ -33,6 +33,7 @@ const labels = {
   correction: 'تحتاج تصحيحًا',
 };
 const financialLabels = {
+  reprice: 'تحتاج إعادة تسعير واعتماد',
   pending: 'بانتظار التسعير',
   priced: 'مسعّرة بانتظار الاعتماد المالي',
   approved: 'معتمدة ماليًا',
@@ -49,7 +50,13 @@ const events = {
   reopened: 'إعادة فتح التدقيق',
   renumbered: 'تعديل رقم الفاتورة المحاسبي',
 };
+let attachment;
 const errors = {
+  DELIVERY_PARTY:
+    'الضمّ يتطلب نفس الزبون المسجّل في جميع التسليمات. لا يكفي تشابه الاسم أو البيع النقدي.',
+  DELIVERY_REVIEW: 'اعتمد كميات الفاتورة الأصلية أولًا، ثم أعد محاولة الضمّ.',
+  DELIVERY_INELIGIBLE:
+    'لا يمكن ضم مرتجع أو تسليم له رقم أو تسعير أو مرتجع سابق أو ارتباط بفاتورة أخرى.',
   REVIEW_CHANGED: 'تغيّرت الفاتورة أثناء المراجعة. أعد فتحها وراجع البيانات مرة أخرى.',
   REVIEW_NOT_FOUND: 'الفاتورة غير متاحة للتدقيق.',
   REVIEW_STATE: 'تغيّرت حالة الفاتورة. حدّث البيانات.',
@@ -184,7 +191,30 @@ function renderInvoices(rows) {
         .join('')
     : '<p>لا توجد فواتير مطابقة.</p>';
 }
+function deliveries(invoice) {
+  const groups = new Map();
+  for (const line of invoice.lines) {
+    const id = line.delivery || invoice.id;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id).push(line);
+  }
+  return [...groups.values()]
+    .map((lines) => ({
+      lines,
+      days: [...new Set(lines.map((line) => line.move_date))].sort().join('، '),
+    }))
+    .sort((a, b) => a.days.localeCompare(b.days));
+}
 function renderLines(lines) {
+  if (!lines.some((line) => line.delivery)) return renderSingle(lines);
+  return deliveries({ id: current.id, lines })
+    .map(
+      (group, i) =>
+        `<section style="grid-column:1/-1"><h3>التسليم ${number.format(i + 1)} · ${esc(group.days)}</h3>${metrics(totals(group))}<div class="audit-grid" style="${desktopAudit.matches ? 'display:block' : ''}">${renderSingle(group.lines)}</div></section>`,
+    )
+    .join('');
+}
+function renderSingle(lines) {
   const body = lines.map(lineCard).join('');
   return desktopAudit.matches
     ? auditTable(
@@ -406,7 +436,7 @@ async function openInvoice(id, focus = true) {
   opening = true;
   try {
     const invoice = await rpc('quantity_review_detail', { p_group: id });
-    invoice.issue_date = invoice.lines.reduce(
+    invoice.issue_date ??= invoice.lines.reduce(
       (min, line) => (line.move_date < min ? line.move_date : min),
       invoice.lines[0].move_date,
     );
@@ -440,6 +470,7 @@ const prompts = {
 };
 function openDecision(action) {
   if (!canWrite || (action === 'approve' && !canApprove)) return;
+  attachment = null;
   decision.dataset.action = action;
   const askNumber = ['approve', 'renumber'].includes(action);
   const readonly = action === 'approve' && current.number;
@@ -486,21 +517,62 @@ decision.addEventListener('submit', async (event) => {
   submitting = true;
   const button = event.submitter;
   button.disabled = true;
-  const invoice = current;
+  let invoice = current;
   const action = decision.dataset.action;
   try {
-    await rpc('quantity_review_action', {
-      p_group: invoice.id,
-      p_token: invoice.token,
-      p_action: action,
-      p_number: readAccountantNumber(
-        decision.elements.number,
-        ['approve', 'renumber'].includes(action),
-      ),
-      p_note: decision.elements.note?.value.trim() || null,
-      p_start: null,
-    });
+    if (attachment) {
+      const result = await rpc('attach_delivery', {
+        ...attachment,
+        p_day: decision.elements.paperDay.value,
+      });
+      invoice = { id: result.id };
+    } else
+      await rpc('quantity_review_action', {
+        p_group: invoice.id,
+        p_token: invoice.token,
+        p_action: action,
+        p_number: readAccountantNumber(
+          decision.elements.number,
+          ['approve', 'renumber'].includes(action),
+        ),
+        p_note: decision.elements.note?.value.trim() || null,
+        p_start: null,
+      });
   } catch (error) {
+    if (!attachment && action === 'approve' && error?.code === '23505' && !invoice.number) {
+      try {
+        const args = {
+          p_group: invoice.id,
+          p_token: invoice.token,
+          p_number: readAccountantNumber(decision.elements.number, true),
+        };
+        const preview = await rpc('attach_delivery', args);
+        const prev = preview.previous,
+          incoming = preview.incoming;
+        const sections = (doc) =>
+          deliveries(doc)
+            .map((group) => `<div><bdi>${esc(group.days)}</bdi>${metrics(totals(group))}</div>`)
+            .join('');
+        const day = prev.issue_date || prev.lines.map((l) => l.move_date).sort()[0];
+        decision.innerHTML = `<h2 id="audit-confirm-title">ضمّ تسليم إلى ${esc(args.p_number)}</h2>
+         <strong>${esc(customerName(prev))}</strong>
+         <p>تطابق الزبون المسجّل. راجع التسليمات والإجمالي مع الورقة قبل التأكيد.</p>
+         <h3>التسليمات السابقة</h3>${sections(prev)}
+         <h3>التسليم الجديد</h3>${sections(incoming)}
+         <h3>الإجمالي بعد الضمّ</h3>${metrics(totals({ lines: [...prev.lines, ...incoming.lines] }))}
+         <label>تاريخ الفاتورة الورقية<input type="date" name="paperDay" required value="${esc(day)}"></label>
+         ${preview.approved ? '<p class="stock-message error">تحتاج الفاتورة كاملة إلى إعادة تسعير واعتماد. تبقى القيمة السابقة في حساب الزبون حتى الاعتماد الجديد.</p>' : ''}
+         <p id="decision-feedback" role="alert"></p>
+         <div class="audit-actions"><button type="submit">تأكيد الضمّ واعتماد الكميات</button>
+         <button type="button" class="secondary" data-cancel>إلغاء</button></div>`;
+        attachment = { ...args, p_confirmation: preview.confirmation };
+        dialog.scrollTop = 0;
+        decision.querySelector('[data-cancel]').focus({ preventScroll: true });
+      } catch (problem) {
+        failure(problem, $('decision-feedback'));
+      }
+      return;
+    }
     failure(error, $('decision-feedback'));
     if (['REVIEW_CHANGED', 'REVIEW_STATE'].includes(error?.message)) {
       button.hidden = true;
