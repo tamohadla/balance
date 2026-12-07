@@ -67,7 +67,21 @@ export async function checkAccess(client, { localSession = false } = {}) {
     ? await client.auth.getSession()
     : await client.auth.getUser();
   const user = localSession ? data?.session?.user : data?.user;
-  if (error || !user || user.is_anonymous) return { ok: false, reason: 'signin' };
+  if (error) {
+    const expired =
+      error.name === 'AuthSessionMissingError' ||
+      [
+        'session_not_found',
+        'session_expired',
+        'refresh_token_not_found',
+        'refresh_token_already_used',
+        'user_not_found',
+        'user_banned',
+        'bad_jwt',
+      ].includes(error.code);
+    return { ok: false, reason: expired ? 'expired' : 'unavailable' };
+  }
+  if (!user || user.is_anonymous) return { ok: false, reason: 'signin' };
   const result = await client
     .from('app_members')
     .select('user_id, display_name, role, is_active, permissions')

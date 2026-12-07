@@ -1,5 +1,5 @@
 import { canAccessPage, homePage } from './permissions.js';
-import { supabase, sessionStorageAdapter } from './supabaseRaw.js';
+import { recordAuthEvent } from './auth-storage.js';
 import { checkAccess, safeNext } from './auth-core.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,10 +25,27 @@ function showPasswordForm() {
   $('authTitle').textContent = 'تعيين كلمة المرور';
   $('authIntro').textContent = 'اختر كلمة مرور من 12 حرفًا على الأقل.';
 }
-async function enter() {
-  const access = await checkAccess(supabase);
+function retry(reason = 'unavailable') {
+  recordAuthEvent(reason);
+  $('loginForm').hidden = true;
+  $('retrySession').hidden = false;
+  message(
+    reason === 'storage'
+      ? 'تعذّر حفظ الجلسة. اسمح للمتصفح بحفظ بيانات الموقع ثم أعد المحاولة.'
+      : 'تعذّر التحقق من الجلسة. تحقق من الاتصال وأعد المحاولة.',
+    true,
+  );
+}
+$('retrySession').addEventListener('click', () => location.reload());
+const { supabase, loginClient, finishLogin, hadSession, watchSharedSession } =
+  await import('./supabaseRaw.js').catch((error) => {
+    retry(error.name === 'SecurityError' ? 'storage' : 'unavailable');
+    throw error;
+  });
+
+async function enter(client, restore = false) {
+  const access = await checkAccess(client, { localSession: restore });
   if (access.ok) {
-    localStorage.removeItem('sales_prefill_from_order');
     location.replace(
       canAccessPage(access.member, new URL(next).pathname.split('/').pop() + new URL(next).search)
         ? next
@@ -36,13 +53,15 @@ async function enter() {
     );
     return;
   }
-  message(
-    access.reason === 'access'
-      ? 'الحساب غير مفعّل للوصول إلى النظام. تواصل مع مسؤول النظام.'
-      : 'تعذر التحقق من صلاحية الدخول. تحقق من الاتصال وأعد المحاولة.',
-    true,
-  );
-  await supabase.auth.signOut({ scope: 'local' });
+  if (access.reason === 'unavailable') return retry();
+  recordAuthEvent(access.reason);
+  if (access.reason === 'access') {
+    message('الحساب غير مفعّل للوصول إلى النظام. تواصل مع مسؤول النظام.', true);
+    await client.auth.signOut({ scope: 'local' });
+  } else {
+    message('انتهت الجلسة أو لم تعد صالحة. سجّل الدخول مجددًا.', true);
+  }
+  $('loginForm').hidden = false;
 }
 
 $('loginForm').addEventListener('submit', async (event) => {
@@ -51,8 +70,9 @@ $('loginForm').addEventListener('submit', async (event) => {
   setBusy(true);
   message('جارٍ تسجيل الدخول...');
   try {
-    sessionStorageAdapter.remember($('rememberMe').checked);
-    const { error } = await supabase.auth.signInWithPassword({
+    const remember = $('rememberMe').checked;
+    const client = loginClient(remember);
+    const { error } = await client.auth.signInWithPassword({
       email: $('email').value.trim(),
       password: $('password').value,
     });
@@ -61,9 +81,13 @@ $('loginForm').addEventListener('submit', async (event) => {
       message('تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور أو حاول لاحقًا.', true);
       return;
     }
-    await enter();
-  } catch {
-    message('تعذر الاتصال. حاول مرة أخرى.', true);
+    finishLogin(remember);
+    localStorage.removeItem('sales_prefill_from_order');
+    $('loginForm').hidden = true;
+    await enter(client);
+  } catch (error) {
+    $('password').value = '';
+    retry(['SecurityError', 'QuotaExceededError'].includes(error.name) ? 'storage' : 'unavailable');
   } finally {
     setBusy(false);
   }
@@ -126,12 +150,34 @@ $('passwordForm').addEventListener('submit', async (event) => {
 supabase.auth.onAuthStateChange((event) => {
   if (event === 'PASSWORD_RECOVERY') showPasswordForm();
 });
+const linkError = fragment.has('error') || params.has('error');
+const reason = params.get('reason');
 if (passwordMode) {
-  sessionStorageAdapter.remember(false);
   showPasswordForm();
-} else if (params.get('reason') === 'access')
-  message('الحساب غير مفعّل. تواصل مع مسؤول النظام.', true);
-else if (params.get('reason') === 'unavailable')
-  message('تعذر التحقق من الوصول. أعد المحاولة بعد التأكد من الاتصال.', true);
-if (fragment.has('error') || params.has('error'))
-  message('الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.', true);
+  message('');
+} else if (!linkError && hadSession && reason !== 'signed-out') {
+  setBusy(true);
+  message('جارٍ استعادة جلسة الدخول…');
+  try {
+    await enter(supabase, true);
+  } catch {
+    retry();
+  } finally {
+    setBusy(false);
+  }
+} else {
+  $('loginForm').hidden = false;
+  message('');
+  if (reason === 'access') message('الحساب غير مفعّل. تواصل مع مسؤول النظام.', true);
+  if (reason === 'expired') message('انتهت الجلسة. سجّل الدخول مجددًا.', true);
+}
+if (linkError) message('الرابط غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا.', true);
+if (reason === 'signed-out') {
+  const url = new URL(location.href);
+  url.searchParams.delete('reason');
+  history.replaceState({}, '', url);
+}
+if (!passwordMode && !linkError)
+  watchSharedSession(() => {
+    if (!busy) location.reload();
+  });

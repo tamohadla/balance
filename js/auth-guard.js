@@ -1,11 +1,13 @@
 import { canAccessPage, homePage } from './permissions.js';
-import { supabase } from './supabaseRaw.js';
+import { recordAuthEvent } from './auth-storage.js';
+import { supabase, watchSharedSession } from './supabaseRaw.js';
 import { checkAccess, safeNext } from './auth-core.js';
 import { createCheckLimiter } from './check-limiter.js';
 
 let initialCheck;
 const currentPage = () => (location.pathname.split('/').pop() || 'index.html') + location.search;
 function connectionUnavailable() {
+  recordAuthEvent('unavailable');
   document.documentElement.setAttribute('data-auth-pending', '');
   const gate = document.getElementById('authGate');
   if (!gate) return;
@@ -23,6 +25,7 @@ function connectionUnavailable() {
 }
 
 function leave(reason) {
+  recordAuthEvent(reason);
   document.documentElement.setAttribute('data-auth-pending', '');
   const login = new URL('login.html', location.href);
   login.searchParams.set('next', safeNext(location.href, location.href));
@@ -88,7 +91,7 @@ async function recheck() {
 
 supabase.auth.onAuthStateChange((event) => {
   // Never await another Auth method while the SDK's auth lock is held.
-  if (event === 'SIGNED_OUT') leave('signin');
+  if (event === 'SIGNED_OUT') leave('signed-out');
   else if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') setTimeout(recheck, 0);
 });
 window.addEventListener('focus', recheck);
@@ -96,3 +99,8 @@ window.addEventListener('pageshow', (event) => {
   if (event.persisted) recheck();
 });
 document.addEventListener('visibilitychange', recheck);
+
+watchSharedSession(() => {
+  document.documentElement.setAttribute('data-auth-pending', '');
+  location.reload();
+});
