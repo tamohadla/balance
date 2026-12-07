@@ -65,7 +65,7 @@ test('every business page has a gate and the shared client waits for authorizati
     assert.match(html, /<html[^>]*data-auth-pending/);
     if (page === 'order-preview.html') {
       assert.match(html, /js\/order-preview\.js/);
-      assert.doesNotMatch(html, /js\/session-ui\.js/);
+      assert.doesNotMatch(html, /<script[^>]*src="[^" ]*js\/session-ui\.js/);
       const previewSource = readFileSync(
         new URL('../js/order-preview.js', import.meta.url),
         'utf8',
@@ -73,9 +73,9 @@ test('every business page has a gate and the shared client waits for authorizati
       assert.match(previewSource, /await requireAccess\(\)/);
     } else if (page === 'stock-sticker.html') {
       assert.match(html, /await requireAccess\(\)/);
-      assert.doesNotMatch(html, /js\/session-ui\.js/);
+      assert.doesNotMatch(html, /<script[^>]*src="[^" ]*js\/session-ui\.js/);
     } else {
-      assert.match(html, /js\/session-ui\.js/);
+      assert.match(html, /<script[^>]*src="[^" ]*js\/session-ui\.js/);
     }
     assert.match(html, /id="authGate"/);
   }

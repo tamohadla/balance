@@ -53,11 +53,14 @@ function clientFor(mode) {
   return clients.get(mode);
 }
 
-export const hadSession =
-  sessionStorage.getItem(key) !== null || localStorage.getItem(key) !== null;
-export const supabase = clientFor(
-  recovery ? 'password' : sessionStorage.getItem(key) !== null ? 'tab' : 'local',
-);
+// A tab that selected a private session must not silently adopt another user's
+// shared session after logout, expiry or revocation removes its private token.
+const privateTabKey = 'balance.auth.privateTab';
+const privateTab =
+  sessionStorage.getItem(key) !== null || sessionStorage.getItem(privateTabKey) === '1';
+if (privateTab) sessionStorage.setItem(privateTabKey, '1'); // Also migrate existing tab sessions.
+export const hadSession = (privateTab ? sessionStorage : localStorage).getItem(key) !== null;
+export const supabase = clientFor(recovery ? 'password' : privateTab ? 'tab' : 'local');
 
 // Select a fixed store before signing in. A failed attempt cannot change the
 // storage used by an existing client or its background refresh.
@@ -70,7 +73,10 @@ export function loginClient(remember) {
 }
 
 export function finishLogin(remember) {
-  if (remember) sessionStorage.removeItem(key);
+  if (remember) {
+    sessionStorage.removeItem(key);
+    sessionStorage.removeItem(privateTabKey);
+  } else sessionStorage.setItem(privateTabKey, '1');
   sessionStorage.removeItem('balance.auth.persistence');
 }
 
