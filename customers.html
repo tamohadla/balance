@@ -129,7 +129,20 @@
       </dialog>
     </main>
     <script defer src="vendor/xlsx-0.20.3.min.js"></script>
-    <script type="module" src="js/session-ui.js?v=code-quality-1"></script>
+    <script type="importmap">
+      {
+        "imports": {
+          "./js/auth-core.js": "./js/auth-core.js?v=auth-session-3",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=auth-session-3",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=auth-session-3",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=auth-session-3",
+          "./js/supabaseClient.js": "./js/supabaseClient.js?v=auth-session-3",
+          "./js/session-ui.js": "./js/session-ui.js?v=auth-session-3",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=auth-session-3"
+        }
+      }
+    </script>
+    <script type="module" src="js/session-ui.js?v=auth-session-3"></script>
     <script type="module" src="js/contacts.js?v=2"></script>
     <script type="module" src="js/customer-requests.js"></script>
   </body>

@@ -57,6 +57,9 @@ test('remembered login survives a connection failure and full browser restart', 
     await page.evaluate(() => localStorage.removeItem('offline'));
     await page.locator('#retrySession').click();
     await expect(page.locator('.site-header')).toBeVisible();
+    // Do not restore live tabs before mock() can intercept their SDK on restart.
+    // Only the persisted site storage is under test here.
+    for (const tab of context.pages()) await tab.close();
     await context.close();
     context = await start();
     const a = await context.newPage(),

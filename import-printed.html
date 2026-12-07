@@ -162,8 +162,21 @@
     <datalist id="mainsList"></datalist>
     <datalist id="subsList"></datalist>
 
+    <script type="importmap">
+      {
+        "imports": {
+          "./js/auth-core.js": "./js/auth-core.js?v=auth-session-3",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=auth-session-3",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=auth-session-3",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=auth-session-3",
+          "./js/supabaseClient.js": "./js/supabaseClient.js?v=auth-session-3",
+          "./js/session-ui.js": "./js/session-ui.js?v=auth-session-3",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=auth-session-3"
+        }
+      }
+    </script>
     <script type="module" src="js/import-v2.js?v=code-quality-1"></script>
     <script type="module" src="./js/scrollTop.js?v=code-quality-1"></script>
-    <script type="module" src="./js/session-ui.js?v=code-quality-1"></script>
+    <script type="module" src="./js/session-ui.js?v=auth-session-3"></script>
   </body>
 </html>
