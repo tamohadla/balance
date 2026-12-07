@@ -39,10 +39,14 @@ the new context's route handlers are installed. Local storage remains in the
 profile and is still checked after restarting Chromium. This is a test harness
 change, not a production timeout increase or an assertion removal.
 
-The complete local test results and remaining device coverage are recorded in
-the pull request. Headless Chromium with mocked HTTP is not a physical Android,
-Samsung Internet, Safari or device reboot test. Account recovery email delivery
-and live administrator actions are outside these isolated regressions.
+`npm run test:auth-browser` runs the real SDK scenarios on mobile Chromium and
+WebKit profiles. It also covers connection loss, timeouts, membership service
+failure, deactivation, removal of administrator access and password recovery
+isolation. CI installs both engines and runs these tests on every change.
+The complete results and remaining device coverage are recorded in the pull
+request. These profiles are not physical Android, Samsung Internet, Safari or
+device reboot tests. Recovery email delivery and live administrator actions
+remain outside these isolated regressions.
 
 ## Deployment and rollback
 
@@ -51,11 +55,12 @@ Production SDK stays at 2.102.1; SDK/esbuild additions are development dependenc
 for tests. A previously loaded HTML document can still retain its old import
 graph until refreshed; the new maps take effect on the next document load.
 
-If rollout is approved after the remaining device checks, deploy the PR commit
-through the existing Pages workflow, verify the auth import map on both login
-and a protected page, and check normal and private sign-out behavior. Revert the
-PR commit to return to the baseline. No database rollback is needed. Do not
-clear all users' site data as a migration step.
+For rollout, require the CI checks including both mobile engine profiles,
+deploy through the existing Pages workflow, verify the auth import map on both
+login and a protected page, and check sign-out behavior in the automated suite.
+Revert the PR commit to return to the baseline. No database rollback is needed.
+Do not clear all users' site data as a migration step. Physical device follow-up
+must remain identified as unperformed until actually completed.
 
 ## Face or fingerprint sign-in
 

@@ -26,7 +26,14 @@ function session(id, expired = false) {
   };
 }
 async function backend(context) {
-  const state = { refreshStatus: 200, refreshes: 0, refreshGate: null };
+  const state = {
+    refreshStatus: 200,
+    refreshes: 0,
+    refreshGate: null,
+    membershipStatus: 200,
+    active: true,
+    role: 'admin',
+  };
   await context.route('https://cdn.jsdelivr.net/npm/@supabase/**', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: outputFiles[0].text }),
   );
@@ -45,6 +52,7 @@ async function backend(context) {
       if (url.searchParams.get('grant_type') === 'refresh_token') {
         state.refreshes++;
         if (state.refreshGate) await state.refreshGate;
+        if (typeof state.refreshStatus === 'string') return route.abort(state.refreshStatus);
         if (state.refreshStatus !== 200)
           return route.fulfill({
             status: state.refreshStatus,
@@ -58,15 +66,21 @@ async function backend(context) {
       data = session(id);
     } else if (url.pathname === '/auth/v1/user') data = session(id).user;
     else if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204 });
-    else if (url.pathname === '/rest/v1/app_members')
+    else if (url.pathname === '/rest/v1/app_members') {
+      if (state.membershipStatus !== 200)
+        return route.fulfill({
+          status: state.membershipStatus,
+          contentType: 'application/json',
+          body: JSON.stringify({ message: 'Test unavailable' }),
+        });
       data = {
         user_id: id,
         display_name: id,
-        role: 'admin',
-        is_active: true,
+        role: state.role,
+        is_active: state.active,
         permissions: {},
       };
-    else data = [];
+    } else data = [];
     await route.fulfill({ contentType: 'application/json', body: JSON.stringify(data) });
   });
   return state;
@@ -132,7 +146,7 @@ test('cached old auth modules cannot break direct protected links or login navig
   expect(staleRequests).toEqual([]);
 });
 
-for (const status of [408, 429, 500, 503])
+for (const status of [408, 429, 500, 503, 'internetdisconnected', 'timedout'])
   test(`refresh ${status} preserves the saved token and recovers`, async ({ page, context }) => {
     const state = await backend(context);
     state.refreshStatus = status;
@@ -190,4 +204,75 @@ test('shared tabs use the SDK lock to refresh an expired session once', async ({
   await Promise.all([first, second]);
   for (const tab of [page, other]) await expect(tab.locator('.site-header')).toBeVisible();
   expect(state.refreshes).toBe(1);
+});
+
+test('membership connection failure gates access without deleting the session', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context);
+  await page.goto('/login.html');
+  await signIn(page, 'A', true);
+  state.membershipStatus = 503;
+  await page.goto('/inventory.html');
+  // Allow the SDK's bounded PostgREST retries to finish.
+  await expect(page.locator('#authGate')).toContainText('لم تُحذف جلسة دخولك', { timeout: 15000 });
+  expect(await page.evaluate((key) => localStorage.getItem(key) !== null, key)).toBe(true);
+  state.membershipStatus = 200;
+  await page.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
+  await expect(page.locator('.site-header')).toBeVisible();
+});
+
+test('deactivating a member gates the active session on recheck', async ({ page, context }) => {
+  const state = await backend(context);
+  await page.clock.install();
+  await page.goto('/login.html');
+  await signIn(page, 'A', true);
+  state.active = false;
+  await page.clock.fastForward(31000);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await expect(page.locator('#authMessage')).toContainText('الحساب غير مفعّل');
+  expect(await page.evaluate((key) => localStorage.getItem(key), key)).toBeNull();
+});
+
+test('removing administrator access redirects an open administration page', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context);
+  await page.clock.install();
+  await page.goto('/login.html?next=users.html');
+  await signIn(page, 'A', true);
+  await expect(page).toHaveURL(/users\.html$/);
+  state.role = 'viewer';
+  await page.clock.fastForward(31000);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(page).not.toHaveURL(/users\.html$/);
+  await expect(page.locator('.site-header')).toBeVisible();
+  expect(await identity(page)).toBe('A');
+});
+
+test('password recovery is isolated from another remembered account', async ({ page, context }) => {
+  await backend(context);
+  await page.goto('/login.html');
+  await signIn(page, 'A', true);
+  const recovery = session('B');
+  const fragment = new URLSearchParams({
+    access_token: recovery.access_token,
+    refresh_token: recovery.refresh_token,
+    expires_in: '3600',
+    token_type: 'bearer',
+    type: 'recovery',
+  });
+  await page.goto('/login.html?mode=password#' + fragment);
+  await page.locator('#newPassword').fill('test-password-recovery');
+  await page.locator('#confirmPassword').fill('test-password-recovery');
+  await page.locator('#passwordForm button').click();
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await expect(page.locator('#authMessage')).toContainText('تم حفظ كلمة المرور');
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)).user.id, key)).toBe(
+    'A',
+  );
+  expect(await page.evaluate((key) => sessionStorage.getItem(key + '-recovery'), key)).toBeNull();
 });
