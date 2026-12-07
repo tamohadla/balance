@@ -67,6 +67,16 @@
       </p>
       <noscript><p>يرجى تفعيل JavaScript لتسجيل الدخول.</p></noscript>
     </main>
-    <script type="module" src="./js/login.js?v=session-restore-1"></script>
+    <!-- Keep the login dependencies on the same release even with cached modules. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "./js/auth-core.js": "./js/auth-core.js?v=session-restore-2",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=session-restore-2",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=session-restore-2"
+        }
+      }
+    </script>
+    <script type="module" src="./js/login.js?v=session-restore-2"></script>
   </body>
 </html>

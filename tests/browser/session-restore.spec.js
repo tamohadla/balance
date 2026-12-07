@@ -86,3 +86,12 @@ test('a temporary session remains in its original tab', async ({ page, context }
   await other.goto('/login.html');
   await expect(other.locator('#loginForm')).toBeVisible();
 });
+
+test('cached pre-upgrade modules cannot break the login form', async ({ page, context }) => {
+  await mock(context);
+  await page.route(/\/js\/(supabaseRaw|auth-core|auth-storage)\.js$/, (route) =>
+    route.fulfill({ contentType: 'text/javascript', body: 'export {};' }),
+  );
+  await page.goto('/login.html');
+  await expect(page.locator('#loginForm')).toBeVisible();
+});

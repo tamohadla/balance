@@ -19,7 +19,7 @@ export async function mockBackend(
   page,
   { role = 'admin', signedIn = true, permissions = {}, materialRows = [item], tableRows = {} } = {},
 ) {
-  await page.route('**/js/supabaseRaw.js', (route) =>
+  await page.route('**/js/supabaseRaw.js*', (route) =>
     route.fulfill({
       contentType: 'text/javascript',
       body: `
