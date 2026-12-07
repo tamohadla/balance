@@ -3,6 +3,7 @@ import './image-viewer.js';
 import './image-cache.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
+import { recordAuthEvent } from './auth-storage.js';
 import { buildHeader } from './site-header.js';
 
 const access = await requireAccess();
@@ -15,8 +16,9 @@ logout.addEventListener('click', async () => {
   try {
     const { error } = await supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
+    recordAuthEvent('logout');
     localStorage.removeItem('sales_prefill_from_order');
-    location.replace(new URL('login.html', location.href).href);
+    location.replace(new URL('login.html?reason=signed-out', location.href).href);
   } catch {
     errorMessage.textContent = 'تعذر تسجيل الخروج. تحقق من الاتصال وأعد المحاولة.';
     logout.disabled = false;
