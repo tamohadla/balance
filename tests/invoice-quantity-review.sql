@@ -185,6 +185,29 @@ begin
       or (select total from public.finance_sales_invoices where id=target) is distinct from old_total
       or (select needs_reprice from public.finance_sales_register where id=target) is distinct from (target=a)
     then raise exception 'Delivery counted twice or previous approval lost'; end if;
+    if target=b then
+      perform public.detach_delivery(target,delivery,public.quantity_review_detail(target)->>'token');
+      if public.quantity_review_detail(delivery)->>'number' is not null
+        or public.quantity_review_detail(delivery)->>'state'<>'pending'
+        or public.quantity_review_detail(target)->>'state'<>'recheck'
+        or (select jsonb_agg(to_jsonb(m) order by id) from public.stock_moves m) is distinct from moves_before
+      then raise exception 'Invalid detach'; end if;
+      begin
+        select revision into rev from public.stock_entry_groups where id=delivery;
+        perform public.change_stock_entry(delivery,rev,'delete_group',null,null);
+        if exists(select from public.stock_moves where entry_group_id=delivery) then raise exception 'Group deletion failed';end if;
+        raise exception 'rollback deletion check';
+      exception when raise_exception then if sqlerrm<>'rollback deletion check' then raise;end if;end;
+      perform public.quantity_review_action(target,public.quantity_review_detail(target)->>'token','approve','001S',null,null);
+      token:=public.quantity_review_detail(delivery)->>'token';
+      preview:=public.attach_delivery(delivery,token,'001S');
+      perform public.attach_delivery(delivery,token,'001S',preview->>'confirmation',current_date);
+    else
+      begin
+        perform public.detach_delivery(target,delivery,public.quantity_review_detail(target)->>'token');
+        raise exception 'Allowed financially approved detach';
+      exception when raise_exception then if sqlerrm<>'DETACH_APPROVED' then raise;end if;end;
+    end if;
     select revision into rev from public.stock_entry_groups where id=target;
     select jsonb_object_agg(id,10) into prices from public.finance_invoice_lines(target);
     perform public.save_finance_sales_invoice(target,rev,coalesce(old_version,0),invoice->>'number',prices,1,true);

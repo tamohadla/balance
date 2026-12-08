@@ -39,6 +39,7 @@ const financialLabels = {
   approved: 'معتمدة ماليًا',
 };
 const events = {
+  delivery_detached: 'فكّ ضم تسليم',
   created: 'إنشاء الفاتورة',
   approved: 'اعتماد الكميات',
   reapproved: 'إعادة اعتماد الكميات',
@@ -52,6 +53,8 @@ const events = {
 };
 let attachment;
 const errors = {
+  DETACH_APPROVED: 'الفاتورة معتمدة ماليًا، وتعذّر فصل التسليم.',
+  DETACH_RETURNS: 'يوجد مرتجع يتجاوز الكمية المتبقية بعد الفصل.',
   DELIVERY_PARTY:
     'الضمّ يتطلب نفس الزبون المسجّل في جميع التسليمات. لا يكفي تشابه الاسم أو البيع النقدي.',
   DELIVERY_REVIEW: 'اعتمد كميات الفاتورة الأصلية أولًا، ثم أعد محاولة الضمّ.',
@@ -210,7 +213,7 @@ function renderLines(lines) {
   return deliveries({ id: current.id, lines })
     .map(
       (group, i) =>
-        `<section style="grid-column:1/-1"><h3>التسليم ${number.format(i + 1)} · ${esc(group.days)}</h3>${metrics(totals(group))}<div class="audit-grid" style="${desktopAudit.matches ? 'display:block' : ''}">${renderSingle(group.lines)}</div></section>`,
+        `<section style="grid-column:1/-1"><h3>التسليم ${number.format(i + 1)} · ${esc(group.days)}</h3>${metrics(totals(group))}${group.lines[0].delivery && canApprove && !['approved', 'reprice'].includes(current.financial_state) ? `<button type="button" class="secondary" data-detach="${esc(group.lines[0].delivery)}">فكّ الضمّ</button>` : ''}<div class="audit-grid" style="${desktopAudit.matches ? 'display:block' : ''}">${renderSingle(group.lines)}</div></section>`,
     )
     .join('');
 }
@@ -635,6 +638,31 @@ detail.addEventListener('click', async (event) => {
     } else if (button.hasAttribute('data-next-invoice')) {
       await openInvoice(nextId);
       message('');
+    } else if (button.dataset.detach) {
+      const group = deliveries(current).find(
+        (group) => group.lines[0].delivery === button.dataset.detach,
+      );
+      if (
+        !group ||
+        !confirm(
+          `فصل تسليم ${group.days} (${number.format(totals(group).rolls)} ثوب) عن الفاتورة ${current.number}؟ سيعود للتدقيق منفصلًا وتبقى كمياته مسجّلة كمبيعات.`,
+        )
+      )
+        return;
+      const id = current.id;
+      button.disabled = true;
+      try {
+        await rpc('detach_delivery', {
+          p_invoice: id,
+          p_delivery: button.dataset.detach,
+          p_token: current.token,
+        });
+      } finally {
+        button.disabled = false;
+      }
+      await openInvoice(id, false);
+      await loadList(false, true);
+      message('تم فكّ الضمّ. يمكنك حذف المجموعة المنفصلة من سجل المبيعات إذا أردت إلغاء البيع.');
     } else if (button.dataset.photo) {
       openImageViewer(button.dataset.photo);
     } else if (button.dataset.decision) {
