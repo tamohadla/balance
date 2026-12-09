@@ -28,14 +28,13 @@ export async function readStock() {
     })),
   };
 }
-export function readItemMoves(itemId) {
-  return allRows(() =>
-    supabase
-      .from('stock_moves')
-      .select(
-        'id,item_id,type,move_date,created_at,entry_group_id,note,qty_main_in,qty_main_out,qty_rolls_in,qty_rolls_out,stock_entry_groups(id,party_name,is_return,sale_document)',
-      )
-      .eq('item_id', itemId)
-      .order('id'),
-  );
+export async function readItemMoves(itemId, scope = 'active', offset = 0, search = '') {
+  const { data, error } = await supabase.rpc('archive_item_history', {
+    p_item: itemId,
+    p_scope: scope,
+    p_offset: offset,
+    p_search: search,
+  });
+  if (error) throw error;
+  return data;
 }

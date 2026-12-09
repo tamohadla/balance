@@ -35,6 +35,10 @@ const sources = {
   import: 'استيراد متقدم',
   legacy: 'بيانات قديمة',
 };
+let reportReady = false,
+  reportVersion = 0,
+  reportOptions = null,
+  reportTimer;
 let groups = [],
   moves = [],
   groupIndex = new Map(),
@@ -160,7 +164,7 @@ function setPeriod(value) {
     .querySelectorAll('[data-period]')
     .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === value)));
   resetReportView();
-  render();
+  if (reportReady) load();
 }
 async function allRows(build) {
   const out = [];
@@ -176,28 +180,34 @@ async function load() {
   $('refresh').disabled = true;
   status('تحميل بيانات ' + (type === 'sale' ? 'المبيعات' : 'المشتريات') + '…');
   try {
-    const [g, m] = await Promise.all([
-      allRows(() =>
-        supabase
-          .from('stock_entry_groups')
-          .select(
-            'id,type,source,created_at,created_by_name,note,source_file_name,deleted_at,party_id,party_name,is_return' +
-              (type === 'sale' ? ',sale_document' : ''),
-          )
-          .eq('type', type)
-          .is('deleted_at', null)
-          .order('created_at', { ascending: false }),
-      ),
-      allRows(() =>
-        supabase
-          .from('stock_moves')
-          .select(
-            'id,entry_group_id,item_id,move_date,note,qty_main_in,qty_main_out,qty_rolls_in,qty_rolls_out,items(id,main_category,sub_category,item_name,color_code,color_name,unit_type,image_path)',
-          )
-          .eq('type', type)
-          .order('move_date', { ascending: false }),
-      ),
-    ]);
+    const version = ++reportVersion;
+    const p_filters = {
+      kind: type,
+      timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      from: $('fromDate').value,
+      to: $('toDate').value,
+      date_basis: $('dateBasis').value,
+      main: $('mainCategory').value,
+      sub: $('subCategory').value,
+      employee: $('employee').value,
+      party: $('partyFilter').value,
+      source: $('source').value,
+      invoice_kind: $('invoiceKind').value,
+      search: (type === 'sale' ? invoiceQuery($('search').value) : $('search').value).trim(),
+    };
+    if (!reportOptions) {
+      const { data, error } = await supabase.rpc('archive_report_options', { p_kind: type });
+      if (error) throw error;
+      reportOptions = data;
+    }
+    const m = await allRows(() =>
+      supabase
+        .rpc('archive_report_moves', { p_filters })
+        .order('move_date', { ascending: false })
+        .order('id'),
+    );
+    if (version !== reportVersion) return;
+    const g = [...new Map(m.map((line) => [line.entry_group_id, line.group_data])).values()];
     groups = g;
     moves = m;
     groupIndex = new Map(groups.map((x) => [x.id, x]));
@@ -228,22 +238,22 @@ function fillOptions() {
     sub = $('subCategory').value,
     emp = $('employee').value,
     selectedParty = $('partyFilter').value;
-  const categories = [...new Set(moves.map((m) => m.items?.main_category).filter(Boolean))].sort(
-    (a, b) => a.localeCompare(b, 'ar'),
-  );
+  const categories = [
+    ...new Set(reportOptions.categories.map((m) => m.main_category).filter(Boolean)),
+  ].sort((a, b) => a.localeCompare(b, 'ar'));
   $('mainCategory').innerHTML =
     '<option value="">كل المجموعات</option>' +
     categories.map((x) => '<option value="' + safe(x) + '">' + safe(x) + '</option>').join('');
   $('mainCategory').value = categories.includes(main) ? main : '';
   fillSubs(sub);
-  const staff = [...new Set(groups.map((g) => g.created_by_name).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, 'ar'),
-  );
+  const staff = [
+    ...new Set(reportOptions.staff.map((g) => g.created_by_name).filter(Boolean)),
+  ].sort((a, b) => a.localeCompare(b, 'ar'));
   $('employee').innerHTML =
     '<option value="">جميع الموظفين</option>' +
     staff.map((x) => '<option value="' + safe(x) + '">' + safe(x) + '</option>').join('');
   $('employee').value = staff.includes(emp) ? emp : '';
-  const usedGroups = groups.filter((g) => orderIndex.has(g.id));
+  const usedGroups = reportOptions.parties;
   const parties = [
     ...new Map(
       usedGroups
@@ -287,9 +297,9 @@ function fillSubs(wanted = '') {
   const cat = $('mainCategory').value;
   const subs = [
     ...new Set(
-      moves
-        .filter((m) => !cat || m.items?.main_category === cat)
-        .map((m) => m.items?.sub_category)
+      reportOptions.categories
+        .filter((m) => !cat || m.main_category === cat)
+        .map((m) => m.sub_category)
         .filter(Boolean),
     ),
   ].sort((a, b) => a.localeCompare(b, 'ar'));
@@ -776,6 +786,10 @@ function downloadCsv() {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function scheduleReportLoad() {
+  clearTimeout(reportTimer);
+  reportTimer = setTimeout(load, 250);
+}
 function bind() {
   $('refresh').onclick = load;
   $('print').onclick = () => window.print();
@@ -807,7 +821,7 @@ function bind() {
       .querySelectorAll('[data-period]')
       .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
     resetReportView();
-    render();
+    load();
   };
   $('reportResult').addEventListener('click', (e) => {
     const b = e.target.closest('[data-expand]');
@@ -839,12 +853,12 @@ function bind() {
   ])
     $(id).addEventListener(id === 'search' ? 'input' : 'change', () => {
       resetReportView();
-      render();
+      scheduleReportLoad();
     });
   $('mainCategory').addEventListener('change', () => {
     fillSubs();
     resetReportView();
-    render();
+    scheduleReportLoad();
   });
   for (const id of ['fromDate', 'toDate'])
     $(id).addEventListener('change', () => {
@@ -852,7 +866,7 @@ function bind() {
         .querySelectorAll('[data-period]')
         .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
       resetReportView();
-      render();
+      scheduleReportLoad();
     });
 }
 
@@ -860,4 +874,5 @@ function bind() {
 // session-ui renders the shared header and manages sign-out and session changes.
 bind();
 setPeriod('30');
+reportReady = true;
 await load();

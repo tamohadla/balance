@@ -156,7 +156,7 @@ export function createInventoryView({
       )
       .join('');
   }
-  function movesHtml(data, unitType) {
+  function movesHtml(data, unitType, { showRunning = true } = {}) {
     let runningMain = data.reduce(
       (n, m) => n + Number(m.qty_main_in || 0) - Number(m.qty_main_out || 0),
       0,
@@ -176,7 +176,7 @@ export function createInventoryView({
           <td>${escapeHtml(m.stock_entry_groups?.party_name || '—')}${m.stock_entry_groups?.sale_document ? '<div>' + saleLink(m.stock_entry_groups, canOpenSale, escapeHtml) + '</div>' : ''}</td>
           <td>${deltaMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))}</td>
           <td>${deltaRolls}</td>
-          <td>${runningMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))} / ${runningRolls} توب</td>
+          <td>${showRunning ? runningMain.toFixed(3) + ' ' + escapeHtml(unitLabel(unitType)) + ' / ' + runningRolls + ' توب' : '—'}</td>
           <td>${escapeHtml(m.note || '-')}</td>
         </tr>
       `;

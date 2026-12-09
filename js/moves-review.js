@@ -15,7 +15,10 @@ const $ = (id) => document.getElementById(id),
   canDelete = admin && allowed(member, 'action_invoice_delete'),
   canReturn = canManagePage(member, (type === 'sale' ? 'sales' : 'purchases') + '.html?return=1'),
   financeAccess = type === 'sale' && canAccessPage(member, 'finance-invoices.html');
-let groups = [],
+let filterTimer;
+let requestVersion = 0,
+  serverSummary = {},
+  groups = [],
   moves = [],
   lineIndex = new Map(),
   source = 'all',
@@ -52,87 +55,48 @@ function message(s, error = false) {
   $('msg').textContent = s;
   $('msg').classList.toggle('error', error);
 }
-function filtered() {
-  const q = (type === 'sale' ? invoiceQuery($('search').value) : $('search').value)
-      .trim()
-      .toLowerCase(),
-    from = $('from').value,
-    to = $('to').value;
-  return groups.filter((g) => {
-    const date = new Date(g.created_at),
-      day = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    return (
-      (!$('invoiceKind').value || Boolean(g.is_return) === ($('invoiceKind').value === 'return')) &&
-      !g.deleted_at &&
-      linesOf(g.id).length &&
-      (source === 'all' || g.source === source || (source === 'excel' && g.source === 'import')) &&
-      ($('dateBasis').value === 'movement'
-        ? g.sale_document?.day
-          ? (!from || g.sale_document.day >= from) && (!to || g.sale_document.day <= to)
-          : linesOf(g.id).some((l) => (!from || l.move_date >= from) && (!to || l.move_date <= to))
-        : (!from || day >= from) && (!to || day <= to)) &&
-      (!q ||
-        `${saleLabel(g)} ${g.id} ${g.party_name || ''} ${g.note || ''} ${g.source_file_name || ''} ${g.created_by_name || ''} ${linesOf(
-          g.id,
-        )
-          .map((l) => `${materialLabel(l.items)} ${l.items?.color_code || ''} ${l.note || ''}`)
-          .join(' ')}`
-          .toLowerCase()
-          .includes(q))
-    );
-  });
-}
 function render() {
-  const list = filtered();
-  page = Math.min(page, Math.max(0, Math.ceil(list.length / size) - 1));
-  const ids = new Set(list.map((g) => g.id)),
-    visibleMoves = moves.filter((m) => ids.has(m.entry_group_id));
+  const list = groups;
+  page = Math.min(page, Math.max(0, Math.ceil((serverSummary.groups || 0) / size) - 1));
   $('reviewStats').innerHTML =
-    `<div><span class="helper">المجموعات المطابقة</span><strong>${list.length}</strong></div><div><span class="helper">البنود</span><strong>${visibleMoves.length}</strong></div><div><span class="helper">إجمالي الأثواب</span><strong>${fmt(quantities(visibleMoves, type).rolls)}</strong></div>`;
-  $('resultCount').textContent = `${list.length} مجموعة`;
+    `<div><span class="helper">المجموعات المطابقة</span><strong>${serverSummary.groups || 0}</strong></div><div><span class="helper">البنود</span><strong>${serverSummary.lines || 0}</strong></div><div><span class="helper">الأتواب</span><strong>${fmt(serverSummary.rolls || 0)}</strong></div><div><span class="helper">كغ / متر</span><strong>${fmt(serverSummary.kg || 0)} / ${fmt(serverSummary.metres || 0)}</strong></div>`;
+  $('resultCount').textContent = `${serverSummary.groups || 0} مجموعة`;
   $('groups').innerHTML = list.length
     ? list
-        .slice(page * size, (page + 1) * size)
         .map(
           (g) =>
             `<article class="group-card"><div>${g.sale_document ? '<strong>' + esc(saleLabel(g)) + '</strong><div>تاريخ الفاتورة ' + esc(g.sale_document.day) + '</div>' : g.is_return ? '<strong class="pill return-badge">' + returnLabel + ' #' + g.id.slice(0, 8) + '</strong> ' : ''}<span class="pill">${sources[g.source]}</span><h3>${esc(g.note || g.source_file_name || `مجموعة ${g.id.slice(0, 8).toUpperCase()}`)}</h3><div class="group-meta">${type === 'purchase' ? 'المورد' : 'الزبون'}: ${esc(g.party_name || 'غير محدد')}<br>${type === 'sale' ? 'تاريخ الإدخال ' : ''}${esc(stamp(g.created_at))}<br>أدخلها: ${esc(g.created_by_name || 'غير مسجل — بيانات قديمة')}</div></div><div class="group-totals"><strong>${linesOf(g.id).length} بند</strong><br>${totals(linesOf(g.id))}</div><button data-open="${g.id}" class="secondary">عرض التفاصيل ←</button></article>`,
         )
         .join('')
     : '<div class="empty-state">لا توجد مجموعات مطابقة.<br>جرّب تغيير البحث أو الفلاتر.</div>';
-  $('pageInfo').textContent = `${page + 1} / ${Math.max(1, Math.ceil(list.length / size))}`;
+  $('pageInfo').textContent =
+    `${page + 1} / ${Math.max(1, Math.ceil((serverSummary.groups || 0) / size))}`;
   $('previous').disabled = page === 0;
-  $('next').disabled = (page + 1) * size >= list.length;
+  $('next').disabled = (page + 1) * size >= (serverSummary.groups || 0);
 }
 async function load() {
   $('btnReload').disabled = true;
   try {
-    const [g, m] = await Promise.all([
-      allRows(() =>
-        supabase
-          .from('stock_entry_groups')
-          .select(
-            type === 'sale'
-              ? '*,sale_document' +
-                  (canAccessPage(member, 'orders.html')
-                    ? ',customer_orders!sales_group_id(id)'
-                    : '')
-              : '*',
-          )
-          .eq('type', type)
-          .is('deleted_at', null)
-          .order('created_at', { ascending: false })
-          .order('id'),
-      ),
-      allRows(() =>
-        supabase
-          .from('stock_moves')
-          .select(
-            'id,entry_group_id,item_id,move_date,note,qty_main_in,qty_main_out,qty_rolls_in,qty_rolls_out,items(id,main_category,sub_category,item_name,color_code,color_name,unit_type,image_path)',
-          )
-          .eq('type', type)
-          .order('id'),
-      ),
-    ]);
+    const version = ++requestVersion;
+    const { data, error } = await supabase.rpc('archive_stock_list', {
+      p_filters: {
+        kind: type,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        scope: $('archiveScope').value,
+        search: type === 'sale' ? invoiceQuery($('search').value).trim() : $('search').value.trim(),
+        from: $('from').value,
+        to: $('to').value,
+        date_basis: $('dateBasis').value,
+        source,
+        invoice_kind: $('invoiceKind').value,
+      },
+      p_offset: page * size,
+    });
+    if (error) throw error;
+    if (version !== requestVersion) return false;
+    const g = data.groups,
+      m = data.moves;
+    serverSummary = data.summary;
     groups = g;
     moves = m;
     lineIndex = new Map();
@@ -158,9 +122,29 @@ const clearOriginalSearch = bindOriginalPicker(
 );
 $('invoiceKind').onchange = () => {
   page = 0;
-  render();
+  load();
 };
-function showGroup(id) {
+async function showGroup(id) {
+  if (!groups.some((g) => g.id === id)) {
+    const { data, error } = await supabase.rpc('archive_stock_list', {
+      p_filters: {
+        kind: type,
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        scope: 'all',
+        id,
+      },
+      p_offset: 0,
+    });
+    if (error) {
+      message(entryError(error), true);
+      return;
+    }
+    groups.push(...data.groups);
+    for (const line of data.moves) {
+      if (!lineIndex.has(line.entry_group_id)) lineIndex.set(line.entry_group_id, []);
+      lineIndex.get(line.entry_group_id).push(line);
+    }
+  }
   active = groups.find((g) => g.id === id);
   if (!active || !linesOf(id).length) {
     $('groupDialog').close();
@@ -208,6 +192,15 @@ function showGroup(id) {
     `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأثواب</th><th>ملاحظة</th>${canEdit || canDelete ? '<th>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${canEdit || canDelete ? `<td>${canEdit ? `<button class="secondary" data-edit="${l.id}">تعديل</button>` : ''}${canDelete ? `<button class="danger" data-delete="${l.id}">حذف</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
   $('editGroup').hidden = !canEdit;
   $('deleteGroup').hidden = !canDelete || active.sale_document?.locked;
+  if (active.is_archived) {
+    $('editGroup').hidden = true;
+    $('deleteGroup').hidden = true;
+    $('originalPicker').hidden = true;
+    $('dialogMeta').append(' · مؤرشفة — استعد المستند من إدارة الأرشيف قبل تعديله');
+    $('groupLines')
+      .querySelectorAll('[data-edit],[data-delete]')
+      .forEach((b) => (b.hidden = true));
+  }
   if (active.sale_document?.locked) {
     $('dialogMeta').append(' · معتمدة ماليًا، تصحيح الكميات بمرتجع مرتبط');
     $('groupLines')
@@ -217,6 +210,10 @@ function showGroup(id) {
   if (!$('groupDialog').open) $('groupDialog').showModal();
 }
 async function mutate(action, line, values, target) {
+  if (active?.is_archived) {
+    target.textContent = 'استعد المستند من الأرشيف أولًا.';
+    return;
+  }
   if (busy || (action.startsWith('delete_') ? !canDelete : !canEdit)) return;
   busy = true;
   target.textContent = 'جارٍ حفظ التغيير…';
@@ -396,10 +393,11 @@ $('editForm').onsubmit = (e) => {
     $('editMsg'),
   );
 };
-for (const id of ['search', 'from', 'to', 'dateBasis'])
+for (const id of ['search', 'from', 'to', 'dateBasis', 'archiveScope'])
   $(id).addEventListener('input', () => {
     page = 0;
-    render();
+    clearTimeout(filterTimer);
+    filterTimer = setTimeout(load, 250);
   });
 $('sourceFilters').onclick = (e) => {
   const b = e.target.closest('[data-source]');
@@ -409,16 +407,16 @@ $('sourceFilters').onclick = (e) => {
     document
       .querySelectorAll('[data-source]')
       .forEach((n) => n.setAttribute('aria-pressed', String(n === b)));
-    render();
+    load();
   }
 };
 $('previous').onclick = () => {
   page--;
-  render();
+  load();
 };
 $('next').onclick = () => {
   page++;
-  render();
+  load();
 };
 $('btnReload').onclick = () => load();
 if (canEdit) {
@@ -467,7 +465,7 @@ for (const button of document.querySelectorAll('[data-period]'))
     $('from').value = localDay(start);
     $('to').value = localDay(now);
     page = 0;
-    render();
+    load();
   };
 $('resetReview').onclick = () => {
   for (const id of ['search', 'from', 'to']) $(id).value = '';
@@ -478,7 +476,7 @@ $('resetReview').onclick = () => {
   document
     .querySelectorAll('[data-source]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === 'all')));
-  render();
+  load();
 };
 $('printGroup').onclick = () => {
   if (!active) return;

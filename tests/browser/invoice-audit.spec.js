@@ -47,7 +47,7 @@ for (const width of [390, 960, 1440]) {
         ];
         window.mockBalanceRpc = async (name, args) => {
           fixture.calls.push({ name, args });
-          if (name === 'quantity_review_list') {
+          if (['quantity_review_list', 'quantity_review_archive_list'].includes(name)) {
             return {
               data: {
                 summary: { invoices: 2, lines: 4, rolls: 10 },
@@ -198,14 +198,17 @@ test('scroll appends invoices and book sorting includes later pages', async ({ p
       number: i === 34 ? '001A' : null,
     }));
     window.mockBalanceRpc = async (name, args) =>
-      name === 'quantity_review_list'
+      ['quantity_review_list', 'quantity_review_archive_list'].includes(name)
         ? {
             data: {
               summary: { invoices: 35 },
               pending: 35,
               approved: 0,
               correction: 0,
-              rows: rows.slice(args.p_offset, args.p_offset + 31),
+              rows: [...rows]
+                .sort((a, b) => (args.p_book === 'number' ? (a.number ? -1 : b.number ? 1 : 0) : 0))
+                .filter((r) => args.p_book !== 'missing' || !r.number)
+                .slice(args.p_offset, args.p_offset + 31),
             },
           }
         : null;
@@ -252,7 +255,7 @@ test('duplicate number requires explicit confirmation and shows repricing warnin
       };
       const previous = { ...incoming, id: second, state: 'approved', number: '023B' };
       window.mockBalanceRpc = async (name, args) => {
-        if (name === 'quantity_review_list')
+        if (['quantity_review_list', 'quantity_review_archive_list'].includes(name))
           return {
             data: {
               pending: 1,

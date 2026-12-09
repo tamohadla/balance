@@ -34,6 +34,7 @@ export const APP_PAGES = new Set([
   'users.html',
   'account.html',
   'operation-history.html',
+  'archive.html',
   'customers.html',
   'customer-entry.html',
   'suppliers.html',

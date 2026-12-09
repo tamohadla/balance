@@ -113,7 +113,13 @@ const errorText = (error) =>
 async function rowsFor(resource, columns, order, filter) {
   return readAllRows(() => {
     const source =
-      resource === 'finance_contact_directory' ? supabase.rpc(resource) : supabase.from(resource);
+      resource === 'finance_contact_directory'
+        ? supabase.rpc(resource)
+        : resource === 'archive_finance_register'
+          ? supabase.rpc(resource, {
+              p_scope: document.getElementById('financeArchiveScope')?.value || 'active',
+            })
+          : supabase.from(resource);
     const query = source
       .select(columns)
       .order(order)
@@ -151,7 +157,7 @@ async function load() {
       ),
     ]);
   } else {
-    invoices = await rowsFor('finance_sales_register', '*', 'issue_date');
+    invoices = await rowsFor('archive_finance_register', '*', 'issue_date');
   }
   invoices.reverse();
 }
@@ -508,10 +514,10 @@ function renderInvoice(invoice, saved, lines) {
   </form>`;
   prepareAccountantNumber(dialog.querySelector('[name="number"]'));
   if (!locked) preview();
-  if (!writable)
+  if (!writable || invoice.is_archived)
     dialog
       .querySelectorAll(
-        'input, select, [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]',
+        'input, select, button[type=submit], [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]',
       )
       .forEach((control) => (control.disabled = true));
 }
@@ -589,7 +595,7 @@ async function openInvoice(id) {
     supabase
       .from('stock_entry_groups')
       .select(
-        'sale_document' +
+        'sale_document,archive_status' +
           (canAccessPage(member, 'orders.html') ? ',customer_orders!sales_group_id(id)' : ''),
       )
       .eq('id', id)
@@ -597,6 +603,7 @@ async function openInvoice(id) {
   );
   opened = {
     ...invoice,
+    is_archived: source?.archive_status,
     repricing,
     issue_date: repricing ? invoice.paper_date : invoice.issue_date,
     originalNumber: source?.sale_document?.original,
@@ -611,6 +618,12 @@ async function openInvoice(id) {
     groups: saved?.approved_at && !repricing ? [] : pricingGroups(lines, items),
   };
   renderInvoice(opened, saved, lines);
+  if (opened.is_archived)
+    showStatus(
+      'فاتورة مؤرشفة — استعدها من إدارة الأرشيف قبل تعديلها.',
+      false,
+      dialog.querySelector('#invoice-status'),
+    );
   if (saved?.approved_at && lines.some((line) => !items.has(line.item_id))) {
     const warning = document.createElement('p');
     warning.className = 'finance-warning';
@@ -832,6 +845,7 @@ dialog.addEventListener('cancel', (event) => {
 dialog.addEventListener('submit', async (event) => {
   if (
     !writable ||
+    opened?.is_archived ||
     (event.submitter?.value === 'approve' &&
       (!canApprove || opened.quantity_review_state !== 'approved'))
   ) {
@@ -893,4 +907,23 @@ try {
   }
 } catch (error) {
   showStatus(errorText(error), true);
+}
+
+if (!customerPage) {
+  const label = document.createElement('label');
+  label.textContent = 'الأرشيف ';
+  const select = document.createElement('select');
+  select.id = 'financeArchiveScope';
+  for (const [value, text] of [
+    ['active', 'النشطة'],
+    ['archived', 'المؤرشفة'],
+    ['all', 'الكل'],
+  ])
+    select.add(new Option(text, value));
+  label.append(select);
+  content.before(label);
+  select.onchange = async () => {
+    await load();
+    render();
+  };
 }

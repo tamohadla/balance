@@ -1,5 +1,6 @@
 // One source for navigation and the account editor. A false nav flag is a subpage.
 export const PAGE_GROUPS = [
+  ['الإدارة', 'group', [['archive.html', 'إدارة الأرشيف', null, null, true, false]]],
   [
     'الرئيسية',
     'main',

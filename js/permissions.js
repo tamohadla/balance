@@ -204,7 +204,8 @@ function legacyCanAccessPage(member, page) {
   if (name === 'stock-sticker.html' && !allowed(member, 'action_export')) return false;
   page = name;
   if (page === 'account.html') return true;
-  if (['users.html', 'operation-history.html'].includes(page)) return member.role === 'admin';
+  if (['users.html', 'operation-history.html', 'archive.html'].includes(page))
+    return member.role === 'admin';
   if (['import-batches.html', 'import-batch-details.html'].includes(page))
     return canView(member, 'purchases') || canView(member, 'sales');
   if (page === 'preorders.html') return canCreateOrder(member);

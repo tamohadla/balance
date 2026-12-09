@@ -22,9 +22,13 @@ test('every module page uses the same auth release, including explicit entry scr
       'session-ui',
       'check-limiter',
     ])
-      assert.equal(imports[`./js/${module}.js`], `./js/${module}.js?v=auth-session-3`, name);
+      assert.equal(
+        imports[`./js/${module}.js`],
+        `./js/${module}.js?v=auth-session-archive-1`,
+        name,
+      );
     for (const entry of source.matchAll(/src="[^" ]*js\/(session-ui|login)\.js([^" ]*)"/g))
-      assert.equal(entry[2], '?v=auth-session-3', name);
+      assert.equal(entry[2], '?v=auth-session-archive-1', name);
     checked++;
   }
   assert.ok(checked > 30, 'cover the protected application pages');

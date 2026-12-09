@@ -31,9 +31,25 @@ export async function mockBackend(
       if(key==='single'||key==='maybeSingle')return ()=>{single=true;return chain;};
       return ()=>chain;
     }});return chain;}
+
+    function archiveRpc(name,args){
+      const groups=tables.stock_entry_groups||[],moves=tables.stock_moves||[];
+      if(name==='archive_stock_list'){
+        const f=args.p_filters, found=groups.filter(g=>(!g.type||g.type===f.kind)&&(!f.id||g.id===f.id)&&(f.scope==='all'||Boolean(g.is_archived)===(f.scope==='archived')));
+        const lines=moves.filter(m=>found.some(g=>g.id===m.entry_group_id)).map(m=>({...m,items:m.items||tables.items.find(i=>i.id===m.item_id)}));
+        return Promise.resolve({data:{groups:found,moves:lines,summary:{groups:found.length,lines:lines.length,rolls:0,kg:0,metres:0}},error:null});
+      }
+      if(name==='archive_report_options')return Promise.resolve({data:{categories:tables.items.map(i=>({main_category:i.main_category,sub_category:i.sub_category})),staff:groups,parties:groups},error:null});
+      if(name==='archive_report_moves'){
+        tables.report_moves=moves.map(m=>({...m,items:m.items||tables.items.find(i=>i.id===m.item_id),group_data:groups.find(g=>g.id===m.entry_group_id)}));return query('report_moves');
+      }
+      if(name==='archive_preview')return Promise.resolve({data:{token:'empty',summary:{groups:0,lines:0,kg:0,metres:0,rolls:0},matching:0,rows:[],excluded:{}},error:null});
+      if(name==='archive_history')return Promise.resolve({data:{summary:{},batches:[],events:[]},error:null});
+      return Promise.resolve({data:null,error:null});
+    }
     export const SUPABASE_URL='https://example.invalid';export const SUPABASE_ANON_KEY='public-test-key';
     export const hadSession=false, watchSharedSession=()=>{}, loginClient=()=>supabase, finishLogin=()=>{};
-    export const supabase={from:query,rpc:(name,args)=>globalThis.mockBalanceRpc ? globalThis.mockBalanceRpc(name,args) : name==='finance_contact_directory'?query('business_contacts'):Promise.resolve({data:null,error:null}),functions:{invoke:async()=>({data:{users:[],events:[]},error:null})},auth:{
+    export const supabase={from:query,rpc:(name,args)=>globalThis.mockBalanceRpc ? globalThis.mockBalanceRpc(name,args) : name==='archive_finance_register'?query('finance_sales_register'):name==='finance_contact_directory'?query('business_contacts'):archiveRpc(name,args),functions:{invoke:async()=>({data:{users:[],events:[]},error:null})},auth:{
       getSession:async()=>({data:{session:user?{user}:null},error:null}),getUser:async()=>({data:{user},error:null}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null}),
       signInWithPassword:async()=>({error:null}),resetPasswordForEmail:async()=>({error:null}),updateUser:async()=>({error:null})

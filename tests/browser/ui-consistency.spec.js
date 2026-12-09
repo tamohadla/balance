@@ -41,6 +41,8 @@ async function noPageOverflow(page) {
 
 for (const width of widths) {
   test(`remaining page controls stay inside the viewport at ${width}px`, async ({ page }) => {
+    // This test navigates seventeen full pages; allow cold-cache runs on shared CI.
+    test.setTimeout(60000);
     await page.setViewportSize({ width, height: 900 });
     await mockBackend(page);
     for (const name of otherPages) {
