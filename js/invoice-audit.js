@@ -305,14 +305,15 @@ async function loadList(append = false, preserve = false) {
     showList();
     loadedDepth = pageSize;
     query = {
+      p_scope: filters.elements.archive_scope.value,
+      p_book: filters.elements.book.value || null,
       p_state: filters.elements.state.value || null,
       p_search: filters.elements.search.value.trim(),
       p_from: filters.elements.from.value || null,
       p_to: filters.elements.to.value || null,
-      book: filters.elements.book.value,
     };
   }
-  const { book, ...params } = query;
+  const params = query;
   const depth = append ? loadedDepth + pageSize : loadedDepth;
   try {
     let rows = append ? [...visibleInvoices] : [];
@@ -320,19 +321,14 @@ async function loadList(append = false, preserve = false) {
     if (!(append && localRows)) {
       let cursor = append ? loadedDepth : 0;
       do {
-        data = await rpc('quantity_review_list', { ...params, p_offset: cursor });
+        data = await rpc('quantity_review_archive_list', { ...params, p_offset: cursor });
         if (request !== listRequest) return;
         rows.push(...data.rows.slice(0, pageSize));
         cursor += pageSize;
         more = data.rows.length > pageSize;
-      } while (more && (book || cursor < depth));
+      } while (more && cursor < depth);
       rows = [...new Map(rows.map((row) => [row.id, row])).values()];
       localRows = null;
-      if (book === 'missing') localRows = rows.filter((row) => !row.number);
-      if (book === 'number') {
-        const key = (row) => (row.number ? row.number.slice(-1) + row.number.slice(0, -1) : '~');
-        localRows = rows.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
-      }
       totalRows = localRows?.length ?? data.summary?.invoices ?? rows.length;
       $('audit-stats').innerHTML = [
         ['pending', 'يحتاج تدقيق'],
@@ -432,6 +428,12 @@ function renderDetail() {
      ${admin && audit.number && audit.state !== 'pending' ? '<button type="button" class="secondary" data-decision="renumber">تعديل رقم المحاسب</button>' : ''}
      ${admin ? `<a href="sales-review.html?group=${encodeURIComponent(audit.id)}">فتح الفاتورة في سجل المبيعات</a>` : ''}
     </div>`;
+  if (audit.is_archived) {
+    detail.querySelectorAll('[data-decision]').forEach((b) => (b.hidden = true));
+    const notice = document.createElement('p');
+    notice.textContent = 'فاتورة مؤرشفة — استعدها من إدارة الأرشيف قبل تغيير التدقيق.';
+    detail.prepend(notice);
+  }
 }
 
 async function openInvoice(id, focus = true) {
@@ -515,7 +517,7 @@ async function afterDecision(invoice, action) {
 
 decision.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!canWrite || submitting || !current) return;
+  if (!canWrite || submitting || !current || current.is_archived) return;
   if (decision.dataset.action === 'approve' && !canApprove) return;
   submitting = true;
   const button = event.submitter;

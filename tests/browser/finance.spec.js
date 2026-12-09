@@ -29,7 +29,8 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   await expect(page.getByText('معتمدة الكميات', { exact: true })).toBeVisible();
   await page.evaluate(async () => {
     const { supabase } = await import('/js/supabaseClient.js');
-    supabase.rpc = async (name, args) => {
+    supabase.rpc = (name, args) => {
+      if (name === 'archive_finance_register') return supabase.from('finance_sales_register');
       if (name === 'finance_invoice_lines') {
         return {
           data: [

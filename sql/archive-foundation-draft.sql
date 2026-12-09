@@ -1,3 +1,5 @@
+-- SUPERSEDED: use supabase/migrations/20261209093709_central_logical_archive.sql.
+-- Historical draft only; DO NOT APPLY alongside the replacement migration.
 -- Draft foundation: do not deploy before integration and regression tests.
 -- Archive metadata is independent of stock movements and financial revisions.
 begin;

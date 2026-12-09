@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-auth-pending>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>إدارة الأرشيف | ADLATEX</title>
+    <style>
+      html[data-auth-pending] body > :not(#authGate) {
+        display: none !important;
+      }
+    </style>
+    <link rel="stylesheet" href="./css/auth.css?v=code-quality-1" />
+    <link rel="stylesheet" href="./css/app.css?v=code-quality-1" />
+    <link rel="stylesheet" href="./css/common.css?v=code-quality-1" />
+    <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
+    <link rel="stylesheet" href="css/pages/archive.css?v=archive-1" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
+  </head>
+  <body class="ui-page archive-page">
+    <div id="authGate">جارٍ التحقق من الدخول…</div>
+    <main class="container">
+      <h1>إدارة الأرشيف</h1>
+      <p class="muted">
+        للمدير فقط. الأرشفة للمستند كاملًا، ولا تغيّر المخزون أو الاعتماد أو الحسابات. التسويات تبقى
+        نشطة دائمًا.
+      </p>
+      <p id="archiveStatus" role="status" aria-live="polite"></p>
+      <div id="archiveSummary" class="card"></div>
+      <form id="archiveFilters" class="card toolbar">
+        <label
+          >القسم<select name="kind">
+            <option value="">المبيعات والمشتريات</option>
+            <option value="sale">المبيعات</option>
+            <option value="purchase">المشتريات</option>
+          </select></label
+        >
+        <label
+          >العملية<select name="action">
+            <option value="archive">أرشفة</option>
+            <option value="restore">استعادة</option>
+          </select></label
+        >
+        <label>جميع الحركات من<input name="from" type="date" /></label>
+        <label>جميع الحركات قبل (حصري)<input name="before" type="date" value="2026-10-01" /></label>
+        <label>الزبون أو المورد<input name="party" type="search" /></label>
+        <label>بحث بالمعرف أو الملاحظة<input name="search" type="search" /></label>
+        <label>معرف الصنف<input name="item" placeholder="UUID" pattern="[0-9a-fA-F-]{36}" /></label>
+        <label>المجموعة الفرعية<input name="subcategory" /></label>
+        <label
+          >معرف دفعة للاستعادة<input name="batch" placeholder="اختياري" pattern="[0-9a-fA-F-]{36}"
+        /></label>
+        <button>عرض المرشحين والاستثناءات</button>
+      </form>
+      <div class="toolbar">
+        <button id="selectAll" class="secondary">تحديد جميع المطابق المؤهل</button
+        ><button id="clearSelection" class="secondary">مسح التحديد</button
+        ><span id="selectionCount"></span>
+      </div>
+      <p>
+        فلتر الصنف والمجموعة يختار الفاتورة كاملة بكل بنودها. الاستثناءات لا تُنفذ، وتظهر أسبابها
+        أدناه.
+      </p>
+      <div class="card tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>تحديد</th>
+              <th>الفاتورة / الطرف</th>
+              <th>القسم</th>
+              <th>أقدم / أحدث حركة</th>
+              <th>البنود والكميات</th>
+              <th>الأهلية</th>
+            </tr>
+          </thead>
+          <tbody id="archiveRows"></tbody>
+        </table>
+      </div>
+      <div class="toolbar">
+        <button id="archivePrev" class="secondary">السابق</button><span id="archivePage"></span
+        ><button id="archiveNext" class="secondary">التالي</button>
+      </div>
+      <form id="archivePrepare" class="card toolbar">
+        <label>اسم الدفعة أو عملية الاستعادة<input name="label" required maxlength="200" /></label
+        ><label>السبب<input name="reason" required maxlength="1000" /></label
+        ><button>معاينة المحدد قبل التنفيذ</button>
+      </form>
+      <dialog id="archiveConfirm">
+        <h2>المعاينة النهائية</h2>
+        <p id="proofSummary"></p>
+        <p id="proofExclusions"></p>
+        <p>هذه المجاميع تخص مستندات كاملة. الرصيد الحالي لا يتغير بسبب الأرشفة أو الاستعادة.</p>
+        <p id="proofReason"></p>
+        <button id="archiveExecute">تنفيذ العملية المعروضة</button
+        ><button id="archiveCancel" class="secondary">رجوع</button>
+      </dialog>
+      <h2>دفعات الأرشفة</h2>
+      <div id="archiveBatches" class="card tableWrap"></div>
+      <h2>سجل الأرشفة والاستعادة</h2>
+      <label>معرف المستند<input id="historyGroup" placeholder="اختياري" /></label
+      ><button id="historySearch" class="secondary">بحث السجل</button>
+      <div id="archiveEvents" class="card tableWrap"></div>
+      <div class="toolbar">
+        <button id="historyPrev" class="secondary">السابق</button
+        ><button id="historyNext" class="secondary">التالي</button>
+      </div>
+    </main>
+    <script type="importmap">
+      {
+        "imports": {
+          "./js/permissions.js": "./js/permissions.js?v=archive-1",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=archive-1",
+          "./js/auth-core.js": "./js/auth-core.js?v=auth-session-archive-1",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=auth-session-archive-1",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=auth-session-archive-1",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=auth-session-archive-1",
+          "./js/supabaseClient.js": "./js/supabaseClient.js?v=auth-session-archive-1",
+          "./js/session-ui.js": "./js/session-ui.js?v=auth-session-archive-1",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=auth-session-archive-1"
+        }
+      }
+    </script>
+    <script type="module" src="./js/session-ui.js?v=auth-session-archive-1"></script>
+    <script type="module" src="./js/archive.js?v=archive-1"></script>
+  </body>
+</html>

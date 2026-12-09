@@ -11,6 +11,7 @@ test('account editor matches navigation order and has explicit page and action c
   await expect(panel).toBeVisible();
   await panel.getByRole('button', { name: 'فتح جميع الأقسام' }).click();
   await expect(panel.locator('summary')).toHaveText([
+    'الإدارة',
     'الرئيسية',
     'التقارير',
     'المواد',

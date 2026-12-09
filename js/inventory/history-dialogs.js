@@ -24,31 +24,94 @@ export function createInventoryHistory({
       $('movesTbody').innerHTML = '<tr><td colspan="6">جارٍ تحميل الحركة…</td></tr>';
       $('movesModal').style.display = 'flex';
       try {
-        const moves = await readItemMoves(itemId);
+        const first = await readItemMoves(itemId, 'active', 0);
         if (version !== movesVersion) return;
+        let firstPage = first;
+        let scope = 'active',
+          offset = 0;
+        let controls = document.getElementById('itemHistoryControls');
+        if (!controls) {
+          controls = document.createElement('div');
+          controls.id = 'itemHistoryControls';
+          controls.className = 'toolbar';
+          $('movesTbody').closest('table').before(controls);
+        }
+        controls.innerHTML =
+          '<label>الحركات<select id="itemHistoryScope"><option value="active">النشطة والتسويات</option><option value="archived">المؤرشفة</option><option value="all">كامل التاريخ</option></select></label><p id="itemHistorySummary"></p><button id="itemHistoryPrev" class="secondary">السابق</button><span id="itemHistoryPage"></span><button id="itemHistoryNext" class="secondary">التالي</button>';
         const input = $('moveNumber');
-        const render = (q = '') => {
-          $('movesTbody').innerHTML = view.movesHtml(
-            sortItemMoves(
-              q
-                ? moves.filter((m) =>
-                    [
-                      m.stock_entry_groups?.sale_document?.number,
-                      m.stock_entry_groups?.sale_document?.original,
-                    ].some((n) => n?.includes(q)),
-                  )
-                : moves,
-            ),
-            row.unit_type,
-          );
-        };
+        // A number search must never silently search only the loaded page.
         if (input) {
           input.value = '';
+          input.hidden = false;
+        }
+        let pageVersion = 0;
+        const loadPage = async () => {
+          const pageRequest = ++pageVersion;
+          const data =
+            firstPage ||
+            (await readItemMoves(
+              itemId,
+              scope,
+              offset,
+              invoiceQuery(input?.value || '')
+                .trim()
+                .toUpperCase(),
+            ));
+          firstPage = null;
+          if (version !== movesVersion || pageRequest !== pageVersion) return;
+          const moves = Array.isArray(data) ? data : data.rows;
+          $('movesTbody').innerHTML = view.movesHtml(sortItemMoves(moves), row.unit_type, {
+            showRunning: false,
+          });
+          const number = (n) =>
+            Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
+          if (!Array.isArray(data))
+            $('itemHistorySummary').textContent =
+              `الرصيد الحالي الإجمالي: ${number(data.balance.main)} / ${number(data.balance.rolls)} توب · صافي الحركات المؤرشفة: ${number(data.archived_net.main)} / ${number(data.archived_net.rolls)} توب. الملخص للعرض فقط؛ لا يمثل رصيدًا افتتاحيًا في تاريخ معين. إجمالي المطابق: ${data.count}`;
+          $('itemHistoryPage').textContent = `صفحة ${offset / 50 + 1}`;
+          $('itemHistoryPrev').disabled = offset === 0;
+          $('itemHistoryNext').disabled = Array.isArray(data) || offset + 50 >= data.count;
+        };
+        $('itemHistoryScope').onchange = async (e) => {
+          scope = e.target.value;
+          offset = 0;
+          try {
+            await loadPage();
+          } catch (e2) {
+            onError(e2);
+          }
+        };
+        $('itemHistoryPrev').onclick = async () => {
+          offset = Math.max(0, offset - 50);
+          try {
+            await loadPage();
+          } catch (e) {
+            onError(e);
+          }
+        };
+        $('itemHistoryNext').onclick = async () => {
+          offset += 50;
+          try {
+            await loadPage();
+          } catch (e) {
+            onError(e);
+          }
+        };
+        if (input) {
+          let timer;
           input.oninput = () => {
-            if (version === movesVersion) render(invoiceQuery(input.value).trim().toUpperCase());
+            clearTimeout(timer);
+            timer = setTimeout(async () => {
+              offset = 0;
+              try {
+                await loadPage();
+              } catch (e) {
+                onError(e);
+              }
+            }, 250);
           };
         }
-        render();
+        await loadPage();
       } catch (error) {
         if (version !== movesVersion) return;
         $('movesTbody').innerHTML =

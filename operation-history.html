@@ -27,6 +27,7 @@
         <label
           >القسم<select id="eventEntity">
             <option value="">كل الأقسام</option>
+            <option value="archive">الأرشفة</option>
             <option value="items">المواد</option>
             <option value="stock_moves">حركات المخزون</option>
             <option value="customer_orders">الطلبات</option>
@@ -37,6 +38,8 @@
         ><label
           >العملية<select id="eventAction">
             <option value="">كل العمليات</option>
+            <option value="archive">أرشفة</option>
+            <option value="restore">استعادة من الأرشيف</option>
             <option value="insert">إضافة</option>
             <option value="update">تعديل</option>
             <option value="delete">حذف</option>
@@ -68,17 +71,19 @@
     <script type="importmap">
       {
         "imports": {
-          "./js/auth-core.js": "./js/auth-core.js?v=auth-session-3",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=auth-session-3",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=auth-session-3",
-          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=auth-session-3",
-          "./js/supabaseClient.js": "./js/supabaseClient.js?v=auth-session-3",
-          "./js/session-ui.js": "./js/session-ui.js?v=auth-session-3",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=auth-session-3"
+          "./js/permissions.js": "./js/permissions.js?v=archive-1",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=archive-1",
+          "./js/auth-core.js": "./js/auth-core.js?v=auth-session-archive-1",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=auth-session-archive-1",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=auth-session-archive-1",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=auth-session-archive-1",
+          "./js/supabaseClient.js": "./js/supabaseClient.js?v=auth-session-archive-1",
+          "./js/session-ui.js": "./js/session-ui.js?v=auth-session-archive-1",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=auth-session-archive-1"
         }
       }
     </script>
-    <script type="module" src="./js/session-ui.js?v=auth-session-3"></script>
-    <script type="module" src="./js/operation-history.js?v=linked-review-1"></script>
+    <script type="module" src="./js/session-ui.js?v=auth-session-archive-1"></script>
+    <script type="module" src="./js/operation-history.js?v=archive-1"></script>
   </body>
 </html>

@@ -24,6 +24,10 @@ export async function changeEntry(group, action, line = null, values = null) {
 }
 export function entryError(error) {
   const m = error?.message || '';
+  if (['40P01', '40001'].includes(error?.code))
+    return 'تزامنت عملية أخرى. أعد تحميل المستند ثم أعد المحاولة.';
+  if (m.includes('ARCHIVED_DOCUMENT_RESTORE_FIRST'))
+    return 'الفاتورة مؤرشفة. استعدها من إدارة الأرشيف قبل تعديلها.';
   if (m.includes('RETURN_EXCEEDS_ORIGINAL'))
     return 'تجاوزت الكمية أو الأتواب المتاح للإرجاع في الفاتورة الأصلية.';
   if (m.includes('RETURN_ORIGINAL_MISMATCH'))

@@ -4,6 +4,7 @@ import { $, escapeHtml as esc, explainSupabaseError } from './shared.js';
 const access = await requireAccess();
 if (access.member.role !== 'admin') throw new Error('غير مسموح');
 const entities = {
+  archive: 'الأرشفة',
   items: 'المواد',
   stock_moves: 'حركات المخزون',
   customer_orders: 'الطلبات',
@@ -12,6 +13,8 @@ const entities = {
   invoice_quantity_review: 'تدقيق كميات الفواتير',
 };
 const actions = {
+  archive: 'أرشفة',
+  restore: 'استعادة من الأرشيف',
   insert: 'إضافة',
   update: 'تعديل',
   delete: 'حذف',
@@ -27,6 +30,10 @@ const actions = {
   settings: 'ضبط بداية التدقيق',
 };
 const fields = {
+  reason: 'السبب',
+  request: 'معرف العملية',
+  batch: 'دفعة الأرشفة',
+  entry: 'سجل الأرشفة',
   item_name: 'المادة',
   main_category: 'المجموعة الأساسية',
   sub_category: 'المجموعة الفرعية',
