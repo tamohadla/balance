@@ -4,7 +4,7 @@
  */
 import { createRequire } from 'node:module';
 import { readFile, readdir, open, realpath } from 'node:fs/promises';
-import { resolve, relative, dirname, basename } from 'node:path';
+import { resolve, relative, dirname, basename, sep, isAbsolute } from 'node:path';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
@@ -14,7 +14,8 @@ if (!dataArg || !catalogArg || !outputArg)
   throw Error('Usage: archive-rehearsal.mjs DATA_JSON CATALOG_JSON PRIVATE_RESULT_JSON');
 function outsideRepository(path) {
   const absolute = resolve(path);
-  if (!relative(root, absolute).startsWith('..'))
+  const remainder = relative(root, absolute);
+  if (remainder !== '..' && !remainder.startsWith('..' + sep) && !isAbsolute(remainder))
     throw Error('Rehearsal data must stay outside the repository');
   return absolute;
 }

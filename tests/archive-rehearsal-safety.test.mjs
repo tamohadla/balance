@@ -9,10 +9,11 @@ import { execFile } from 'node:child_process';
 const run = promisify(execFile);
 const root = resolve(import.meta.dirname, '..');
 
-for (const viaSymlink of [false, true]) {
-  test(`private replay output cannot target the checkout${viaSymlink ? ' through a directory symlink' : ''}`, async () => {
+for (const variant of ['direct', 'directory-symlink', 'double-dot-filename']) {
+  const viaSymlink = variant === 'directory-symlink';
+  test(`private replay output cannot target the checkout (${variant})`, async () => {
     const temporary = await mkdtemp(join(tmpdir(), 'archive-rehearsal-guard-'));
-    const filename = `.archive-private-${randomUUID()}.json`;
+    const filename = `${variant === 'double-dot-filename' ? '..archive-private-' : '.archive-private-'}${randomUUID()}.json`;
     const target = join(root, filename);
     try {
       // No production fixtures, driver installation or database are needed: the
