@@ -14,7 +14,7 @@ test('logical archive executes without changing source facts and guards all muta
  ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','A','Fabric kg','K','kg'),('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb','A','Fabric m','M','m');
  select public.create_stock_entry('cccccccc-cccc-4ccc-8ccc-cccccccccccc','purchase','manual',null,null,'[{"item_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","move_date":"2026-03-01","qty_main":100.123,"qty_rolls":10},{"item_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","move_date":"2026-04-01","qty_main":60.321,"qty_rolls":6}]');
  select public.create_stock_entry('dddddddd-dddd-4ddd-8ddd-dddddddddddd','sale','manual',null,null,'[{"item_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","move_date":"2026-05-01","qty_main":20.001,"qty_rolls":2}]');
- insert into public.stock_moves(type,item_id,move_date,qty_main_in,qty_rolls_in) values('adjustment','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','2026-01-01',3.777,1);
+ insert into public.stock_moves(type,item_id,move_date,qty_main_in,qty_rolls_in) values('adjustment','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','2026-01-01',3.77749,1);
  `);
     const snapshot = async () => {
       const result = {};
@@ -109,6 +109,25 @@ test('logical archive executes without changing source facts and guards all muta
       ),
       /ARCHIVED_DOCUMENT/,
     );
+    await assert.rejects(
+      db.query(
+        "update public.items set color_code='changed identity' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'",
+      ),
+      /ARCHIVED_DOCUMENT/,
+    );
+    await db.exec('begin');
+    await db.query(
+      "update public.items set item_name='Renamed fabric',main_category='Regrouped',sub_category='Reorganized' where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'",
+    );
+    assert.equal(
+      (
+        await db.query(
+          "select balance_main from public.inventory_balances where id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'",
+        )
+      ).rows[0].balance_main,
+      '83.899',
+    );
+    await db.exec('rollback');
     await db.exec('reset role');
     await assert.rejects(
       db.query(

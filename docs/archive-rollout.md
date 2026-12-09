@@ -60,8 +60,9 @@ raising the 5,000-document cap or expanding to other ERP modules.
 
 Historical item deletion is now explicitly rejected when movements or
 reconciliation lines exist; the existing cascading foreign keys are not rewritten.
-Changes to archived material identity/unit fields are blocked, while images,
-descriptions and activation flags may still change. Foreign keys to archive actors
+Changes to item IDs, unit types and color codes are blocked while the item has
+archived movements. Names, category/subcategory organization, images, descriptions
+and activation flags remain editable under the existing item permissions. Foreign keys to archive actors
 retain identity history; deactivate former actors rather than deleting their
 membership records.
 
@@ -177,3 +178,28 @@ post opening/compensating movements to undo an archive operation.
 
 Re-enabling after a code rollback requires a new migration restoring the gates and
 write grants. Do not recreate/drop metadata tables or discard retained history.
+
+## Approved redacted-data rehearsal
+
+`tests/native/archive-rehearsal.mjs` can rehearse an explicitly approved, redacted
+snapshot against the current source function/constraint/trigger/RLS definitions.
+It accepts data and schema JSON files outside the repository, verifies every item
+balance against the production reference before testing, applies the archive
+migration locally, compares source rows in both directions after archive/restore,
+and verifies item-history subtotals, return creation, new reconciliation and
+ordinary catalogue editing. Actual prices/contact data are not required: dependency
+rows are marked with synthetic values, so this is not a monetary-data replica.
+
+The runner only accepts the dedicated localhost cluster (`archive_test`, port
+55432, `/tmp/archive-pg-native`), never a production URL. Inputs are column-allowlisted;
+result paths cannot target the checkout or follow a final symlink. It drops its
+rehearsal database even on failure. Never commit its data, reports or preview CSVs.
+
+```sh
+node tests/native/archive-rehearsal.mjs /tmp/approved-stock.json /tmp/source-schema.json /tmp/private-rehearsal-result.json
+```
+
+A higher-precision legacy adjustment regression verifies that item-history current
+balance comes from `inventory_balances`, including its existing precision rules.
+Raw source quantities are not rounded or rewritten. Unit/code/ID changes remain
+blocked for archived material identities, while names and regrouping remain usable.

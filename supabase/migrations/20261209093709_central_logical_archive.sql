@@ -61,7 +61,8 @@ begin
    if tg_op='DELETE' and (exists(select from public.stock_moves where item_id=old.id) or exists(select from public.recon_lines where item_id=old.id)) then
      raise exception 'HISTORICAL_ITEM_DELETE_FORBIDDEN' using errcode='55000';
    end if;
-   if tg_op='UPDATE' and (a-'image_path'-'is_active'-'description') is distinct from (b-'image_path'-'is_active'-'description') then
+   -- Freeze inventory identity/dimension, while retaining ordinary catalogue editing.
+   if tg_op='UPDATE' and ((a->'id') is distinct from (b->'id') or (a->'unit_type') is distinct from (b->'unit_type') or (a->'color_code') is distinct from (b->'color_code')) then
      for v in select distinct m.entry_group_id from public.stock_moves m where m.item_id=old.id loop perform app_private.archive_assert_editable(v); end loop;
    end if;
  elsif tg_table_name='stock_entry_groups' then
@@ -251,6 +252,8 @@ end $$;
 revoke all on function public.archive_stock_list(jsonb,integer) from public,anon;
 grant execute on function public.archive_stock_list(jsonb,integer) to authenticated;
 
+-- Current balance comes from the existing canonical view, including its precision.
+-- The raw archived subtotal remains a display-only subtotal, not an opening entry.
 create function public.archive_item_history(p_item uuid,p_scope text default 'active',p_offset integer default 0,p_search text default '')
 returns jsonb language plpgsql stable security invoker set search_path='' as $$
 begin
@@ -261,7 +264,7 @@ begin
  from public.stock_moves m left join public.stock_entry_groups g on g.id=m.entry_group_id where m.item_id=p_item
  ), matching as(select * from history where (p_scope='all' or is_archived=(p_scope='archived')) and (nullif(p_search,'') is null or strpos(coalesce(stock_entry_groups->'sale_document'->>'number','')||' '||coalesce(stock_entry_groups->'sale_document'->>'original',''),p_search)>0)),
  page as(select * from matching order by move_date desc,created_at desc,id limit 50 offset p_offset)
- select jsonb_build_object('balance',(select jsonb_build_object('main',coalesce(sum(qty_main_in-qty_main_out),0),'rolls',coalesce(sum(qty_rolls_in-qty_rolls_out),0)) from history),
+ select jsonb_build_object('balance',coalesce((select jsonb_build_object('main',balance_main,'rolls',balance_rolls) from public.inventory_balances where id=p_item),jsonb_build_object('main',0,'rolls',0)),
  'archived_net',(select jsonb_build_object('main',coalesce(sum(qty_main_in-qty_main_out),0),'rolls',coalesce(sum(qty_rolls_in-qty_rolls_out),0)) from history where is_archived),
  'count',(select count(*) from matching),'rows',coalesce((select jsonb_agg(to_jsonb(page) order by move_date desc,created_at desc,id) from page),'[]')));
 end $$;
