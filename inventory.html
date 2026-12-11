@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./css/app.css?v=code-quality-1" />
 
     <link rel="stylesheet" href="./css/common.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/pages/inventory.css?v=toolbar-1" />
+    <link rel="stylesheet" href="./css/pages/inventory.css?v=group-strip-1" />
     <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
@@ -42,14 +42,19 @@
             aria-label="بحث عام في المخزون"
             placeholder="بحث في المواد والألوان والأكواد…"
           />
-          <div class="stock-control-pair">
-            <select id="filterMain" aria-label="المجموعة الرئيسية">
-              <option value="">المجموعة الرئيسية</option>
-            </select>
-            <select id="filterSub" aria-label="المجموعة الفرعية">
-              <option value="">المجموعة الفرعية</option>
-            </select>
+          <div
+            id="filterMain"
+            class="stock-group-strip"
+            role="group"
+            aria-label="المجموعة الرئيسية"
+          >
+            <button type="button" class="secondary" data-stock-group="" aria-pressed="true">
+              كل المجموعات
+            </button>
           </div>
+          <select id="filterSub" aria-label="المجموعة الفرعية">
+            <option value="">المجموعة الفرعية</option>
+          </select>
           <label class="stock-filter-line"
             >حالة الرصيد
             <select id="stockFilter">
@@ -256,7 +261,7 @@
         }
       }
     </script>
-    <script type="module" src="./js/inventory.js?v=toolbar-1"></script>
+    <script type="module" src="./js/inventory.js?v=group-strip-1"></script>
     <script type="module" src="./js/scrollTop.js?v=code-quality-1"></script>
     <script type="module" src="./js/session-ui.js?v=auth-session-archive-1"></script>
   </body>

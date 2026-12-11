@@ -526,6 +526,8 @@
 .inventory-controls .stock-filter-panel {
   position: static;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
   gap: 8px;
   margin: 0;
   padding: 10px;
@@ -571,4 +573,31 @@
 }
 .inventory-controls [hidden] {
   display: none;
+}
+
+.inventory-controls .stock-group-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 2px;
+  scrollbar-width: thin;
+}
+body.ui-page .stock-group-strip button.secondary {
+  flex: none;
+  width: auto;
+  max-width: 94%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-inline: 11px;
+}
+.inventory-controls .stock-group-strip button[aria-pressed='true'] {
+  color: #fff;
+  background: #145653;
+  border-color: #145653;
+}
+.inventory-controls .stock-group-strip button:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }

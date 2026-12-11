@@ -108,30 +108,52 @@ const historyDialogs = createInventoryHistory({
   onError: (error) => setMsg(msg, explainSupabaseError(error), false),
 });
 
-function buildFilterOptions() {
-  const mainSel = $('filterMain'),
-    subSel = $('filterSub');
-  const selectedMain = mainSel.value.trim(),
-    selectedSub = subSel.value.trim();
+const mainGroups = $('filterMain');
+const subGroup = $('filterSub');
+let selectedMain = '';
+
+function showSelectedGroup() {
+  for (const button of mainGroups.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.stockGroup === selectedMain));
+  }
+  const selected = mainGroups.querySelector('[aria-pressed="true"]');
+  if (!selected) return;
+  const strip = mainGroups.getBoundingClientRect();
+  const choice = selected.getBoundingClientRect();
+  if (choice.left < strip.left) mainGroups.scrollLeft += choice.left - strip.left;
+  else if (choice.right > strip.right) mainGroups.scrollLeft += choice.right - strip.right;
+}
+
+function buildMainGroups() {
   const { mains } = categoryOptions(allRows);
-  const options = (values, label) =>
-    `<option value="">${label}</option>` +
-    values
-      .map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`)
-      .join('');
-  mainSel.innerHTML = options(mains, 'المجموعة الرئيسية');
-  if (mains.includes(selectedMain)) mainSel.value = selectedMain;
-  const { subs } = categoryOptions(allRows, mainSel.value);
-  subSel.innerHTML = options(subs, 'المجموعة الفرعية');
-  subSel.value = subs.includes(selectedSub) ? selectedSub : '';
+  if (!mains.includes(selectedMain)) selectedMain = '';
+  const buttons = ['', ...mains].map((name) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'secondary';
+    button.dataset.stockGroup = name;
+    button.textContent = name || 'كل المجموعات';
+    return button;
+  });
+  mainGroups.replaceChildren(...buttons);
+  showSelectedGroup();
+}
+
+function buildSubGroups(selectedSub = subGroup.value) {
+  const { subs } = categoryOptions(allRows, selectedMain);
+  subGroup.replaceChildren(
+    new Option('المجموعة الفرعية', ''),
+    ...subs.map((name) => new Option(name, name)),
+  );
+  subGroup.value = subs.includes(selectedSub) ? selectedSub : '';
 }
 
 function currentFilters() {
   return {
     search: $('search').value,
     preset: $('preset').value,
-    main: $('filterMain').value.trim(),
-    sub: $('filterSub').value.trim(),
+    main: selectedMain,
+    sub: subGroup.value,
     scope: $('scope').value,
     unit: $('stockUnit').value,
     item: new URL(location.href).searchParams.get('item'),
@@ -298,13 +320,10 @@ async function loadData() {
       ...r,
       preorder_count: preordersByItem.get(r.id)?.count || 0,
     }));
-    buildFilterOptions();
-    if (initialViewPending) {
-      $('filterMain').value = initialParams.get('main') || '';
-      buildFilterOptions();
-      $('filterSub').value = initialParams.get('sub') || '';
-      initialViewPending = false;
-    }
+    if (initialViewPending) selectedMain = initialParams.get('main') || '';
+    buildMainGroups();
+    buildSubGroups(initialViewPending ? initialParams.get('sub') || '' : subGroup.value);
+    initialViewPending = false;
     applyFiltersAndRender();
     setMsg(msg, '', true);
     $('lastStockUpdate').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
@@ -328,11 +347,15 @@ $('scope').addEventListener('change', () => {
   applyFiltersAndRender();
 });
 
-$('filterMain').addEventListener('change', () => {
-  buildFilterOptions();
+mainGroups.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-stock-group]');
+  if (!button || button.dataset.stockGroup === selectedMain) return;
+  selectedMain = button.dataset.stockGroup;
+  showSelectedGroup();
+  buildSubGroups();
   applyFiltersAndRender();
 });
-$('filterSub').addEventListener('change', applyFiltersAndRender);
+subGroup.addEventListener('change', applyFiltersAndRender);
 
 stockFilter.addEventListener('change', () => {
   if (stockFilter.value === 'inactive_stock') $('scope').value = 'inactive';
@@ -353,9 +376,9 @@ $('btnClearFilters').addEventListener('click', () => {
   $('scope').value = 'active';
   $('preset').value = 'default';
   $('search').value = '';
-  $('filterMain').value = '';
-  buildFilterOptions();
-  $('filterSub').value = '';
+  selectedMain = '';
+  showSelectedGroup();
+  buildSubGroups('');
   stockFilter.value = 'all';
   LOW_STOCK_ROLLS_THRESHOLD = 10;
   $('stockThreshold').value = 10;

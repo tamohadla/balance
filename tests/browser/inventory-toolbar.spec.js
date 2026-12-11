@@ -76,8 +76,16 @@ test('inventory filters keep their existing results and restore linked and saved
   await page.locator('#stockThreshold').press('Tab');
   await expect.poll(() => names(page)).toEqual(['الفا', 'بيتا']);
   await page.locator('#stockUnit').selectOption('kg');
-  await page.locator('#filterMain').selectOption('أقمشة');
+  const main = page.getByRole('group', { name: 'المجموعة الرئيسية' });
+  const fabric = main.getByRole('button', { name: 'أقمشة' });
+  await fabric.click();
+  await expect(fabric).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#filterSub option')).toHaveText(['المجموعة الفرعية', 'ريب', 'قطن']);
+  await page.locator('#filterSub').selectOption('قطن');
+  await main.getByRole('button', { name: 'مستورد' }).click();
+  await expect(page.locator('#filterSub option')).toHaveText(['المجموعة الفرعية', 'لينن']);
+  await expect(page.locator('#filterSub')).toHaveValue('');
+  await fabric.press('Enter');
   await page.locator('#filterSub').selectOption('قطن');
   await page.locator('#search').fill('101');
   await page.locator('#preset').selectOption('most_rolls');
@@ -89,8 +97,14 @@ test('inventory filters keep their existing results and restore linked and saved
   await page.goto('/inventory.html');
   await expect.poll(() => names(page)).toEqual(['الفا']);
   await expect(page.locator('#preset')).toHaveValue('most_rolls');
+  await expect(fabric).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#filterSub')).toHaveValue('قطن');
   await expect(page.locator('#stockThreshold')).toHaveValue('11');
   await page.locator('#btnClearFilters').click();
+  await expect(main.getByRole('button', { name: 'كل المجموعات' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(filter).toHaveValue('all');
   await expect(page.locator('#stockThreshold')).toHaveValue('10');
   await expect(page.locator('#stockAdvancedStatus')).toBeHidden();
@@ -104,7 +118,10 @@ test('inventory filters keep their existing results and restore linked and saved
 });
 
 test('inventory shows compact controls and exports only the filtered rows', async ({ page }) => {
-  await mockBackend(page, { materialRows });
+  const groups = Array.from({ length: 8 }, (_, index) =>
+    material('extra-' + index, 4, 5, { main_category: 'مجموعة اختبار ' + index }),
+  );
+  await mockBackend(page, { materialRows: [...materialRows, ...groups] });
   await page.setViewportSize({ width: 360, height: 820 });
   await page.addInitScript(() => {
     const originalClick = HTMLAnchorElement.prototype.click;
@@ -123,7 +140,9 @@ test('inventory shows compact controls and exports only the filtered rows', asyn
   expect((await preview.boundingBox()).y).toBe((await csv.boundingBox()).y);
   const main = page.locator('#filterMain');
   const sub = page.locator('#filterSub');
-  expect((await main.boundingBox()).y).toBe((await sub.boundingBox()).y);
+  expect((await main.boundingBox()).y).toBeLessThan((await sub.boundingBox()).y);
+  expect(await main.evaluate((node) => node.scrollWidth > node.clientWidth)).toBe(true);
+  await expect(main.getByRole('button').first()).toHaveText('كل المجموعات');
   expect(await controls.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
   for (const width of [360, 1366]) {
     await page.setViewportSize({ width, height: 820 });
