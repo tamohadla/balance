@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./css/app.css?v=code-quality-1" />
 
     <link rel="stylesheet" href="./css/common.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/pages/inventory.css?v=code-quality-1" />
+    <link rel="stylesheet" href="./css/pages/inventory.css?v=toolbar-1" />
     <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
@@ -24,126 +24,98 @@
       ><noscript>يرجى تفعيل JavaScript.</noscript>
     </div>
     <div class="container">
-      <div class="inventory-heading">
-        <div>
-          <h1>متابعة المخزون</h1>
-          <p>الرصيد الفعلي والطلبات القائمة في مكان واحد.</p>
-          <small id="lastStockUpdate"></small>
+      <section class="inventory-controls" aria-label="أدوات المخزون">
+        <div class="stock-heading">
+          <div>
+            <h1>المخزون</h1>
+            <small id="lastStockUpdate" role="status"></small>
+          </div>
+          <button id="btnReload" type="button" class="secondary">تحديث</button>
         </div>
-        <div class="inventory-tools">
-          <a href="preorders.html">+ إنشاء طلب</a
-          ><a href="purchases.html" data-stock-admin>إدخال مشتريات</a
-          ><a href="sales.html" data-stock-admin>إدخال مبيعات</a
-          ><button id="exportStock" type="button" class="secondary">تنزيل النتائج CSV</button>
+        <div class="stock-control-pair" id="stockExports" hidden>
           <button id="previewStock" type="button" class="secondary" disabled>معاينة الجرد</button>
+          <button id="exportStock" type="button" class="secondary">تنزيل CSV</button>
         </div>
-      </div>
-      <div id="inventoryMetrics" class="inventory-metrics"></div>
-
-      <nav class="card page-nav">
-        <a href="./items.html">المواد</a>
-        <a href="./purchases.html">مشتريات</a>
-        <a href="./sales.html">مبيعات</a>
-        <a href="./inventory.html">متابعة المخزون</a>
-        <a href="./preorders.html">طلبات مبدئية</a>
-        <a href="./orders.html">الطلبات</a>
-        <a href="./reconciliation.html">تسوية شهرية</a>
-        <a href="./adjustments.html">سجل التسويات</a>
-        <a href="./import-printed.html">استيراد مواد مطبوع</a>
-        <a href="./color-names.html">تحديث أسماء الألوان</a>
-        <a href="./import-batches.html" target="_blank" rel="noopener noreferrer"
-          >استيراد مشتريات و مبيعات</a
-        >
-      </nav>
-
-      <div class="card inventory-filter-panel">
-        <div class="toolbar">
-          <input id="search" placeholder="بحث عام لكل الأعمدة..." />
-          <select id="scope">
-            <option value="active">المواد النشطة</option>
-            <option value="all">كل المواد</option>
-            <option value="inactive">المواد الموقوفة</option>
-          </select>
-
-          <select id="stockUnit" aria-label="وحدة القياس">
-            <option value="">كل الوحدات</option>
-            <option value="kg">كيلو</option>
-            <option value="m">متر</option></select
-          ><select id="preset">
+        <div class="card stock-filter-panel">
+          <input
+            id="search"
+            aria-label="بحث عام في المخزون"
+            placeholder="بحث في المواد والألوان والأكواد…"
+          />
+          <div class="stock-control-pair">
+            <select id="filterMain" aria-label="المجموعة الرئيسية">
+              <option value="">المجموعة الرئيسية</option>
+            </select>
+            <select id="filterSub" aria-label="المجموعة الفرعية">
+              <option value="">المجموعة الفرعية</option>
+            </select>
+          </div>
+          <label class="stock-filter-line"
+            >حالة الرصيد
+            <select id="stockFilter">
+              <option value="all">كل المواد</option>
+              <option value="positive_rolls">رصيدها أكبر من صفر</option>
+              <option value="has_orders">عليها طلبات</option>
+              <option value="zero_rolls">رصيدها صفر</option>
+              <option value="low_stock">رصيدها منخفض</option>
+              <option value="negative">رصيد سالب</option>
+              <option value="shortage">عجز عن الطلبات</option>
+              <option value="inactive_stock">متوقفة ولها رصيد</option>
+              <option value="idle_30">بدون حركة 30 يومًا</option>
+              <option value="idle_60">بدون حركة 60 يومًا</option>
+              <option value="idle_90">بدون حركة 90 يومًا</option>
+            </select>
+          </label>
+          <div class="stock-filter-actions">
+            <button
+              id="stockAdvancedToggle"
+              type="button"
+              class="secondary"
+              aria-expanded="false"
+              aria-controls="stockAdvanced"
+            >
+              الفلاتر المتقدمة <span id="stockAdvancedStatus" hidden>مفعّلة</span>
+            </button>
+            <button id="btnClearFilters" type="button" class="secondary">مسح الفلاتر</button>
+          </div>
+          <div id="stockAdvanced" hidden>
+            <div class="stock-control-pair">
+              <label
+                >حالة النشاط
+                <select id="scope">
+                  <option value="active">المواد النشطة</option>
+                  <option value="inactive">المواد المتوقفة</option>
+                  <option value="all">جميع المواد</option>
+                </select>
+              </label>
+              <label
+                >وحدة القياس
+                <select id="stockUnit">
+                  <option value="">كل الوحدات</option>
+                  <option value="kg">كيلوغرام</option>
+                  <option value="m">متر</option>
+                </select>
+              </label>
+            </div>
+            <label class="stock-filter-line"
+              >حد الرصيد المنخفض (ثوب)
+              <input id="stockThreshold" type="number" min="1" max="100000" step="1" value="10" />
+            </label>
+          </div>
+        </div>
+        <label class="stock-filter-line"
+          >الترتيب
+          <select id="preset">
             <option value="default" selected>ترتيب افتراضي</option>
             <option value="purchase_newest">الأحدث شراءً أولًا</option>
             <option value="purchase_oldest">الأقدم شراءً أولًا</option>
             <option value="most_qty_in_item">الأكثر كمية داخل الصنف</option>
             <option value="most_rolls">الأكبر أثواب</option>
           </select>
-
-          <button id="btnReload" class="secondary">تحديث</button>
-        </div>
-
-        <div class="quick-filters" id="quickFilters">
-          <button type="button" class="secondary active" data-qf="all" aria-pressed="true">
-            كل المواد
-          </button>
-          <button type="button" class="secondary" data-qf="has_orders" aria-pressed="false">
-            عليها طلبات
-          </button>
-          <button type="button" class="secondary" data-qf="positive_rolls" aria-pressed="false">
-            رصيدها أكبر من 0
-          </button>
-          <button type="button" class="secondary" data-qf="zero_rolls" aria-pressed="false">
-            رصيدها صفر
-          </button>
-          <button type="button" class="secondary" data-qf="negative" aria-pressed="false">
-            رصيد سالب</button
-          ><button type="button" class="secondary" data-qf="shortage" aria-pressed="false">
-            عجز عن الطلبات</button
-          ><button type="button" class="secondary" data-qf="low_stock" aria-pressed="false">
-            رصيدها منخفض
-          </button>
-          <button type="button" class="secondary" data-qf="inactive_stock" aria-pressed="false">
-            موقوفة ولها رصيد
-          </button>
-          <button type="button" class="secondary" data-qf="idle_30" aria-pressed="false">
-            بدون حركة 30 يومًا
-          </button>
-          <button type="button" class="secondary" data-qf="idle_60" aria-pressed="false">
-            بدون حركة 60 يومًا
-          </button>
-          <button type="button" class="secondary" data-qf="idle_90" aria-pressed="false">
-            بدون حركة 90 يومًا
-          </button>
-        </div>
-
-        <div class="toolbar inventory-category-filters">
-          <select id="filterMain">
-            <option value="">الكل</option>
-          </select>
-          <select id="filterSub">
-            <option value="">الكل</option>
-          </select>
-          <button id="btnClearFilters" class="secondary">مسح الفلترة والبحث</button>
-        </div>
-
-        <small class="muted"
-          >حد الرصيد المنخفض: أقل من <span id="lowStockThresholdLabel"></span> أثواب مع استبعاد
-          الصفر والسالب.
-          <label class="threshold-control"
-            >تعديل الحد
-            <input
-              id="stockThreshold"
-              type="number"
-              min="1"
-              max="100000"
-              step="1"
-              value="10" /></label
-        ></small>
-      </div>
+        </label>
+      </section>
 
       <div class="card inventory-list-card">
-        <p class="muted">
-          الطلبات القائمة تشمل المسودات والمؤكدة وبانتظار المبيعات. الرصيد بعد الطلبات تقديري
-          بالأثواب، ولا يخصم حركة مخزون.
-        </p>
         <p id="inventoryEmpty" hidden>لا توجد مواد مطابقة. يمكنك مسح الفلاتر لإظهار المواد.</p>
         <div class="tableWrap inventory-table">
           <table>
@@ -163,7 +135,6 @@
           </table>
         </div>
 
-        <div id="summary" class="muted" style="margin-top: 8px"></div>
         <p id="msg" class="msg"></p>
       </div>
 
@@ -285,7 +256,7 @@
         }
       }
     </script>
-    <script type="module" src="./js/inventory.js?v=archive-1"></script>
+    <script type="module" src="./js/inventory.js?v=toolbar-1"></script>
     <script type="module" src="./js/scrollTop.js?v=code-quality-1"></script>
     <script type="module" src="./js/session-ui.js?v=auth-session-archive-1"></script>
   </body>

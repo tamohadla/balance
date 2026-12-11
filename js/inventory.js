@@ -83,14 +83,10 @@ if (keysLookUnchanged(SUPABASE_URL, SUPABASE_ANON_KEY)) {
 
 const tbody = $('tbody');
 const rowActions = createActionMenu({ root: tbody, onSelect: handleItemAction });
-const summaryEl = $('summary');
-const lowStockThresholdLabel = $('lowStockThresholdLabel');
-if (lowStockThresholdLabel) lowStockThresholdLabel.textContent = String(LOW_STOCK_ROLLS_THRESHOLD);
-
 let allRows = [];
-let quickFilter = STOCK_FILTERS.includes(initialParams.get('filter'))
-  ? initialParams.get('filter')
-  : 'all';
+const stockFilter = $('stockFilter');
+const initialFilter = initialParams.get('filter');
+stockFilter.value = STOCK_FILTERS.includes(initialFilter) ? initialFilter : 'all';
 let preordersByItem = new Map();
 let preorderDetailsByItem = new Map();
 
@@ -118,15 +114,15 @@ function buildFilterOptions() {
   const selectedMain = mainSel.value.trim(),
     selectedSub = subSel.value.trim();
   const { mains } = categoryOptions(allRows);
-  const options = (values) =>
-    '<option value="">الكل</option>' +
+  const options = (values, label) =>
+    `<option value="">${label}</option>` +
     values
       .map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`)
       .join('');
-  mainSel.innerHTML = options(mains);
+  mainSel.innerHTML = options(mains, 'المجموعة الرئيسية');
   if (mains.includes(selectedMain)) mainSel.value = selectedMain;
   const { subs } = categoryOptions(allRows, mainSel.value);
-  subSel.innerHTML = options(subs);
+  subSel.innerHTML = options(subs, 'المجموعة الفرعية');
   subSel.value = subs.includes(selectedSub) ? selectedSub : '';
 }
 
@@ -139,7 +135,7 @@ function currentFilters() {
     scope: $('scope').value,
     unit: $('stockUnit').value,
     item: new URL(location.href).searchParams.get('item'),
-    quickFilter,
+    quickFilter: stockFilter.value,
     threshold: LOW_STOCK_ROLLS_THRESHOLD,
   };
 }
@@ -154,23 +150,12 @@ function applyFiltersAndRender() {
     isAdmin,
     itemStatusBusy,
   });
-  summaryEl.textContent = view.summaryText(visibleRows);
   $('previewStock').disabled = visibleRows.length === 0;
-  $('inventoryMetrics').innerHTML = view.metricsHtml(visibleRows);
   $('inventoryEmpty').hidden = visibleRows.length > 0;
   history.replaceState(null, '', inventoryViewUrl(location.href, filters));
   saveView();
-  setMsg(msg, `تم العرض: ${visibleRows.length} مادة`, true);
-}
-
-function syncQuickFilters() {
-  const root = $('quickFilters');
-  if (!root) return;
-  root.querySelectorAll('button[data-qf]').forEach((btn) => {
-    const isActive = btn.dataset.qf === quickFilter;
-    btn.classList.toggle('active', isActive);
-    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-  });
+  $('stockAdvancedStatus').hidden =
+    filters.scope === 'active' && !filters.unit && filters.threshold === 10;
 }
 
 function closeModal(id) {
@@ -320,8 +305,8 @@ async function loadData() {
       $('filterSub').value = initialParams.get('sub') || '';
       initialViewPending = false;
     }
-    syncQuickFilters();
     applyFiltersAndRender();
+    setMsg(msg, '', true);
     $('lastStockUpdate').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
   } catch (ex) {
     setMsg(msg, 'تعذر تحديث البيانات. ' + explainSupabaseError(ex), false);
@@ -337,7 +322,11 @@ $('search').addEventListener('input', () => {
   searchTimer = setTimeout(applyFiltersAndRender, 200);
 });
 $('preset').addEventListener('change', applyFiltersAndRender);
-$('scope').addEventListener('change', applyFiltersAndRender);
+$('scope').addEventListener('change', () => {
+  if ($('scope').value === 'active' && stockFilter.value === 'inactive_stock')
+    stockFilter.value = 'all';
+  applyFiltersAndRender();
+});
 
 $('filterMain').addEventListener('change', () => {
   buildFilterOptions();
@@ -345,13 +334,15 @@ $('filterMain').addEventListener('change', () => {
 });
 $('filterSub').addEventListener('change', applyFiltersAndRender);
 
-$('quickFilters').addEventListener('click', (e) => {
-  const btn = e.target.closest('button[data-qf]');
-  if (!btn) return;
-  quickFilter = btn.dataset.qf || 'all';
-  if (quickFilter === 'inactive_stock') $('scope').value = 'inactive';
-  syncQuickFilters();
+stockFilter.addEventListener('change', () => {
+  if (stockFilter.value === 'inactive_stock') $('scope').value = 'inactive';
   applyFiltersAndRender();
+});
+
+$('stockAdvancedToggle').addEventListener('click', (event) => {
+  const advanced = $('stockAdvanced');
+  advanced.hidden = !advanced.hidden;
+  event.currentTarget.setAttribute('aria-expanded', String(!advanced.hidden));
 });
 
 $('btnClearFilters').addEventListener('click', () => {
@@ -365,8 +356,9 @@ $('btnClearFilters').addEventListener('click', () => {
   $('filterMain').value = '';
   buildFilterOptions();
   $('filterSub').value = '';
-  quickFilter = 'all';
-  syncQuickFilters();
+  stockFilter.value = 'all';
+  LOW_STOCK_ROLLS_THRESHOLD = 10;
+  $('stockThreshold').value = 10;
   applyFiltersAndRender();
 });
 
@@ -441,7 +433,6 @@ $('stockThreshold').addEventListener('change', () => {
     Math.max(1, Number($('stockThreshold').value) || 10),
   );
   $('stockThreshold').value = LOW_STOCK_ROLLS_THRESHOLD;
-  lowStockThresholdLabel.textContent = LOW_STOCK_ROLLS_THRESHOLD;
   applyFiltersAndRender();
 });
 $('previewStock').onclick = () => {
@@ -476,12 +467,14 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !adjustBusy)
     ['movesModal', 'ordersModal', 'adjustModal', 'imageModal'].forEach(closeModal);
 });
-if (!canWrite) document.querySelectorAll('[data-stock-admin]').forEach((n) => (n.hidden = true));
+$('stockExports').hidden = !allowed(access.member, 'action_export');
 if (['kg', 'm'].includes(initialParams.get('unit')))
   $('stockUnit').value = initialParams.get('unit');
 $('stockUnit').onchange = applyFiltersAndRender;
 if (['all', 'inactive'].includes(initialParams.get('scope')))
   $('scope').value = initialParams.get('scope');
+if (stockFilter.value === 'inactive_stock' && $('scope').value === 'active')
+  $('scope').value = 'inactive';
 let initialViewPending = true;
 $('search').value = initialParams.get('search') || '';
 if ([...$('preset').options].some((o) => o.value === initialParams.get('sort')))

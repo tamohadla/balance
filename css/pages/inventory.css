@@ -495,3 +495,80 @@
     min-height: 44px;
   }
 }
+
+/* These rules are limited to the controls above the stock list. */
+.inventory-controls {
+  display: grid;
+  gap: 10px;
+  margin-block-end: 12px;
+}
+.inventory-controls .stock-heading,
+.inventory-controls .stock-filter-actions,
+.inventory-controls .stock-filter-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.inventory-controls h1 {
+  margin: 0;
+  font-size: 23px;
+}
+.inventory-controls small {
+  color: #627581;
+  font-size: 12px;
+}
+.inventory-controls .stock-control-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.inventory-controls .stock-filter-panel {
+  position: static;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px;
+  border-radius: 6px;
+}
+.inventory-controls :is(input, select, button) {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  border-radius: 5px;
+}
+.inventory-controls .stock-heading button,
+.inventory-controls .stock-filter-actions button {
+  width: auto;
+}
+.inventory-controls .stock-filter-line select,
+.inventory-controls .stock-filter-line input {
+  width: auto;
+  flex: 1 1 0;
+}
+.inventory-controls .stock-filter-line input {
+  max-width: 100px;
+}
+.inventory-controls .stock-filter-actions {
+  border-top: 1px solid var(--ui-line);
+  padding-top: 4px;
+}
+.inventory-controls .stock-filter-actions button {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding-inline: 4px;
+}
+.inventory-controls #stockAdvancedStatus {
+  color: #086d66;
+  font-size: 11px;
+  margin-inline-start: 4px;
+}
+.inventory-controls #stockAdvanced:not([hidden]) {
+  display: grid;
+  gap: 8px;
+}
+.inventory-controls [hidden] {
+  display: none;
+}
