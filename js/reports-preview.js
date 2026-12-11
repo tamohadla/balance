@@ -762,7 +762,7 @@ function paintResults() {
   const count = visibleReportRows(visibleCount, displayRows.length);
   const rows = displayRows.slice(0, count);
   const cards = compact && resultLayout() === 'cards';
-  if (compact) $('resultLayout').value = cards ? 'cards' : 'table';
+  if (compact) markResultLayout(cards ? 'cards' : 'table');
   $('reportResult').innerHTML = displayRows.length
     ? cards
       ? renderReportCards(rows, cardView())
@@ -1015,11 +1015,18 @@ function bind() {
     });
 }
 
+function markResultLayout(layout) {
+  for (const button of $('resultLayout').querySelectorAll('button'))
+    button.setAttribute('aria-pressed', String(button.dataset.layout === layout));
+}
+
 function bindCompactControls() {
   $('compactExports').hidden = !canExport;
-  $('resultLayout').value = resultLayout();
-  $('resultLayout').onchange = (event) => {
-    layoutPreference = event.currentTarget.value;
+  markResultLayout(resultLayout());
+  $('resultLayout').onclick = (event) => {
+    const button = event.target.closest('button[data-layout]');
+    if (!button || button.dataset.layout === resultLayout()) return;
+    layoutPreference = button.dataset.layout;
     try {
       localStorage.setItem(layoutStorageKey, layoutPreference);
     } catch {

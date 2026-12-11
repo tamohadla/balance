@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
     <link rel="stylesheet" href="css/controls.css" />
-    <link rel="stylesheet" href="css/pages/reports-preview.css?v=result-cards-1" />
+    <link rel="stylesheet" href="css/pages/reports-preview.css?v=result-controls-1" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -159,38 +159,31 @@
           aria-label="إجماليات التقرير"
         ></section>
       </div>
-      <div class="report-viewbar">
-        <label class="compact-mode"
-          >عرض التقرير
-          <select id="reportMode">
+      <div class="report-viewbar compact-result-controls">
+        <div class="report-result-controls-row report-result-view-controls">
+          <div id="resultLayout" role="group" aria-label="شكل النتائج">
+            <button type="button" data-layout="table" aria-pressed="false">جدول</button>
+            <button type="button" data-layout="cards" aria-pressed="false">بطاقات</button>
+          </div>
+          <select id="reportMode" aria-label="عرض التقرير">
             <option value="groups">حسب المجموعات</option>
             <option value="items">الأصناف المجمّعة</option>
             <option value="parties">مجمّع حسب المورد</option>
             <option value="subcategories">مجمّع حسب المجموعة الفرعية</option>
           </select>
-        </label>
-        <label class="compact-mode"
-          >شكل النتائج
-          <select id="resultLayout">
-            <option value="cards">بطاقات</option>
-            <option value="table">جدول</option>
-          </select>
-        </label>
-        <button id="toggleAllDetails" type="button" class="btn-quiet" aria-pressed="false">
-          فتح كل التفاصيل
-        </button>
-        <div class="viewbar-options">
-          <label
-            >الترتيب
-            <select id="sort">
-              <option value="recent">الأحدث أولًا</option>
-              <option value="qty">الأكبر كمية</option>
-              <option value="rolls">الأكثر أثوابًا</option>
-              <option value="name">اسم الصنف</option>
-            </select></label
-          >
-          <span id="resultCount" class="report-count"></span>
         </div>
+        <div class="report-result-controls-row">
+          <button id="toggleAllDetails" type="button" class="btn-quiet" aria-pressed="false">
+            فتح كل التفاصيل
+          </button>
+          <select id="sort" aria-label="ترتيب النتائج">
+            <option value="recent">الأحدث أولًا</option>
+            <option value="qty">الأكبر كمية</option>
+            <option value="rolls">الأكثر أثوابًا</option>
+            <option value="name">اسم الصنف</option>
+          </select>
+        </div>
+        <span id="resultCount" class="report-count"></span>
       </div>
       <div id="reportResult" aria-live="polite"></div>
       <div id="printReportResult" class="report-print-result"></div>
@@ -221,6 +214,6 @@
       }
     </script>
     <script type="module" src="js/session-ui.js?v=auth-session-archive-1"></script>
-    <script type="module" src="js/reports-preview.js?v=result-cards-1"></script>
+    <script type="module" src="js/reports-preview.js?v=result-controls-1"></script>
   </body>
 </html>
