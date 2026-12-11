@@ -120,6 +120,18 @@ for (const [pageName, kind] of [
       await expect(page.locator('#loadStatus')).toContainText('آخر تحديث');
     }
     await page.locator('#customPeriod').click();
+    for (const id of ['fromDate', 'toDate']) {
+      const dims = await page.locator('#' + id).evaluate((input) => {
+        const field = input.getBoundingClientRect();
+        const column = input.parentElement.getBoundingClientRect();
+        return {
+          height: field.height,
+          fits: field.left >= column.left && field.right <= column.right,
+        };
+      });
+      expect(dims).toEqual({ height: 38, fits: true });
+    }
+
     await page.locator('#fromDate').fill('2026-12-11');
     await page.locator('#applyDate').click();
     await expect(page.locator('#summaryLines')).toHaveText('2');

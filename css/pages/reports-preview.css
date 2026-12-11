@@ -613,6 +613,22 @@
 .compact-tools .period-btn {
   white-space: nowrap;
 }
+/* Fit native date controls inside both grid columns, including mobile Safari. */
+.compact-report.ui-page .compact-tools #customDates input[type='date'] {
+  appearance: none;
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 38px;
+  min-block-size: 38px;
+  padding: 4px 8px;
+}
+.compact-tools #customDates input::-webkit-date-and-time-value {
+  min-inline-size: 0;
+  margin: 0;
+  text-align: start;
+}
 .compact-tools #applyDate {
   grid-column: 1 / -1;
   justify-self: start;
