@@ -109,43 +109,39 @@ const historyDialogs = createInventoryHistory({
 });
 
 const mainGroups = $('filterMain');
-const subGroup = $('filterSub');
+const subGroups = $('filterSub');
 let selectedMain = '';
+let selectedSub = '';
 
-function showSelectedGroup() {
-  for (const button of mainGroups.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(button.dataset.stockGroup === selectedMain));
+function showSelectedGroup(groups, value) {
+  for (const button of groups.querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', String(button.dataset.stockGroup === value));
   }
-  const selected = mainGroups.querySelector('[aria-pressed="true"]');
+  const selected = groups.querySelector('[aria-pressed="true"]');
   if (!selected) return;
-  const strip = mainGroups.getBoundingClientRect();
+  const strip = groups.getBoundingClientRect();
   const choice = selected.getBoundingClientRect();
-  if (choice.left < strip.left) mainGroups.scrollLeft += choice.left - strip.left;
-  else if (choice.right > strip.right) mainGroups.scrollLeft += choice.right - strip.right;
+  if (choice.left < strip.left) groups.scrollLeft += choice.left - strip.left;
+  else if (choice.right > strip.right) groups.scrollLeft += choice.right - strip.right;
 }
 
-function buildMainGroups() {
-  const { mains } = categoryOptions(allRows);
-  if (!mains.includes(selectedMain)) selectedMain = '';
-  const buttons = ['', ...mains].map((name) => {
+function buildGroupStrip(groups, names, allLabel, selected) {
+  const buttons = ['', ...names].map((name) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'secondary';
     button.dataset.stockGroup = name;
-    button.textContent = name || 'كل المجموعات';
+    button.textContent = name || allLabel;
     return button;
   });
-  mainGroups.replaceChildren(...buttons);
-  showSelectedGroup();
+  groups.replaceChildren(...buttons);
+  showSelectedGroup(groups, selected);
 }
 
-function buildSubGroups(selectedSub = subGroup.value) {
+function buildSubGroups() {
   const { subs } = categoryOptions(allRows, selectedMain);
-  subGroup.replaceChildren(
-    new Option('المجموعة الفرعية', ''),
-    ...subs.map((name) => new Option(name, name)),
-  );
-  subGroup.value = subs.includes(selectedSub) ? selectedSub : '';
+  if (!subs.includes(selectedSub)) selectedSub = '';
+  buildGroupStrip(subGroups, subs, 'كل المجموعات الفرعية', selectedSub);
 }
 
 function currentFilters() {
@@ -153,7 +149,7 @@ function currentFilters() {
     search: $('search').value,
     preset: $('preset').value,
     main: selectedMain,
-    sub: subGroup.value,
+    sub: selectedSub,
     scope: $('scope').value,
     unit: $('stockUnit').value,
     item: new URL(location.href).searchParams.get('item'),
@@ -177,7 +173,10 @@ function applyFiltersAndRender() {
   history.replaceState(null, '', inventoryViewUrl(location.href, filters));
   saveView();
   $('stockAdvancedStatus').hidden =
-    filters.scope === 'active' && !filters.unit && filters.threshold === 10;
+    filters.quickFilter === 'all' &&
+    filters.scope === 'active' &&
+    !filters.unit &&
+    filters.threshold === 10;
 }
 
 function closeModal(id) {
@@ -320,9 +319,14 @@ async function loadData() {
       ...r,
       preorder_count: preordersByItem.get(r.id)?.count || 0,
     }));
-    if (initialViewPending) selectedMain = initialParams.get('main') || '';
-    buildMainGroups();
-    buildSubGroups(initialViewPending ? initialParams.get('sub') || '' : subGroup.value);
+    if (initialViewPending) {
+      selectedMain = initialParams.get('main') || '';
+      selectedSub = initialParams.get('sub') || '';
+    }
+    const { mains } = categoryOptions(allRows);
+    if (!mains.includes(selectedMain)) selectedMain = '';
+    buildGroupStrip(mainGroups, mains, 'كل المجموعات', selectedMain);
+    buildSubGroups();
     initialViewPending = false;
     applyFiltersAndRender();
     setMsg(msg, '', true);
@@ -351,11 +355,17 @@ mainGroups.addEventListener('click', (event) => {
   const button = event.target.closest('button[data-stock-group]');
   if (!button || button.dataset.stockGroup === selectedMain) return;
   selectedMain = button.dataset.stockGroup;
-  showSelectedGroup();
+  showSelectedGroup(mainGroups, selectedMain);
   buildSubGroups();
   applyFiltersAndRender();
 });
-subGroup.addEventListener('change', applyFiltersAndRender);
+subGroups.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-stock-group]');
+  if (!button || button.dataset.stockGroup === selectedSub) return;
+  selectedSub = button.dataset.stockGroup;
+  showSelectedGroup(subGroups, selectedSub);
+  applyFiltersAndRender();
+});
 
 stockFilter.addEventListener('change', () => {
   if (stockFilter.value === 'inactive_stock') $('scope').value = 'inactive';
@@ -377,8 +387,9 @@ $('btnClearFilters').addEventListener('click', () => {
   $('preset').value = 'default';
   $('search').value = '';
   selectedMain = '';
-  showSelectedGroup();
-  buildSubGroups('');
+  showSelectedGroup(mainGroups, selectedMain);
+  selectedSub = '';
+  buildSubGroups();
   stockFilter.value = 'all';
   LOW_STOCK_ROLLS_THRESHOLD = 10;
   $('stockThreshold').value = 10;
