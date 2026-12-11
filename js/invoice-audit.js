@@ -685,6 +685,8 @@ filters.addEventListener('submit', async (event) => {
     failure(error);
   }
 });
+const initialState = new URLSearchParams(location.search).get('state');
+if (['pending', 'correction'].includes(initialState)) filters.elements.state.value = initialState;
 try {
   await loadList();
 } catch (error) {

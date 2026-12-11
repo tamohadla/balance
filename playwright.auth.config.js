@@ -23,5 +23,16 @@ export default defineConfig({
           : {},
       },
     },
+    {
+      name: 'dashboard-webkit',
+      testMatch: 'dashboard.spec.js',
+      use: {
+        ...devices['iPhone 13'],
+        browserName: 'webkit',
+        launchOptions: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE_PATH
+          ? { executablePath: process.env.PLAYWRIGHT_WEBKIT_EXECUTABLE_PATH }
+          : {},
+      },
+    },
   ],
 });

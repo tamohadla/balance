@@ -43,6 +43,7 @@ const quantityFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 6
 const money = (value) => (value == null ? '—' : `${formatter.format(value)} ج.م`);
 const states = {
   reprice: 'تحتاج إعادة تسعير واعتماد',
+  pricing: 'تحتاج تسعيرًا أو إعادة تسعير',
   pending: 'بانتظار التسعير',
   priced: 'مسعّرة بانتظار الاعتماد',
   approved: 'معتمدة',
@@ -212,7 +213,10 @@ function renderInvoiceList() {
   renderPeriodTotals(period);
   const list = period.filtered.filter(
     (row) =>
-      (!filter || row.status === filter || (filter === 'reprice' && row.needs_reprice)) &&
+      (!filter ||
+        row.status === filter ||
+        (filter === 'reprice' && row.needs_reprice) ||
+        (filter === 'pricing' && (row.status === 'pending' || row.needs_reprice))) &&
       [row.accountant_number, serial(row.id), customerName(row), row.reference]
         .join(' ')
         .toLowerCase()
@@ -348,6 +352,9 @@ function render() {
       <div id="finance-results"></div>
       <div class="finance-actions"><button type="button" class="secondary" id="finance-more">إظهار المزيد</button></div>
     </section>`;
+  if (!customerPage && params.get('status') === 'pricing') {
+    content.querySelector('[name="status"]').value = 'pricing';
+  }
   refreshList();
 }
 
