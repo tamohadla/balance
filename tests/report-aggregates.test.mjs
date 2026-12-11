@@ -91,7 +91,7 @@ test('all report entry points expose the four grouping modes', () => {
       const html = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
       const controls =
         suffix === 'report'
-          ? html.match(/<select id="reportMode">([\s\S]*?)<\/select>/)?.[1]
+          ? html.match(/<select\b[^>]*\bid="reportMode"[^>]*>([\s\S]*?)<\/select>/)?.[1]
           : html;
       assert.ok(controls, path);
       const attribute = suffix === 'report' ? 'value' : 'data-mode';
