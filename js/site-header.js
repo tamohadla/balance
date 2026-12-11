@@ -1,12 +1,37 @@
 import { canAccessPage, homePage, ROLE_LABELS } from './permissions.js';
 import { PAGE_GROUPS } from './page-catalog.js';
-const mainLinks = PAGE_GROUPS.filter(([, type]) => type === 'main').flatMap(([, , pages]) =>
-  pages.filter(([, , , , nav]) => nav).map(([href, text, , , , , icon]) => [href, text, icon]),
-);
-const groups = PAGE_GROUPS.filter(([, type]) => type === 'group').map(([title, , pages]) => [
-  title,
-  pages.filter(([, , , , nav]) => nav).map(([href, text]) => [href, text]),
-]);
+const sections = [
+  ['المخزون والمواد', 'stock', ['المواد', 'المخزون', 'التسويات']],
+  ['العمليات التجارية', 'trade', ['المبيعات', 'المشتريات', 'الطلبات', 'الزبائن والموردون']],
+  ['إدارة الحسابات', 'wallet', ['الحسابات']],
+  ['التقارير والأرشفة', 'chart', ['التقارير', 'الإدارة']],
+  ['إدارة النظام', 'settings', ['أدوات واستيراد']],
+];
+const iconPaths = {
+  home: 'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
+  stock:
+    'M12 2l5 3v6l-5 3-5-3V5z M7 5l5 3 5-3 M12 8v6 M7 10l-5 3v6l5 3 5-3 5 3 5-3v-6l-5-3 M2 13l5 3 5-3 5 3 5-3 M7 16v6 M17 16v6',
+  chart: 'M3 17l6-6 4 2 8-9 M4 21v-2 M9 21v-6 M14 21v-4 M19 21V11',
+  orders: 'M8 5H5v16h14V5h-3 M8 3h8v5H8z M8 12h8 M8 16h8',
+  wallet: 'M21 9V5H5a2 2 0 000 4h16v12H5a2 2 0 01-2-2V7 M21 13h-6v4h6',
+  trade: 'M3 7h18 M7 3L3 7l4 4 M21 17H3 M17 13l4 4-4 4',
+  settings:
+    'M10 3h4l1 3 3 1 3 3-2 2v3l-2 3-3 1-2 2-2-2-3-1-2-3v-3l-2-2 3-3 3-1z M15 12a3 3 0 11-6 0 3 3 0 016 0',
+  profile: 'M20 21v-2a6 6 0 00-6-6h-4a6 6 0 00-6 6v2 M16 7a4 4 0 11-8 0 4 4 0 018 0',
+  menu: 'M4 8h16 M4 15h10',
+  close: 'M6 6l12 12 M18 6L6 18',
+};
+function icon(name) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('class', 'site-nav__icon');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', iconPaths[name]);
+  svg.append(path);
+  return svg;
+}
 export function buildHeader(access, logout) {
   const page = location.pathname.split('/').pop() || 'index.html';
   const current =
@@ -18,12 +43,6 @@ export function buildHeader(access, logout) {
     : canAccessPage(access.member, 'purchases-report.html')
       ? 'purchases-report.html'
       : null;
-  const visibleMainLinks = [
-    mainLinks[0],
-    ...(reportHome ? [[reportHome, 'التقارير', '▥']] : []),
-    ...mainLinks.slice(1),
-  ];
-
   const el = (tag, cls, text) => {
     const node = document.createElement(tag);
     if (cls) node.className = cls;
@@ -38,6 +57,7 @@ export function buildHeader(access, logout) {
   };
   const header = el('header', 'site-header');
   const top = el('div', 'site-header__top');
+  top.dir = 'ltr';
   const brand = link(homePage(access.member), '', 'site-brand');
   brand.setAttribute('aria-label', 'Balance — الرئيسية');
   brand.append(el('span', 'site-brand__mark', 'B'));
@@ -52,23 +72,26 @@ export function buildHeader(access, logout) {
     actions.append(link('users.html', 'إدارة الحسابات', 'site-action'));
   logout.className = 'site-action site-action--logout';
   actions.append(logout);
-  const toggle = el('button', 'site-action site-menu-toggle', '☰ الأقسام');
+  const toggle = el('button', 'site-action site-menu-toggle');
+  toggle.append(icon('menu'));
+  toggle.setAttribute('aria-label', 'الأقسام');
   toggle.type = 'button';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'site-navigation');
-  const profile = el('button', 'site-action site-profile-toggle', '👤');
+  const profile = el('button', 'site-action site-profile-toggle');
+  profile.append(icon('profile'));
   profile.setAttribute('title', 'حساب المستخدم');
   profile.type = 'button';
   profile.setAttribute('aria-label', 'حسابي');
   profile.setAttribute('aria-expanded', 'false');
   actions.id = 'site-account-menu';
+  actions.dir = 'rtl';
   profile.setAttribute('aria-controls', actions.id);
   actions.hidden = true;
   profile.addEventListener('click', () => {
     actions.hidden = !actions.hidden;
     if (!actions.hidden) {
-      wrap.classList.remove('is-open');
-      toggle.setAttribute('aria-expanded', 'false');
+      setNavigationOpen(false);
     }
     profile.setAttribute('aria-expanded', String(!actions.hidden));
   });
@@ -77,29 +100,30 @@ export function buildHeader(access, logout) {
     nav = el('nav', 'site-nav');
   wrap.id = 'site-navigation';
   nav.setAttribute('aria-label', 'التنقل الرئيسي');
+  const setNavigationOpen = (open) => {
+    wrap.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.replaceChildren(icon(open ? 'close' : 'menu'));
+  };
   toggle.addEventListener('click', () => {
-    const open = wrap.classList.toggle('is-open');
+    setNavigationOpen(!wrap.classList.contains('is-open'));
     actions.hidden = true;
     profile.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-expanded', String(open));
   });
-  for (const [href, text, icon] of visibleMainLinks) {
-    if (!canAccessPage(access.member, href)) continue;
-    const a = link(href, '', 'site-nav__link');
-    if (reportHome === href && ['sales-report.html', 'purchases-report.html'].includes(current)) {
-      a.setAttribute('aria-current', 'page');
-    }
-    const i = el('span', 'site-nav__icon', icon);
-    i.setAttribute('aria-hidden', 'true');
-    a.append(i, el('span', '', text));
-    nav.append(a);
-  }
-  for (const [title, allLinks] of groups) {
-    const links = allLinks.filter(([href]) => canAccessPage(access.member, href));
+  nav.append(el('h2', 'site-nav__title', 'أقسام النظام'));
+  for (const [title, symbol, categories] of sections) {
+    const links = categories
+      .flatMap((category) => PAGE_GROUPS.find(([name]) => name === category)[2])
+      .filter(
+        ([href, , , , inMenu]) =>
+          canAccessPage(access.member, href) &&
+          (inMenu || ['sales-report.html', 'purchases-report.html'].includes(href)),
+      );
     if (!links.length) continue;
     const details = el('details');
-    const summary = el('summary', '', title),
+    const summary = el('summary'),
       menu = el('div', 'site-nav__menu');
+    summary.append(icon(symbol), el('span', '', title));
     for (const [href, text] of links) {
       menu.append(link(href, text, 'site-nav__link'));
       if (current === href) details.classList.add('has-current');
@@ -116,41 +140,39 @@ export function buildHeader(access, logout) {
   const closeMenus = () => {
     actions.hidden = true;
     profile.setAttribute('aria-expanded', 'false');
-    wrap.classList.remove('is-open');
-    toggle.setAttribute('aria-expanded', 'false');
+    setNavigationOpen(false);
     header.querySelectorAll('details[open]').forEach((details) => {
       details.open = false;
     });
   };
   header.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
+      const opener = actions.hidden ? toggle : profile;
       closeMenus();
-      toggle.focus();
+      opener.focus();
     }
   });
   document.addEventListener('click', (event) => {
-    if (!header.contains(event.target)) closeMenus();
+    if (!event.composedPath().includes(header)) closeMenus();
   });
   const quick = el('nav', 'site-quick-nav');
   quick.setAttribute('aria-label', 'اختصارات التنقل');
   const firstAllowed = (routes) => routes.find((href) => canAccessPage(access.member, href));
   const shortcuts = [
-    [canAccessPage(access.member, 'index.html') ? 'index.html' : null, 'الرئيسية', '⌂'],
-    ['inventory.html', 'المخزون', '▤'],
-    [reportHome, 'التقارير', '▥'],
-    [firstAllowed(['orders.html', 'preorders.html']), 'الطلبات', '☷'],
+    [canAccessPage(access.member, 'index.html') ? 'index.html' : null, 'الرئيسية', 'home'],
+    ['inventory.html', 'المخزون', 'stock'],
+    [reportHome, 'التقارير', 'chart'],
+    [firstAllowed(['orders.html', 'preorders.html']), 'الطلبات', 'orders'],
     [
       firstAllowed(['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html']),
       'الحسابات',
-      '▣',
+      'wallet',
     ],
   ];
-  for (const [href, label, icon] of shortcuts) {
+  for (const [href, label, symbol] of shortcuts) {
     if (!href || !canAccessPage(access.member, href)) continue;
     const a = link(href, '', 'site-nav__link');
-    const symbol = el('span', 'site-nav__icon', icon);
-    symbol.setAttribute('aria-hidden', 'true');
-    a.append(symbol, el('span', '', label));
+    a.append(icon(symbol), el('span', '', label));
     if (
       (label === 'التقارير' && ['sales-report.html', 'purchases-report.html'].includes(page)) ||
       (label === 'الطلبات' && ['orders.html', 'preorders.html'].includes(page)) ||
@@ -167,19 +189,23 @@ export function buildHeader(access, logout) {
     .site-header {position:sticky;top:0}
     .site-header .site-header__top {position:relative;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:8px 14px}
     .site-header .site-brand {grid-column:2;grid-row:1;justify-self:center;gap:8px}
-    .site-header .site-menu-toggle {display:inline-flex;grid-column:3;grid-row:1;font-size:0;width:44px;height:44px}
-    .site-header .site-menu-toggle::before {content:'☰';font-size:22px}
-    .site-header .site-profile-toggle {grid-column:1;grid-row:1;width:44px;height:44px;font-size:24px}
-    .site-header .site-header__account {position:absolute;top:100%;inset-inline-start:12px;width:min(280px,90vw);padding:12px;background:white;border:1px solid var(--ui-line);border-radius:12px;box-shadow:0 8px 24px #18344022;z-index:5;display:grid}
+    .site-header .site-menu-toggle {display:inline-flex;grid-column:3;grid-row:1;width:44px;height:44px}
+    .site-header .site-profile-toggle {grid-column:1;grid-row:1;width:44px;height:44px;border-radius:50%;background:#eef5f5}
+    .site-header .site-header__account {position:absolute;top:100%;left:12px;width:min(280px,90vw);padding:12px;background:white;border:1px solid var(--ui-line);border-radius:12px;box-shadow:0 8px 24px #18344022;z-index:5;display:grid}
     .site-header .site-header__account[hidden] {display:none}
     .site-header .site-quick-nav {display:flex;max-width:1400px;margin:auto;border-top:1px solid #eef2f4}
     .site-header .site-quick-nav a {flex:1;min-width:0;flex-direction:column;gap:4px;padding:8px 2px;border-radius:0;font-size:12px;border-bottom:3px solid transparent}
     .site-header .site-quick-nav a[aria-current=page] {border-bottom-color:var(--ui-accent)}
     .site-header .site-header__nav-wrap {display:none;position:absolute;inset-inline:0;top:100%;max-height:65vh;overflow:auto;box-shadow:0 12px 24px #18344022}
     .site-header .site-header__nav-wrap.is-open {display:block}
-    .site-header .site-nav {display:grid;grid-template-columns:1fr;gap:4px}
+    .site-header .site-nav {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:16px}
+    .site-header .site-nav__title {grid-column:1/-1;margin:0 0 4px;font-size:16px}
+    .site-header svg.site-nav__icon {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+    .site-header .site-action svg {width:22px;height:22px}
+    .site-header .site-nav__menu .site-nav__link {white-space:normal}
     .site-header .site-nav__menu {position:static;box-shadow:none;min-width:0}
-    .site-header .site-nav summary {display:flex}
+    .site-header .site-nav summary {display:flex;background:#eff4f3;color:var(--ui-ink);white-space:normal}
+    .site-header .site-nav summary::after {margin-inline-start:auto}
     @media(min-width:761px){.site-header .site-nav {grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
     @media(max-width:760px){.site-header .site-brand small{font-size:10px}.site-header .site-quick-nav a{font-size:11px}}
   `;
