@@ -19,9 +19,25 @@ test('shared mobile header exposes the agreed quick links and working menus', as
   await expect(accountMenu.getByRole('link', { name: 'حسابي' })).toBeVisible();
 
   const menuButton = page.getByRole('button', { name: /الأقسام/ });
+  await expect(menuButton).toHaveText('');
+  const [profileBox, menuBox] = await Promise.all([
+    profile.boundingBox(),
+    menuButton.boundingBox(),
+  ]);
+  expect(profileBox.x).toBeLessThan(menuBox.x);
   await menuButton.click();
   await expect(accountMenu).toBeHidden();
-  await expect(page.locator('#site-navigation')).toBeVisible();
+  const navigation = page.locator('#site-navigation');
+  await expect(navigation).toBeVisible();
+  await expect(navigation.locator('summary')).toHaveText([
+    'المخزون والمواد',
+    'العمليات التجارية',
+    'إدارة الحسابات',
+    'التقارير والأرشفة',
+    'إدارة النظام',
+  ]);
+  await navigation.getByText('العمليات التجارية', { exact: true }).click();
+  await expect(navigation.getByRole('link', { name: 'إدخال مبيعات', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#site-navigation')).toBeHidden();
   await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
