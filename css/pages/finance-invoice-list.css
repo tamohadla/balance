@@ -1,0 +1,133 @@
+.finance-invoice-list {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.invoice-list-summary,
+.invoice-list-filters {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.invoice-list-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.finance-invoice-list .invoice-list-summary button {
+  display: grid;
+  gap: 1px;
+  padding: 7px 2px;
+  min-height: 59px;
+  margin: 0;
+  border: 1px solid #dce6e9;
+  border-radius: 5px;
+  background: #fff;
+  color: #345564;
+  box-shadow: none;
+  font-size: 12px;
+}
+.invoice-list-summary strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.finance-invoice-list .invoice-list-summary button[aria-pressed='true'],
+.finance-invoice-list .finance-view-switch button[aria-pressed='true'] {
+  background: #e3f2ef;
+  color: #086c64;
+  border-color: #a6ccc8;
+}
+.invoice-list-summary [data-invoice-status='pricing'] strong {
+  color: #9a5219;
+}
+.finance-invoice-list :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  min-height: 44px;
+  border: 1px solid #d4e2e7;
+  border-radius: 5px;
+  font-size: 16px;
+}
+.invoice-list-filters label {
+  font-size: 12px;
+  min-width: 0;
+}
+.invoice-list-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #536b7a;
+  font-size: 13px;
+}
+.finance-invoice-list .finance-view-switch button {
+  width: auto;
+  min-height: 42px;
+  margin: 0;
+  padding-inline: 12px;
+  border-radius: 5px;
+}
+.invoice-list-cards {
+  display: grid;
+  gap: 8px;
+}
+.finance-invoice-list .invoice-list-card {
+  display: grid;
+  width: 100%;
+  gap: 5px;
+  margin: 0;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid #dce6ea;
+  border-radius: 6px;
+  background: #fff;
+  color: #213b49;
+  box-shadow: none;
+  text-align: start;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.invoice-list-card:hover {
+  border-color: #8bb7b3;
+}
+.invoice-card-title,
+.invoice-card-meta,
+.invoice-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.invoice-card-title > strong {
+  font-size: 16px;
+}
+.invoice-card-meta,
+.invoice-card-reference {
+  color: #536b7a;
+}
+.invoice-card-footer {
+  border-top: 1px solid #e4ebed;
+  padding-top: 5px;
+  color: #086c64;
+}
+.invoice-card-footer strong {
+  font-size: 16px;
+}
+.invoice-list-card:is([data-financial-state='pending'], [data-financial-state='reprice'])
+  .invoice-card-footer {
+  color: #9a5219;
+}
+.invoice-list-card[data-return='true'] :is(.invoice-card-meta, .invoice-card-footer) {
+  color: #a23c3c;
+}
+.invoice-list-empty {
+  margin: 0;
+  padding: 16px;
+  text-align: center;
+}
+.finance-invoice-list .finance-actions {
+  margin: 0;
+}
+.finance-invoice-list [hidden] {
+  display: none !important;
+}

@@ -1,3 +1,9 @@
+import {
+  invoiceCards,
+  invoiceWorkspace,
+  matchesInvoiceStatus,
+  updateInvoiceSummary,
+} from './finance-invoice-list.js';
 import { catalogLine } from './invoice-catalog.js';
 import { invoiceQuery } from './sale-reference.js';
 import {
@@ -32,6 +38,23 @@ const content = document.getElementById('finance-content');
 const status = document.getElementById('finance-status');
 const dialog = document.getElementById('invoice-dialog');
 const customerPage = document.body.dataset.financePage === 'finance-customers';
+const invoiceLayoutMedia = matchMedia('(max-width: 767px)');
+const invoiceLayoutKey = 'balance:financial-invoice-list-layout';
+let invoiceLayoutPreference;
+let invoiceListReady = false;
+if (!customerPage) {
+  try {
+    invoiceLayoutPreference = localStorage.getItem(invoiceLayoutKey);
+  } catch {
+    /* Optional. */
+  }
+}
+const invoiceLayout = () =>
+  ['cards', 'table'].includes(invoiceLayoutPreference)
+    ? invoiceLayoutPreference
+    : invoiceLayoutMedia.matches
+      ? 'cards'
+      : 'table';
 const params = new URLSearchParams(location.search);
 const customerId = params.get('customer');
 const linkedInvoice = customerPage ? null : params.get('invoice');
@@ -206,22 +229,48 @@ function applyPeriodPreset(preset) {
   }
 }
 
+function invoiceActionLabel(row) {
+  return row.needs_reprice && !customerPage && writable && canApprove
+    ? 'إعادة التسعير'
+    : row.approved_at
+      ? 'عرض الفاتورة'
+      : 'فتح التسعير';
+}
+
 function renderInvoiceList() {
   const search = invoiceQuery(content.querySelector('[name="search"]').value).trim().toLowerCase();
   const filter = content.querySelector('[name="status"]').value;
+  const results = content.querySelector('#finance-results');
+  const more = content.querySelector('#finance-more');
+  if (!customerPage && !invoiceListReady) {
+    updateInvoiceSummary(content, null, filter, null, invoiceLayout());
+    results.replaceChildren();
+    more.hidden = true;
+    return;
+  }
   const period = periodInvoices();
   renderPeriodTotals(period);
-  const list = period.filtered.filter(
-    (row) =>
-      (!filter ||
-        row.status === filter ||
-        (filter === 'reprice' && row.needs_reprice) ||
-        (filter === 'pricing' && (row.status === 'pending' || row.needs_reprice))) &&
-      [row.accountant_number, serial(row.id), customerName(row), row.reference]
-        .join(' ')
-        .toLowerCase()
-        .includes(search),
+  const searched = period.filtered.filter((row) =>
+    [row.accountant_number, serial(row.id), customerName(row), row.reference]
+      .join(' ')
+      .toLowerCase()
+      .includes(search),
   );
+  const list = searched.filter((row) => matchesInvoiceStatus(row, filter));
+  if (!customerPage) {
+    updateInvoiceSummary(content, searched, filter, list.length, invoiceLayout());
+    if (invoiceLayout() === 'cards') {
+      results.innerHTML = invoiceCards(list.slice(0, visibleCount), {
+        customerName,
+        serial,
+        states,
+        money,
+        actionLabel: invoiceActionLabel,
+      });
+      more.hidden = list.length <= visibleCount;
+      return;
+    }
+  }
   content.querySelector('#finance-results').innerHTML = table(
     ['مرجع الجرد', 'رقم فاتورة المحاسب', 'التاريخ', 'الزبون', 'الحالة', 'الصافي', ''],
     list.slice(0, visibleCount).map((row) => [
@@ -234,7 +283,7 @@ function renderInvoiceList() {
         : esc(customerName(row)),
       `<div class="finance-invoice-badges"><span>${row.needs_reprice ? states.reprice : states[row.status]}</span>${quantityBadge(row.quantity_review_state)}</div>${row.source_changed && !row.needs_reprice ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`,
       esc(row.status === 'pending' ? '—' : money(row.total)),
-      `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${row.needs_reprice && !customerPage && writable && canApprove ? 'إعادة التسعير' : row.approved_at ? 'عرض الفاتورة' : 'فتح التسعير'}</button>`,
+      `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button>`,
     ]),
     'لا توجد فواتير مطابقة.',
   );
@@ -282,6 +331,13 @@ function renderCustomerList() {
 }
 
 function render() {
+  if (!customerPage) {
+    content.innerHTML = invoiceWorkspace(states);
+    if (params.get('status') === 'pricing')
+      content.querySelector('[name="status"]').value = 'pricing';
+    refreshList();
+    return;
+  }
   const directory = customerPage && !customerId;
   const contact = contacts[0];
   if (customerPage && customerId && !contact) {
@@ -352,9 +408,6 @@ function render() {
       <div id="finance-results"></div>
       <div class="finance-actions"><button type="button" class="secondary" id="finance-more">إظهار المزيد</button></div>
     </section>`;
-  if (!customerPage && params.get('status') === 'pricing') {
-    content.querySelector('[name="status"]').value = 'pricing';
-  }
   refreshList();
 }
 
@@ -644,6 +697,7 @@ async function openInvoice(id) {
 }
 
 content.addEventListener('input', ({ target }) => {
+  if (target.name === 'archive') return;
   if (target.name === 'period-preset') applyPeriodPreset(target.value);
   if (target.name === 'period-from' || target.name === 'period-to') {
     content.querySelector('[name="period-preset"]').value = 'custom';
@@ -654,6 +708,22 @@ content.addEventListener('input', ({ target }) => {
 content.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
   if (!button) return;
+  if (button.hasAttribute('data-invoice-status')) {
+    content.querySelector('[name="status"]').value = button.dataset.invoiceStatus;
+    visibleCount = pageSize;
+    refreshList();
+    return;
+  }
+  if (button.dataset.invoiceView) {
+    invoiceLayoutPreference = button.dataset.invoiceView;
+    try {
+      localStorage.setItem(invoiceLayoutKey, invoiceLayoutPreference);
+    } catch {
+      /* Keep the preference for this visit. */
+    }
+    refreshList();
+    return;
+  }
   if (button.dataset.customerView) {
     directoryView = button.dataset.customerView;
     for (const choice of content.querySelectorAll('[data-customer-view]')) {
@@ -904,33 +974,45 @@ dialog.addEventListener('submit', async (event) => {
   }
 });
 
-try {
-  await load();
-  render();
-  showStatus('');
-  if (linkedInvoice) {
-    if (invoices.some(({ id }) => id === linkedInvoice)) await openInvoice(linkedInvoice);
-    else showStatus('الفاتورة المطلوبة غير متاحة في السجل المالي.', true);
+async function loadInvoiceScope() {
+  const scope = document.getElementById('financeArchiveScope');
+  scope.disabled = true;
+  invoiceListReady = false;
+  visibleCount = pageSize;
+  refreshList();
+  showStatus('جارٍ التحميل…');
+  try {
+    await load();
+    invoiceListReady = true;
+    showStatus('');
+  } catch (error) {
+    showStatus(errorText(error), true);
+  } finally {
+    scope.disabled = false;
+    refreshList();
   }
-} catch (error) {
-  showStatus(errorText(error), true);
 }
 
 if (!customerPage) {
-  const label = document.createElement('label');
-  label.textContent = 'الأرشيف ';
-  const select = document.createElement('select');
-  select.id = 'financeArchiveScope';
-  for (const [value, text] of [
-    ['active', 'النشطة'],
-    ['archived', 'المؤرشفة'],
-    ['all', 'الكل'],
-  ])
-    select.add(new Option(text, value));
-  label.append(select);
-  content.before(label);
-  select.onchange = async () => {
+  render();
+  document.getElementById('financeArchiveScope').addEventListener('change', loadInvoiceScope);
+  invoiceLayoutMedia.addEventListener('change', refreshList);
+  await loadInvoiceScope();
+} else {
+  try {
     await load();
     render();
-  };
+    showStatus('');
+  } catch (error) {
+    showStatus(errorText(error), true);
+  }
+}
+
+if (linkedInvoice && invoiceListReady) {
+  try {
+    if (invoices.some(({ id }) => id === linkedInvoice)) await openInvoice(linkedInvoice);
+    else showStatus('الفاتورة المطلوبة غير متاحة في السجل المالي.', true);
+  } catch (error) {
+    showStatus(errorText(error), true);
+  }
 }
