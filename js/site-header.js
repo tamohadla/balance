@@ -203,7 +203,7 @@ export function buildHeader(access, logout) {
     .site-header svg.site-nav__icon {width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
     .site-header .site-action svg {width:22px;height:22px}
     .site-header .site-nav__menu .site-nav__link {white-space:normal}
-    .site-header .site-nav__menu {position:static;box-shadow:none;min-width:0}
+    .site-header .site-nav__menu {position:static;box-shadow:none;min-width:0;border:0}
     .site-header .site-nav summary {display:flex;background:#eff4f3;color:var(--ui-ink);white-space:normal}
     .site-header .site-nav summary::after {margin-inline-start:auto}
     @media(min-width:761px){.site-header .site-nav {grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
