@@ -916,3 +916,65 @@
     display: none;
   }
 }
+
+.compact-report .compact-result-controls {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px 10px;
+  padding: 7px;
+  border-radius: 6px;
+  background: #eaf1f2;
+}
+.compact-result-controls .report-result-controls-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.compact-result-controls .report-result-view-controls {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+.compact-result-controls #resultLayout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.compact-report.ui-page .compact-result-controls :is(button, select) {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+  border-radius: 5px;
+}
+.compact-report.ui-page .compact-result-controls select {
+  border: 1px solid #d4e2e7;
+  background: #fff;
+  color: #243d4b;
+}
+.compact-report.ui-page .compact-result-controls button {
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.compact-result-controls #resultLayout button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #486574;
+  box-shadow: none;
+}
+.compact-result-controls #resultLayout button[aria-pressed='true'] {
+  border-color: #a6ccc8;
+  background: #fff;
+  color: #086c64;
+}
+.compact-result-controls .report-count {
+  justify-self: end;
+}
+@media print {
+  .compact-report .compact-result-controls {
+    background: transparent;
+    padding: 0;
+  }
+  .compact-report .report-result-controls-row {
+    display: none;
+  }
+}

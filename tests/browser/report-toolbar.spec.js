@@ -90,8 +90,8 @@ for (const [pageName, kind] of [
     await prepare(page, kind);
     await page.setViewportSize({ width: 360, height: 820 });
     await page.goto('/' + pageName + '.html');
-    await expect(page.locator('#resultLayout')).toHaveValue('cards');
-    await page.locator('#resultLayout').selectOption('table');
+    await expect(page.locator('[data-layout=cards]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('[data-layout=table]').click();
     await expect(page.locator('#fromDate')).toHaveValue('2026-12-05');
     await expect(page.locator('#toDate')).toHaveValue('2026-12-11');
     await expect(page.locator('#customDates')).toBeHidden();
@@ -256,7 +256,20 @@ for (const [type, pageName] of [
     const cards = result.locator('.report-result-card');
     const toggles = result.locator('.report-card-toggle');
     const details = result.locator('.report-card-details:visible');
-    await expect(layout).toHaveValue('cards');
+    await expect(layout.locator('[data-layout=cards]')).toHaveAttribute('aria-pressed', 'true');
+    const controls = await page.locator('.compact-result-controls').evaluate((root) => {
+      const box = (selector) => root.querySelector(selector).getBoundingClientRect();
+      const mode = box('#reportMode'),
+        layout = box('#resultLayout');
+      const sort = box('#sort'),
+        expand = box('#toggleAllDetails');
+      return {
+        firstRow: mode.top === layout.top,
+        secondRow: sort.top === expand.top && sort.top > mode.top,
+        countBelow: box('#resultCount').top >= sort.bottom,
+      };
+    });
+    expect(controls).toEqual({ firstRow: true, secondRow: true, countBelow: true });
     await expect(cards).toHaveCount(2);
     await expect(result.locator('img')).toHaveCount(0);
     await expect(details).toHaveCount(0);
@@ -288,12 +301,12 @@ for (const [type, pageName] of [
       expect(cardAmounts.sort()).toEqual(expected[mode].sort());
       await page.locator('#downloadCsv').click();
       const csv = await page.evaluate(() => window.reportCsv);
-      await layout.selectOption('table');
+      await layout.locator('[data-layout=table]').click();
       await expect(result.locator('.report-table > tbody > tr')).toHaveCount(count);
       await expect(result.locator('.report-table')).toContainText('72.25');
       await page.locator('#downloadCsv').click();
       expect(await page.evaluate(() => window.reportCsv)).toBe(csv);
-      await layout.selectOption('cards');
+      await layout.locator('[data-layout=cards]').click();
       await expect(cards).toHaveCount(count);
       expect(await page.locator('.compact-summary-units').innerText()).toBe(summary);
       expect(await page.evaluate(() => window.reportRequests.length)).toBe(requests);
@@ -334,10 +347,10 @@ for (const [type, pageName] of [
 
     await page.setViewportSize({ width: 1366, height: 900 });
     await page.reload();
-    await expect(layout).toHaveValue('cards');
+    await expect(layout.locator('[data-layout=cards]')).toHaveAttribute('aria-pressed', 'true');
     await page.evaluate(() => localStorage.removeItem('balance:reports-result-layout'));
     await page.reload();
-    await expect(layout).toHaveValue('table');
+    await expect(layout.locator('[data-layout=table]')).toHaveAttribute('aria-pressed', 'true');
   });
 }
 
@@ -355,9 +368,9 @@ test('hundreds of groups paginate and switch layout without new reads or closed 
   await expect(cards).toHaveCount(604);
   await expect(cards.locator('.report-card-details > *')).toHaveCount(0);
   const requestCount = await page.evaluate(() => window.reportRequests.length);
-  await page.locator('#resultLayout').selectOption('table');
+  await page.locator('[data-layout=table]').click();
   await expect(page.locator('#reportResult .report-table > tbody > tr')).toHaveCount(604);
-  await page.locator('#resultLayout').selectOption('cards');
+  await page.locator('[data-layout=cards]').click();
   await page.locator('#showLess').click();
   await expect(cards).toHaveCount(20);
   expect(await page.evaluate(() => window.reportRequests.length)).toBe(requestCount);
