@@ -84,15 +84,19 @@ test('subcategory summaries distinguish identical subcategories under different 
   assert.equal(rows.find((r) => r.key.includes('winter')).net.get('m'), 200);
 });
 
-test('all report entry points offer new modes without modifying the existing invoice columns', () => {
+test('all report entry points expose the four grouping modes', () => {
   for (const type of ['sales', 'purchases']) {
     for (const suffix of ['report', 'report-preview', 'report-test']) {
       const path = `${type}-${suffix}.html`;
       const html = readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-      assert.match(html, /data-mode="parties"/);
-      assert.match(html, /data-mode="subcategories"/);
-      assert.match(html, /data-mode="groups"/);
-      assert.match(html, /data-mode="items"/);
+      const controls =
+        suffix === 'report'
+          ? html.match(/<select id="reportMode">([\s\S]*?)<\/select>/)?.[1]
+          : html;
+      assert.ok(controls, path);
+      const attribute = suffix === 'report' ? 'value' : 'data-mode';
+      for (const mode of ['groups', 'items', 'parties', 'subcategories'])
+        assert.ok(controls.includes(attribute + '="' + mode + '"'), path + ': ' + mode);
     }
   }
 });
@@ -103,7 +107,14 @@ test('sales and purchases reports include the 90-day period with matching date l
   for (const type of ['sales', 'purchases']) {
     for (const suffix of ['report', 'report-preview', 'report-test']) {
       const html = readFileSync(new URL(`../${type}-${suffix}.html`, import.meta.url), 'utf8');
-      assert.ok(html.includes('data-period="90">90 يوم</button>'));
+      assert.match(html, /data-period="90"/);
+      if (suffix === 'report') {
+        assert.deepEqual(
+          [...html.matchAll(/data-period="([^"]+)"/g)].map((match) => match[1]),
+          ['today', '7', '30', '90'],
+        );
+        assert.match(html, /id="customDates"[^>]* hidden/);
+      }
     }
   }
 });
