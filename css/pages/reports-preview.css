@@ -550,3 +550,169 @@
     display: none !important;
   }
 }
+
+/* Compact controls for the production sales and purchase reports. */
+.compact-report .compact-tools {
+  display: grid;
+  gap: 8px;
+  margin-block-end: 10px;
+}
+.compact-tools .report-heading {
+  gap: 8px;
+  margin: 0;
+}
+.compact-tools .report-heading h1 {
+  margin: 0;
+}
+.compact-tools .report-heading .report-status.error {
+  color: #a83434;
+}
+.compact-tools .report-nav {
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0;
+}
+.compact-tools .report-nav a {
+  padding-block: 4px;
+}
+.compact-tools .compact-pair,
+.compact-tools .periods,
+.compact-tools #summaryKinds {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.compact-tools .compact-filters {
+  display: grid;
+  gap: 8px;
+}
+.compact-tools .report-panel {
+  padding: 10px;
+  margin: 0;
+  border-radius: 6px;
+  box-shadow: none;
+}
+.compact-tools .report-panel h2 {
+  margin-block-end: 6px;
+}
+.compact-tools .periods {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+.compact-report.ui-page .compact-tools :is(button, input, select),
+.compact-report.ui-page .compact-mode select {
+  border-radius: 5px;
+}
+.compact-report.ui-page .compact-tools :is(button, input, select) {
+  margin: 0;
+  min-width: 0;
+}
+.compact-report.ui-page .compact-tools button {
+  padding-inline: 5px;
+}
+.compact-tools .period-btn {
+  white-space: nowrap;
+}
+.compact-tools #applyDate {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.compact-tools .compact-filter-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-block-end: 1px solid #dce6ea;
+}
+.compact-tools .compact-text-button {
+  border: 0;
+  background: transparent;
+  color: #066c65;
+  box-shadow: none;
+}
+.compact-tools #advancedReportStatus {
+  margin-inline-start: 3px;
+  font-size: 10px;
+}
+.compact-tools label {
+  min-width: 0;
+}
+.compact-tools .compact-summary-counts {
+  text-align: center;
+}
+.compact-tools .compact-summary-counts > div + div {
+  border-inline-start: 1px solid #e4ebec;
+}
+.compact-tools .compact-summary-counts strong {
+  display: block;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.compact-tools #summaryKinds {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: 8px 2px;
+}
+.compact-tools #summaryKinds button {
+  border: 1px solid #dce6ea;
+  background: #f3f7f8;
+  color: #375462;
+}
+.compact-tools #summaryKinds button[aria-pressed='true'] {
+  background: #08766e;
+  color: white;
+}
+.compact-tools .compact-summary-units {
+  margin: 0;
+}
+.compact-tools .compact-summary-units > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-block: 3px;
+}
+.compact-tools .compact-summary-units > div + div {
+  border-block-start: 1px solid #e4ebec;
+}
+.compact-tools .compact-summary-units dd {
+  margin: 0;
+  direction: ltr;
+  font-size: 19px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  color: #0b625b;
+}
+.compact-tools .show-returns dd {
+  color: #a83434;
+}
+.compact-tools [hidden],
+.compact-tools .compact-print-totals:empty {
+  display: none !important;
+}
+.compact-report .compact-mode select {
+  min-width: 0;
+}
+@media screen {
+  .compact-tools .compact-print-totals {
+    display: none;
+  }
+}
+@media screen and (min-width: 900px) {
+  .compact-tools > .compact-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .compact-tools :is(.compact-period, .compact-filter-actions, #advancedReportFilters) {
+    grid-column: 1 / -1;
+  }
+  .compact-tools #advancedReportFilters {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .compact-tools .report-actions {
+    justify-self: start;
+  }
+}
+@media print {
+  .compact-tools :is(.compact-summary, #refresh, .report-status) {
+    display: none !important;
+  }
+}
