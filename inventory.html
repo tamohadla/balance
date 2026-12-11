@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./css/app.css?v=code-quality-1" />
 
     <link rel="stylesheet" href="./css/common.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/pages/inventory.css?v=group-strip-1" />
+    <link rel="stylesheet" href="./css/pages/inventory.css?v=group-strip-2" />
     <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
@@ -52,25 +52,11 @@
               كل المجموعات
             </button>
           </div>
-          <select id="filterSub" aria-label="المجموعة الفرعية">
-            <option value="">المجموعة الفرعية</option>
-          </select>
-          <label class="stock-filter-line"
-            >حالة الرصيد
-            <select id="stockFilter">
-              <option value="all">كل المواد</option>
-              <option value="positive_rolls">رصيدها أكبر من صفر</option>
-              <option value="has_orders">عليها طلبات</option>
-              <option value="zero_rolls">رصيدها صفر</option>
-              <option value="low_stock">رصيدها منخفض</option>
-              <option value="negative">رصيد سالب</option>
-              <option value="shortage">عجز عن الطلبات</option>
-              <option value="inactive_stock">متوقفة ولها رصيد</option>
-              <option value="idle_30">بدون حركة 30 يومًا</option>
-              <option value="idle_60">بدون حركة 60 يومًا</option>
-              <option value="idle_90">بدون حركة 90 يومًا</option>
-            </select>
-          </label>
+          <div id="filterSub" class="stock-group-strip" role="group" aria-label="المجموعة الفرعية">
+            <button type="button" class="secondary" data-stock-group="" aria-pressed="true">
+              كل المجموعات الفرعية
+            </button>
+          </div>
           <div class="stock-filter-actions">
             <button
               id="stockAdvancedToggle"
@@ -84,6 +70,19 @@
             <button id="btnClearFilters" type="button" class="secondary">مسح الفلاتر</button>
           </div>
           <div id="stockAdvanced" hidden>
+            <select id="stockFilter" aria-label="فلترة حسب حالة الرصيد">
+              <option value="all">كل المواد</option>
+              <option value="positive_rolls">رصيدها أكبر من صفر</option>
+              <option value="has_orders">عليها طلبات</option>
+              <option value="zero_rolls">رصيدها صفر</option>
+              <option value="low_stock">رصيدها منخفض</option>
+              <option value="negative">رصيد سالب</option>
+              <option value="shortage">عجز عن الطلبات</option>
+              <option value="inactive_stock">متوقفة ولها رصيد</option>
+              <option value="idle_30">بدون حركة 30 يومًا</option>
+              <option value="idle_60">بدون حركة 60 يومًا</option>
+              <option value="idle_90">بدون حركة 90 يومًا</option>
+            </select>
             <div class="stock-control-pair">
               <label
                 >حالة النشاط
@@ -261,7 +260,7 @@
         }
       }
     </script>
-    <script type="module" src="./js/inventory.js?v=group-strip-1"></script>
+    <script type="module" src="./js/inventory.js?v=group-strip-2"></script>
     <script type="module" src="./js/scrollTop.js?v=code-quality-1"></script>
     <script type="module" src="./js/session-ui.js?v=auth-session-archive-1"></script>
   </body>
