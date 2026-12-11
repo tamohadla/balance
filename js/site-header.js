@@ -56,7 +56,8 @@ export function buildHeader(access, logout) {
   toggle.type = 'button';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'site-navigation');
-  const profile = el('button', 'site-action site-profile-toggle', '♙');
+  const profile = el('button', 'site-action site-profile-toggle', '👤');
+  profile.setAttribute('title', 'حساب المستخدم');
   profile.type = 'button';
   profile.setAttribute('aria-label', 'حسابي');
   profile.setAttribute('aria-expanded', 'false');
@@ -65,7 +66,10 @@ export function buildHeader(access, logout) {
   actions.hidden = true;
   profile.addEventListener('click', () => {
     actions.hidden = !actions.hidden;
-    if (!actions.hidden) { wrap.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); }
+    if (!actions.hidden) {
+      wrap.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
     profile.setAttribute('aria-expanded', String(!actions.hidden));
   });
   top.append(brand, toggle, profile, actions);
@@ -109,34 +113,37 @@ export function buildHeader(access, logout) {
     });
     nav.append(details);
   }
+  const closeMenus = () => {
+    actions.hidden = true;
+    profile.setAttribute('aria-expanded', 'false');
+    wrap.classList.remove('is-open');
+    toggle.setAttribute('aria-expanded', 'false');
+    header.querySelectorAll('details[open]').forEach((details) => {
+      details.open = false;
+    });
+  };
   header.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape')
-      header.querySelectorAll('details[open]').forEach((d) => {
-        d.open = false;
-        d.querySelector('summary').focus();
-      });
+    if (event.key === 'Escape') {
+      closeMenus();
+      toggle.focus();
+    }
   });
   document.addEventListener('click', (event) => {
-    if (!header.contains(event.target)) {
-      actions.hidden = true;
-      profile.setAttribute('aria-expanded', 'false');
-      wrap.classList.remove('is-open');
-      toggle.setAttribute('aria-expanded', 'false');
-    }
-    if (!header.contains(event.target))
-      header.querySelectorAll('details[open]').forEach((d) => {
-        d.open = false;
-      });
+    if (!header.contains(event.target)) closeMenus();
   });
   const quick = el('nav', 'site-quick-nav');
   quick.setAttribute('aria-label', 'اختصارات التنقل');
   const firstAllowed = (routes) => routes.find((href) => canAccessPage(access.member, href));
   const shortcuts = [
-    [homePage(access.member), 'الرئيسية', '⌂'],
+    [canAccessPage(access.member, 'index.html') ? 'index.html' : null, 'الرئيسية', '⌂'],
     ['inventory.html', 'المخزون', '▤'],
     [reportHome, 'التقارير', '▥'],
     [firstAllowed(['orders.html', 'preorders.html']), 'الطلبات', '☷'],
-    [firstAllowed(['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html']), 'الحسابات', '▣'],
+    [
+      firstAllowed(['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html']),
+      'الحسابات',
+      '▣',
+    ],
   ];
   for (const [href, label, icon] of shortcuts) {
     if (!href || !canAccessPage(access.member, href)) continue;
@@ -144,9 +151,13 @@ export function buildHeader(access, logout) {
     const symbol = el('span', 'site-nav__icon', icon);
     symbol.setAttribute('aria-hidden', 'true');
     a.append(symbol, el('span', '', label));
-    if ((label === 'التقارير' && ['sales-report.html', 'purchases-report.html'].includes(page)) ||
-        (label === 'الطلبات' && ['orders.html', 'preorders.html'].includes(page)) ||
-        (label === 'الحسابات' && ['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html'].includes(page))) a.setAttribute('aria-current', 'page');
+    if (
+      (label === 'التقارير' && ['sales-report.html', 'purchases-report.html'].includes(page)) ||
+      (label === 'الطلبات' && ['orders.html', 'preorders.html'].includes(page)) ||
+      (label === 'الحسابات' &&
+        ['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html'].includes(page))
+    )
+      a.setAttribute('aria-current', 'page');
     quick.append(a);
   }
   wrap.append(nav);
