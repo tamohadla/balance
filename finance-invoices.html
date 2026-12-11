@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
     <link rel="stylesheet" href="css/pages/finance.css?v=linked-review-1" />
+    <link rel="stylesheet" href="css/components/finance-section-nav.css" />
   </head>
   <body class="stock-page ui-page" data-finance-page="finance-invoices">
     <div id="authGate" role="status">
@@ -18,6 +19,13 @@
       <div class="stock-heading">
         <div><h1 id="page-title">الفواتير المالية</h1></div>
       </div>
+      <nav
+        id="finance-section-nav"
+        class="finance-section-nav"
+        aria-label="صفحات الحسابات"
+        dir="rtl"
+        hidden
+      ></nav>
       <p id="finance-status" class="stock-message" role="status">جارٍ التحميل…</p>
       <div id="finance-content"></div>
     </main>
@@ -41,6 +49,7 @@
         }
       }
     </script>
+    <script type="module" src="js/finance-section-nav.js"></script>
     <script type="module" src="js/session-ui.js?v=auth-session-archive-1"></script>
     <script type="module" src="js/finance.js?v=dashboard-v2"></script>
   </body>

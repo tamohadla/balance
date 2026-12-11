@@ -1,0 +1,30 @@
+.finance-section-nav {
+  display: flex;
+  gap: 4px;
+  margin-block: 0 12px;
+}
+.finance-section-nav[hidden] {
+  display: none;
+}
+.finance-section-nav a {
+  flex: 1 1 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  padding: 6px 3px;
+  border-bottom: 3px solid #d9e5e9;
+  color: #687d8a;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+.finance-section-nav a[aria-current='page'] {
+  color: #087f78;
+  border-bottom-color: #087f78;
+}
+@media print {
+  .finance-section-nav {
+    display: none;
+  }
+}
