@@ -325,7 +325,7 @@ async function loadOverview() {
   if (requestsAllowed && data.requests == null) errors.push('طلبات إضافة الزبائن');
   $('alerts').innerHTML =
     alerts.join('') +
-    (extra.length ? `<details><summary>عرض المزيد</summary>${extra.join('')}</details>` : '') +
+    extra.join('') +
     (errors.length ? `<p class="critical">تعذر تحميل ${errors.join('، ')}.</p>` : '') +
     (!alerts.length && !extra.length && !errors.length ? '<p>لا توجد تنبيهات.</p>' : '');
   return responses.every(({ status }) => status === 'fulfilled');

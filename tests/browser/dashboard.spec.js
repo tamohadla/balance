@@ -57,3 +57,21 @@ test('dashboard omits restricted sections and shows an empty state for permitted
   await expect(page.locator('#orders')).toBeHidden();
   await expect(page.locator('#alerts')).toHaveText('لا توجد تنبيهات.');
 });
+
+test('dashboard shows every nonzero stock alert without expanding a menu', async ({ page }) => {
+  await mockBackend(page, {
+    role: 'assistant',
+    permissions: { page_model: 'manage', page_dashboard: 'read', page_inventory: 'read' },
+    materialRows: [
+      { id: 'negative', is_active: true, balance_rolls: -1, balance_main: -2 },
+      { id: 'zero', is_active: true, balance_rolls: 0, balance_main: 0 },
+      { id: 'low', is_active: true, balance_rolls: 4, balance_main: 5 },
+    ],
+  });
+  await page.goto('/index.html');
+  const alerts = page.locator('#alerts');
+  await expect(alerts.getByRole('link')).toHaveCount(3);
+  await expect(alerts.getByRole('link', { name: /نفاد الأثواب/ })).toBeVisible();
+  await expect(alerts.getByRole('link', { name: /الرصيد المنخفض/ })).toBeVisible();
+  await expect(alerts.locator('summary')).toHaveCount(0);
+});

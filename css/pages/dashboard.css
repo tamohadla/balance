@@ -161,11 +161,6 @@
 .dashboard-panel .critical {
   color: #a02a2a;
 }
-.dashboard-panel summary {
-  padding-block: 10px;
-  color: #096b63;
-  cursor: pointer;
-}
 @media (min-width: 740px) {
   .dashboard-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
