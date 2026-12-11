@@ -25,7 +25,8 @@ export default defineConfig({
     },
     {
       name: 'operations-webkit',
-      testMatch: /(?:dashboard|inventory-toolbar|report-toolbar|finance-section-nav)\.spec\.js$/,
+      testMatch:
+        /(?:dashboard|inventory-toolbar|report-toolbar|finance-section-nav|finance-invoice-list)\.spec\.js$/,
       use: {
         ...devices['iPhone 13'],
         browserName: 'webkit',
