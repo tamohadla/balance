@@ -54,6 +54,15 @@ test('logical archive executes without changing source facts and guards all muta
       await db.query('select * from public.archive_report_moves($1)', [reportFilter])
     ).rows;
     assert.equal(reportBefore.length, 1);
+    const dashboardPeriod = () =>
+      db.query(
+        "select * from public.dashboard_daily_movements('purchase','2026-03-01','2026-03-30')",
+      );
+    const dashboardBefore = (await dashboardPeriod()).rows;
+    assert.equal(dashboardBefore.length, 1);
+    assert.equal(Number(dashboardBefore[0].rolls), 10);
+    assert.equal(Number(dashboardBefore[0].kg), 100.123);
+    assert.equal(Number(dashboardBefore[0].m), 0);
     const filters = { before: '2026-10-01' };
     const proof = await rpc('archive_preview', [filters, 'archive', 0]);
     assert.equal(proof.summary.groups, 2);
@@ -70,6 +79,7 @@ test('logical archive executes without changing source facts and guards all muta
     ];
     assert.equal((await rpc('archive_apply', request)).affected, 2);
     assert.deepEqual(await rpc('archive_apply', request), await rpc('archive_apply', request));
+    assert.deepEqual((await dashboardPeriod()).rows, dashboardBefore);
     assert.deepEqual(await snapshot(), before);
     assert.deepEqual(
       (await db.query('select * from public.archive_report_moves($1)', [reportFilter])).rows,
@@ -210,6 +220,23 @@ test('logical archive executes without changing source facts and guards all muta
     await db.exec(
       `select public.create_stock_return('77777777-7777-4777-8777-777777777777','sale',null,'[{"item_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","move_date":"2026-12-01","qty_main":1,"qty_rolls":0}]','dddddddd-dddd-4ddd-8ddd-dddddddddddd');`,
     );
+    const returnDay = async () =>
+      (
+        await db.query(
+          "select * from public.dashboard_daily_movements('sale','2026-12-01','2026-12-01')",
+        )
+      ).rows;
+    const [dailyReturn] = await returnDay();
+    assert.equal(Number(dailyReturn.kg), -1);
+    assert.equal(Number(dailyReturn.rolls), 0);
+    assert.equal(
+      (
+        await db.query(
+          "select * from public.dashboard_daily_movements('sale','2026-01-01','2026-12-01')",
+        )
+      ).rows.length,
+      0,
+    );
     assert.equal(
       (
         await db.query(
@@ -221,6 +248,7 @@ test('logical archive executes without changing source facts and guards all muta
     await db.exec(
       "select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',false)",
     );
+    assert.deepEqual(await returnDay(), []);
     await assert.rejects(rpc('archive_preview', [filters, 'archive', 0]), /ARCHIVE_ACCESS_DENIED/);
     await assert.rejects(rpc('archive_apply', request), /ARCHIVE_ACCESS_DENIED/);
     await assert.rejects(

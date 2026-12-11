@@ -874,5 +874,23 @@ function bind() {
 // session-ui renders the shared header and manages sign-out and session changes.
 bind();
 setPeriod('30');
+const dashboardPeriod = new URLSearchParams(location.search);
+function validDay(day) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '') || day.startsWith('0000')) return false;
+  const date = new Date(day + 'T00:00:00Z');
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day;
+}
+const fromDay = dashboardPeriod.get('from');
+const toDay = dashboardPeriod.get('to');
+if (validDay(fromDay) && validDay(toDay) && fromDay <= toDay) {
+  $('fromDate').value = fromDay;
+  $('toDate').value = toDay;
+  $('dateBasis').value = 'movement';
+  document
+    .querySelectorAll('[data-period]')
+    .forEach((button) =>
+      button.setAttribute('aria-pressed', String(button.dataset.period === 'custom')),
+    );
+}
 reportReady = true;
 await load();
