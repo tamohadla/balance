@@ -8,13 +8,7 @@ test('shared mobile header exposes the agreed quick links and working menus', as
   await expect(page.locator('html')).not.toHaveAttribute('data-auth-pending');
 
   const shortcuts = page.locator('nav.site-quick-nav a');
-  await expect(shortcuts).toHaveText([
-    /الرئيسية/,
-    /المخزون/,
-    /التقارير/,
-    /الطلبات/,
-    /الحسابات/,
-  ]);
+  await expect(shortcuts).toHaveText([/الرئيسية/, /المخزون/, /التقارير/, /الطلبات/, /الحسابات/]);
   await expect(shortcuts.nth(2)).toHaveAttribute('href', 'sales-report.html');
   await expect(shortcuts.first()).toHaveAttribute('aria-current', 'page');
 
