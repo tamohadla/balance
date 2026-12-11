@@ -233,6 +233,7 @@ for (const active of [true, false])
     await mockBackend(page, { materialRows: [{ ...item, is_active: active }] });
     await page.goto('/inventory.html');
     await expect(page.locator('.site-header')).toBeVisible();
+    await page.locator('#stockAdvancedToggle').click();
     await page.locator('#scope').selectOption('all');
     const trigger = page.locator('[data-action-menu]');
     await trigger.click();
