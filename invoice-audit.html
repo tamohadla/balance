@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
     <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
     <link rel="stylesheet" href="css/pages/invoice-audit.css?v=report-layout-4" />
+    <link rel="stylesheet" href="css/components/finance-section-nav.css" />
   </head>
   <body class="stock-page ui-page">
     <div id="authGate" role="status">
@@ -17,6 +18,13 @@
     </div>
     <main class="stock-shell">
       <div class="stock-heading"><h1>تدقيق الفواتير</h1></div>
+      <nav
+        id="finance-section-nav"
+        class="finance-section-nav"
+        aria-label="صفحات الحسابات"
+        dir="rtl"
+        hidden
+      ></nav>
       <p id="audit-feedback" class="stock-message" role="status"></p>
       <section id="audit-list">
         <div
@@ -92,6 +100,7 @@
         }
       }
     </script>
+    <script type="module" src="js/finance-section-nav.js"></script>
     <script type="module" src="js/session-ui.js?v=auth-session-archive-1"></script>
     <script type="module" src="js/invoice-audit.js?v=dashboard-v2"></script>
   </body>
