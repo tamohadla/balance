@@ -1,3 +1,5 @@
+import { invoiceReportRows, lastReportMove, subcategoryReportRows } from './report-detail-rows.js';
+
 // Read-only summary tables for the party and subcategory report views.
 export function renderReportAggregates(rows, view) {
   const {
@@ -22,19 +24,9 @@ export function renderReportAggregates(rows, view) {
   const quantity = (units) => safe(unitText({ u: units }));
 
   function invoiceDetails(lines) {
-    const byInvoice = new Map();
-    for (const line of lines) {
-      if (!byInvoice.has(line.entry_group_id)) byInvoice.set(line.entry_group_id, []);
-      byInvoice.get(line.entry_group_id).push(line);
-    }
     return (
       '<table class="mini-table"><thead><tr><th>الفاتورة / المرجع</th><th>التاريخ</th><th>النوع</th><th>الكميات</th><th>الأثواب</th></tr></thead><tbody>' +
-      [...byInvoice]
-        .sort((a, b) =>
-          String(groupIndex.get(b[0])?.created_at || '').localeCompare(
-            String(groupIndex.get(a[0])?.created_at || ''),
-          ),
-        )
+      invoiceReportRows(lines, groupIndex)
         .map(([id, invoiceLines]) => {
           const g = groupIndex.get(id);
           const href =
@@ -64,21 +56,11 @@ export function renderReportAggregates(rows, view) {
   }
 
   function subcategoryDetails(lines) {
-    const byItem = new Map();
-    for (const line of lines) {
-      const key = line.item_id || line.id;
-      if (!byItem.has(key)) byItem.set(key, []);
-      byItem.get(key).push(line);
-    }
     return (
       '<table class="mini-table"><thead><tr><th>الصنف واللون</th><th>الحركات</th><th>صافي الكميات</th><th>صافي الأثواب</th><th>آخر حركة</th></tr></thead><tbody>' +
-      [...byItem.values()]
-        .sort((a, b) => itemName(a[0]).localeCompare(itemName(b[0]), 'ar'))
+      subcategoryReportRows(lines, itemName)
         .map((itemLines) => {
-          const last = itemLines.reduce(
-            (date, line) => (line.move_date > date ? line.move_date : date),
-            '',
-          );
+          const last = lastReportMove(itemLines);
           return (
             '<tr><td>' +
             itemCell(itemLines[0]) +

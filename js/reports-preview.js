@@ -1,3 +1,4 @@
+import { renderReportCards, renderReportCardDetail } from './report-cards.js';
 import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
 import { requireAccess } from './auth-guard.js';
 import { allowed, canAccessPage } from './permissions.js';
@@ -24,7 +25,9 @@ const getThumbnailImageUrl = (path) =>
 const $ = (id) => document.getElementById(id);
 const type = document.body.dataset.reportType;
 const { member } = await requireAccess();
-const canOpenSale = type === 'sale' && canAccessPage(member, 'sales-review.html');
+const reviewPage = type === 'sale' ? 'sales-review.html' : 'purchases-review.html';
+const canOpenReview = canAccessPage(member, reviewPage);
+const canOpenSale = type === 'sale' && canOpenReview;
 const compact = Boolean($('compactSummary'));
 const canExport = allowed(member, 'action_export');
 let compactReady = false;
@@ -55,6 +58,20 @@ let visibleCount = REPORT_BATCH_SIZE,
   displayRows = [],
   filteredGroupMoves = new Map();
 const expanded = new Set();
+const layoutQuery = matchMedia('(max-width: 767px)');
+const layoutStorageKey = 'balance:reports-result-layout';
+let layoutPreference;
+try {
+  layoutPreference = localStorage.getItem(layoutStorageKey);
+} catch {
+  // Reports still work when storage is unavailable.
+}
+const resultLayout = () =>
+  ['cards', 'table'].includes(layoutPreference)
+    ? layoutPreference
+    : layoutQuery.matches
+      ? 'cards'
+      : 'table';
 let allDetailsOpen = false;
 
 function resetReportView() {
@@ -559,12 +576,13 @@ function groupDetail(lines) {
     '</tbody></table>'
   );
 }
+const itemReportLines = (lines) =>
+  lines.slice().sort((a, b) => b.move_date.localeCompare(a.move_date));
+
 function itemDetail(lines) {
   return (
     '<table class="mini-table"><thead><tr><th>تاريخ الحركة</th><th>المجموعة / المرجع</th><th>الموظف</th><th>الكمية</th><th>الأثواب</th></tr></thead><tbody>' +
-    lines
-      .slice()
-      .sort((a, b) => b.move_date.localeCompare(a.move_date))
+    itemReportLines(lines)
       .map((m) => {
         const g = groupIndex.get(m.entry_group_id);
         return (
@@ -587,6 +605,20 @@ function itemDetail(lines) {
     '</tbody></table>'
   );
 }
+function groupReportDate(g, lines) {
+  const dates = [...new Set(lines.map((x) => x.move_date))].sort();
+  return $('dateBasis').value === 'entry'
+    ? dateStamp(g.created_at)
+    : g.sale_document?.day ||
+        (dates.length === 1 ? dates[0] : dates[0] + ' ← ' + dates[dates.length - 1]) ||
+        '—';
+}
+
+function groupSource(g) {
+  if (!g.is_return) return sources[g.source] || g.source || '—';
+  return type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات';
+}
+
 function renderGroups(rows) {
   return (
     '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>المجموعة / المرجع</th><th>تاريخ العملية</th><th>الموظف</th><th>المصدر</th><th class="num">الأصناف</th><th class="num">الكميات</th><th class="num">الأثواب</th><th></th></tr></thead><tbody>' +
@@ -594,13 +626,6 @@ function renderGroups(rows) {
       .map((g) => {
         const lines = filteredGroupMoves.get(g.id) || [];
         const key = 'g' + g.id;
-        const dates = [...new Set(lines.map((x) => x.move_date))].sort();
-        const date =
-          $('dateBasis').value === 'entry'
-            ? dateStamp(g.created_at)
-            : g.sale_document?.day ||
-              (dates.length === 1 ? dates[0] : dates[0] + ' ← ' + dates[dates.length - 1]) ||
-              '—';
         const open = isReportDetailOpen(key, allDetailsOpen, expanded);
         return (
           '<tr><td><span class="primary">' +
@@ -608,17 +633,11 @@ function renderGroups(rows) {
           '</span><span class="muted">' +
           (saleLink(g, canOpenSale, safe) || '#' + safe(g.id.slice(0, 8).toUpperCase())) +
           '</span></td><td class="slim">' +
-          safe(date) +
+          safe(groupReportDate(g, lines)) +
           '</td><td>' +
           safe(g.created_by_name || 'غير مسجل') +
           '</td><td><span class="source-pill">' +
-          safe(
-            g.is_return
-              ? type === 'sale'
-                ? 'مرتجع مبيعات'
-                : 'مرتجع مشتريات'
-              : sources[g.source] || g.source || '—',
-          ) +
+          safe(groupSource(g)) +
           '</span></td><td class="num">' +
           fmt(lines.length) +
           '</td><td class="num">' +
@@ -688,30 +707,66 @@ function render() {
     $('print').disabled = !canExport;
     $('downloadCsv').disabled = !canExport || !displayRows.length;
   }
+  paintResults();
+}
+
+function renderTable(rows) {
+  if (mode === 'groups') return renderGroups(rows);
+  if (mode === 'items') return renderItems(rows);
+  return renderReportAggregates(rows, {
+    mode,
+    type,
+    expanded,
+    allDetailsOpen,
+    groupIndex,
+    isReportDetailOpen,
+    fmt,
+    safe,
+    title,
+    dateStamp,
+    itemCell,
+    itemName,
+    quantityDisplay,
+    rollDisplay,
+    unitText,
+  });
+}
+
+const cardView = () => ({
+  mode,
+  type,
+  groupIndex,
+  filteredGroupMoves,
+  reviewPage,
+  canOpenReview,
+  canOpenSale,
+  fmt,
+  safe,
+  title,
+  dateStamp,
+  itemName,
+  unitLabel,
+  unit,
+  totals,
+  getMain,
+  getRolls,
+  getThumbnailImageUrl,
+  groupReportDate,
+  groupSource,
+  itemReportLines,
+  isOpen: (key) => isReportDetailOpen(key, allDetailsOpen, expanded),
+});
+
+function paintResults() {
+  if (compact && !compactReady) return;
   const count = visibleReportRows(visibleCount, displayRows.length);
   const rows = displayRows.slice(0, count);
+  const cards = compact && resultLayout() === 'cards';
+  if (compact) $('resultLayout').value = cards ? 'cards' : 'table';
   $('reportResult').innerHTML = displayRows.length
-    ? mode === 'groups'
-      ? renderGroups(rows)
-      : mode === 'items'
-        ? renderItems(rows)
-        : renderReportAggregates(rows, {
-            mode,
-            type,
-            expanded,
-            allDetailsOpen,
-            groupIndex,
-            isReportDetailOpen,
-            fmt,
-            safe,
-            title,
-            dateStamp,
-            itemCell,
-            itemName,
-            quantityDisplay,
-            rollDisplay,
-            unitText,
-          })
+    ? cards
+      ? renderReportCards(rows, cardView())
+      : renderTable(rows)
     : '<div class="empty-state"><strong>لا توجد حركات مطابقة</strong>يمكنك تغيير الفترة أو إزالة بعض الفلاتر.</div>';
   const bulkButton = $('toggleAllDetails');
   bulkButton.textContent = allDetailsOpen ? 'إغلاق كل التفاصيل' : 'فتح كل التفاصيل';
@@ -870,19 +925,19 @@ function bind() {
   $('toggleAllDetails').onclick = () => {
     allDetailsOpen = !allDetailsOpen;
     expanded.clear();
-    render();
+    paintResults();
   };
   $('showMore').onclick = () => {
     visibleCount = nextReportRows(visibleCount, displayRows.length);
-    render();
+    paintResults();
   };
   $('showAll').onclick = () => {
     visibleCount = displayRows.length;
-    render();
+    paintResults();
   };
   $('showLess').onclick = () => {
     visibleCount = REPORT_BATCH_SIZE;
-    render();
+    paintResults();
     $('reportResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
   $('periods').addEventListener('click', (e) => {
@@ -894,12 +949,33 @@ function bind() {
     resetReportView();
     load();
   };
-  $('reportResult').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-expand]');
-    if (!b) return;
-    const k = b.dataset.expand;
-    expanded.has(k) ? expanded.delete(k) : expanded.add(k);
-    render();
+  $('reportResult').addEventListener(
+    'error',
+    (event) => {
+      if (!event.target.matches?.('.report-card-photo img')) return;
+      const placeholder = document.createElement('span');
+      placeholder.className = 'report-photo-placeholder';
+      placeholder.textContent = 'بدون صورة';
+      event.target.replaceWith(placeholder);
+    },
+    true,
+  );
+  $('reportResult').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-expand]');
+    if (!button) return;
+    const key = button.dataset.expand;
+    expanded.has(key) ? expanded.delete(key) : expanded.add(key);
+    if (!button.hasAttribute('data-card-index')) {
+      paintResults();
+      return;
+    }
+    const open = isReportDetailOpen(key, allDetailsOpen, expanded);
+    const detail = $(button.getAttribute('aria-controls'));
+    button.setAttribute('aria-expanded', String(open));
+    detail.hidden = !open;
+    detail.innerHTML = open
+      ? renderReportCardDetail(displayRows[Number(button.dataset.cardIndex)], cardView())
+      : '';
   });
   document.querySelectorAll('[data-mode]').forEach(
     (b) =>
@@ -941,6 +1017,30 @@ function bind() {
 
 function bindCompactControls() {
   $('compactExports').hidden = !canExport;
+  $('resultLayout').value = resultLayout();
+  $('resultLayout').onchange = (event) => {
+    layoutPreference = event.currentTarget.value;
+    try {
+      localStorage.setItem(layoutStorageKey, layoutPreference);
+    } catch {
+      // Keep the selection for this visit.
+    }
+    paintResults();
+  };
+  layoutQuery.addEventListener('change', () => paintResults());
+  window.addEventListener('beforeprint', () => {
+    if (canExport && compactReady && resultLayout() === 'cards' && displayRows.length) {
+      const printResult = $('printReportResult');
+      printResult.innerHTML = renderTable(
+        displayRows.slice(0, visibleReportRows(visibleCount, displayRows.length)),
+      );
+      document.body.classList.add('printing-report-table');
+    }
+  });
+  window.addEventListener('afterprint', () => {
+    $('printReportResult').replaceChildren();
+    document.body.classList.remove('printing-report-table');
+  });
   $('customPeriod').onclick = () => {
     const open = $('customDates').hidden;
     setDisclosure('customPeriod', 'customDates', open);

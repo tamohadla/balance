@@ -10,6 +10,7 @@ const metre = {
 };
 const group = {
   id: 'group-ordinary',
+  sale_document: { number: '125B' },
   party_name: 'عميل اختبار',
   source: 'manual',
   created_at: '2026-12-11T11:00:00Z',
@@ -23,11 +24,11 @@ const returned = {
   is_return: true,
 };
 
-async function prepare(page, kind, permissions) {
+async function prepare(page, kind, permissions, extraGroups = 0) {
   await mockBackend(page, permissions);
   await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
   await page.addInitScript(
-    ({ item, metre, group, returned, kind }) => {
+    ({ item, metre, group, returned, kind, extraGroups }) => {
       window.reportRequests = [];
       window.printed = 0;
       window.print = () => window.printed++;
@@ -52,6 +53,10 @@ async function prepare(page, kind, permissions) {
         line('m', metre, group, 72.25, 7, '2026-12-11'),
         line('return', item, returned, -2.125, -1, '2026-12-11'),
       ];
+      for (let index = 0; index < extraGroups; index++) {
+        const id = 'extra-' + index;
+        rows.push(line(id, item, { ...group, id }, 1, 1, '2026-12-11'));
+      }
       window.mockBalanceRpc = (name, args) => {
         if (name === 'archive_report_options')
           return Promise.resolve({
@@ -61,15 +66,17 @@ async function prepare(page, kind, permissions) {
         window.reportRequests.push(args.p_filters);
         const chain = {
           order: () => chain,
-          range: () =>
+          range: (from, to) =>
             Promise.resolve(
-              window.reportOffline ? { error: { message: 'offline' } } : { data: rows },
+              window.reportOffline
+                ? { error: { message: 'offline' } }
+                : { data: rows.slice(from, to + 1) },
             ),
         };
         return chain;
       };
     },
-    { item, metre, group, returned, kind },
+    { item: { ...item, image_path: 'report-fabric' }, metre, group, returned, kind, extraGroups },
   );
 }
 
@@ -83,6 +90,8 @@ for (const [pageName, kind] of [
     await prepare(page, kind);
     await page.setViewportSize({ width: 360, height: 820 });
     await page.goto('/' + pageName + '.html');
+    await expect(page.locator('#resultLayout')).toHaveValue('cards');
+    await page.locator('#resultLayout').selectOption('table');
     await expect(page.locator('#fromDate')).toHaveValue('2026-12-05');
     await expect(page.locator('#toDate')).toHaveValue('2026-12-11');
     await expect(page.locator('#customDates')).toBeHidden();
@@ -214,10 +223,142 @@ test('report date links work and restricted export actions stay unavailable', as
   await expect(page.locator('#summaryLines')).toHaveText('2');
   await expect(page.locator('#downloadCsv')).toBeHidden();
   await expect(page.locator('#print')).toBeHidden();
+  await page.locator('#toggleAllDetails').click();
+  await expect(page.locator('#reportResult a[href*="sales-review"]')).toHaveCount(0);
   await page.goto('/purchases-report.html');
   await expect(page).toHaveURL(/\/sales-report\.html/);
   await expect(page.locator('#loadStatus')).toContainText('آخر تحديث');
   expect(
     await page.evaluate(() => window.reportRequests.every(({ kind }) => kind === 'sale')),
   ).toBe(true);
+});
+
+for (const [type, pageName] of [
+  ['sale', 'sales-report'],
+  ['purchase', 'purchases-report'],
+]) {
+  test(`card and table ${type} totals, details, export and saved preference match`, async ({
+    page,
+    browserName,
+  }) => {
+    await prepare(page, type);
+    await page.route('**/report-fabric*', (route) =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="224" height="224"><rect width="224" height="224" fill="#72566a"/></svg>',
+      }),
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/' + pageName + '.html');
+    const layout = page.locator('#resultLayout');
+    const grouping = page.locator('#reportMode');
+    const result = page.locator('#reportResult');
+    const cards = result.locator('.report-result-card');
+    const toggles = result.locator('.report-card-toggle');
+    const details = result.locator('.report-card-details:visible');
+    await expect(layout).toHaveValue('cards');
+    await expect(cards).toHaveCount(2);
+    await expect(result.locator('img')).toHaveCount(0);
+    await expect(details).toHaveCount(0);
+    await toggles.first().click();
+    await toggles.last().click();
+    await expect(details).toHaveCount(2);
+    await expect(result.locator('img').first()).toHaveAttribute('loading', 'lazy');
+    await expect(result.locator('img').first()).toHaveAttribute('src', /thumb-224\.jpg$/);
+    await expect(result.getByText('بدون صورة')).toBeVisible();
+    await toggles.last().click();
+    await expect(details).toHaveCount(1);
+    await page.locator('#toggleAllDetails').click();
+    await expect(details).toHaveCount(2);
+    await page.locator('#toggleAllDetails').click();
+    await expect(details).toHaveCount(0);
+
+    const requests = await page.evaluate(() => window.reportRequests.length);
+    const summary = await page.locator('.compact-summary-units').innerText();
+    for (const mode of ['groups', 'items', 'parties', 'subcategories']) {
+      await grouping.selectOption(mode);
+      const count = await cards.count();
+      const cardAmounts = await cards.locator('header dd bdi').allTextContents();
+      const expected = {
+        groups: ['2', '11', '37.512', '72.25', '1', '-1', '-2.125'],
+        items: ['1', '7', '72.25', '2', '3', '35.387'],
+        parties: ['11', '37.512', '72.25', '-1', '-2.125', '0'],
+        subcategories: ['3', '35.387', '0', '7', '0', '72.25'],
+      };
+      expect(cardAmounts.sort()).toEqual(expected[mode].sort());
+      await page.locator('#downloadCsv').click();
+      const csv = await page.evaluate(() => window.reportCsv);
+      await layout.selectOption('table');
+      await expect(result.locator('.report-table > tbody > tr')).toHaveCount(count);
+      await expect(result.locator('.report-table')).toContainText('72.25');
+      await page.locator('#downloadCsv').click();
+      expect(await page.evaluate(() => window.reportCsv)).toBe(csv);
+      await layout.selectOption('cards');
+      await expect(cards).toHaveCount(count);
+      expect(await page.locator('.compact-summary-units').innerText()).toBe(summary);
+      expect(await page.evaluate(() => window.reportRequests.length)).toBe(requests);
+    }
+
+    await grouping.selectOption('items');
+    await expect(cards.locator('header img')).toHaveCount(1);
+    await cards.locator('header img').click();
+    await expect(page.locator('#site-image-viewer dialog')).toBeVisible();
+    await expect(details).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#site-image-viewer dialog')).toBeHidden();
+    await page.locator('#toggleAllDetails').click();
+    await expect(details).toHaveCount(2);
+    await expect(details.locator('img')).toHaveCount(0);
+    await expect(details.locator('a').first()).toHaveAttribute(
+      'href',
+      new RegExp(pageName.replace('-report', '-review') + '\\.html\\?group='),
+    );
+
+    await grouping.selectOption('parties');
+    await toggles.first().click();
+    await expect(details.locator('.report-card-returns')).toHaveCount(1);
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    await expect(result).toBeHidden();
+    await expect(page.locator('#printReportResult .report-table')).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
+    await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+    await expect(result).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    if (browserName === 'chromium') {
+      const pdf = await page.pdf();
+      expect(pdf.subarray(0, 5).toString()).toBe('%PDF-');
+    }
+
+    await page.setViewportSize({ width: 1366, height: 900 });
+    await page.reload();
+    await expect(layout).toHaveValue('cards');
+    await page.evaluate(() => localStorage.removeItem('balance:reports-result-layout'));
+    await page.reload();
+    await expect(layout).toHaveValue('table');
+  });
+}
+
+test('hundreds of groups paginate and switch layout without new reads or closed detail markup', async ({
+  page,
+}) => {
+  await prepare(page, 'sale', undefined, 602);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/sales-report.html');
+  const cards = page.locator('.report-result-card');
+  await expect(cards).toHaveCount(20);
+  await page.locator('#showMore').click();
+  await expect(cards).toHaveCount(40);
+  await page.locator('#showAll').click();
+  await expect(cards).toHaveCount(604);
+  await expect(cards.locator('.report-card-details > *')).toHaveCount(0);
+  const requestCount = await page.evaluate(() => window.reportRequests.length);
+  await page.locator('#resultLayout').selectOption('table');
+  await expect(page.locator('#reportResult .report-table > tbody > tr')).toHaveCount(604);
+  await page.locator('#resultLayout').selectOption('cards');
+  await page.locator('#showLess').click();
+  await expect(cards).toHaveCount(20);
+  expect(await page.evaluate(() => window.reportRequests.length)).toBe(requestCount);
 });
