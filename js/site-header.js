@@ -42,7 +42,7 @@ export function buildHeader(access, logout) {
   brand.setAttribute('aria-label', 'Balance — الرئيسية');
   brand.append(el('span', 'site-brand__mark', 'B'));
   const title = el('span');
-  title.append(el('strong', '', 'BALANCE'), el('small', '', 'إدارة المخزون والعمليات'));
+  title.append(el('strong', '', 'BALANCE'), el('small', '', 'ADLATEX ERP'));
   brand.append(title);
   const actions = el('div', 'site-header__account');
   const user = el('span', 'site-user', access.member.display_name || access.user.email || 'حسابي');
@@ -56,13 +56,27 @@ export function buildHeader(access, logout) {
   toggle.type = 'button';
   toggle.setAttribute('aria-expanded', 'false');
   toggle.setAttribute('aria-controls', 'site-navigation');
-  top.append(brand, toggle, actions);
+  const profile = el('button', 'site-action site-profile-toggle', '♙');
+  profile.type = 'button';
+  profile.setAttribute('aria-label', 'حسابي');
+  profile.setAttribute('aria-expanded', 'false');
+  actions.id = 'site-account-menu';
+  profile.setAttribute('aria-controls', actions.id);
+  actions.hidden = true;
+  profile.addEventListener('click', () => {
+    actions.hidden = !actions.hidden;
+    if (!actions.hidden) { wrap.classList.remove('is-open'); toggle.setAttribute('aria-expanded', 'false'); }
+    profile.setAttribute('aria-expanded', String(!actions.hidden));
+  });
+  top.append(brand, toggle, profile, actions);
   const wrap = el('div', 'site-header__nav-wrap'),
     nav = el('nav', 'site-nav');
   wrap.id = 'site-navigation';
   nav.setAttribute('aria-label', 'التنقل الرئيسي');
   toggle.addEventListener('click', () => {
     const open = wrap.classList.toggle('is-open');
+    actions.hidden = true;
+    profile.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-expanded', String(open));
   });
   for (const [href, text, icon] of visibleMainLinks) {
@@ -103,15 +117,64 @@ export function buildHeader(access, logout) {
       });
   });
   document.addEventListener('click', (event) => {
+    if (!header.contains(event.target)) {
+      actions.hidden = true;
+      profile.setAttribute('aria-expanded', 'false');
+      wrap.classList.remove('is-open');
+      toggle.setAttribute('aria-expanded', 'false');
+    }
     if (!header.contains(event.target))
       header.querySelectorAll('details[open]').forEach((d) => {
         d.open = false;
       });
   });
+  const quick = el('nav', 'site-quick-nav');
+  quick.setAttribute('aria-label', 'اختصارات التنقل');
+  const firstAllowed = (routes) => routes.find((href) => canAccessPage(access.member, href));
+  const shortcuts = [
+    [homePage(access.member), 'الرئيسية', '⌂'],
+    ['inventory.html', 'المخزون', '▤'],
+    [reportHome, 'التقارير', '▥'],
+    [firstAllowed(['orders.html', 'preorders.html']), 'الطلبات', '☷'],
+    [firstAllowed(['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html']), 'الحسابات', '▣'],
+  ];
+  for (const [href, label, icon] of shortcuts) {
+    if (!href || !canAccessPage(access.member, href)) continue;
+    const a = link(href, '', 'site-nav__link');
+    const symbol = el('span', 'site-nav__icon', icon);
+    symbol.setAttribute('aria-hidden', 'true');
+    a.append(symbol, el('span', '', label));
+    if ((label === 'التقارير' && ['sales-report.html', 'purchases-report.html'].includes(page)) ||
+        (label === 'الطلبات' && ['orders.html', 'preorders.html'].includes(page)) ||
+        (label === 'الحسابات' && ['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html'].includes(page))) a.setAttribute('aria-current', 'page');
+    quick.append(a);
+  }
   wrap.append(nav);
+  const style = el('style');
+  style.textContent = `
+    .site-header {position:sticky;top:0}
+    .site-header .site-header__top {position:relative;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:8px 14px}
+    .site-header .site-brand {grid-column:2;grid-row:1;justify-self:center;gap:8px}
+    .site-header .site-menu-toggle {display:inline-flex;grid-column:3;grid-row:1;font-size:0;width:44px;height:44px}
+    .site-header .site-menu-toggle::before {content:'☰';font-size:22px}
+    .site-header .site-profile-toggle {grid-column:1;grid-row:1;width:44px;height:44px;font-size:24px}
+    .site-header .site-header__account {position:absolute;top:100%;inset-inline-start:12px;width:min(280px,90vw);padding:12px;background:white;border:1px solid var(--ui-line);border-radius:12px;box-shadow:0 8px 24px #18344022;z-index:5;display:grid}
+    .site-header .site-header__account[hidden] {display:none}
+    .site-header .site-quick-nav {display:flex;max-width:1400px;margin:auto;border-top:1px solid #eef2f4}
+    .site-header .site-quick-nav a {flex:1;min-width:0;flex-direction:column;gap:4px;padding:8px 2px;border-radius:0;font-size:12px;border-bottom:3px solid transparent}
+    .site-header .site-quick-nav a[aria-current=page] {border-bottom-color:var(--ui-accent)}
+    .site-header .site-header__nav-wrap {display:none;position:absolute;inset-inline:0;top:100%;max-height:65vh;overflow:auto;box-shadow:0 12px 24px #18344022}
+    .site-header .site-header__nav-wrap.is-open {display:block}
+    .site-header .site-nav {display:grid;grid-template-columns:1fr;gap:4px}
+    .site-header .site-nav__menu {position:static;box-shadow:none;min-width:0}
+    .site-header .site-nav summary {display:flex}
+    @media(min-width:761px){.site-header .site-nav {grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}}
+    @media(max-width:760px){.site-header .site-brand small{font-size:10px}.site-header .site-quick-nav a{font-size:11px}}
+  `;
+  header.append(style);
   const error = el('p', 'site-header__error');
   error.setAttribute('role', 'status');
-  header.append(top, wrap, error);
+  header.append(top, quick, wrap, error);
   document.body.prepend(header);
   document.querySelectorAll('nav.page-nav').forEach((n) => n.remove());
   return error;
