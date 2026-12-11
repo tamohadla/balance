@@ -108,7 +108,8 @@ test('private logout never adopts another shared identity; explicit remembered l
   const shared = await context.newPage();
   await shared.goto('/login.html');
   await signIn(shared, 'A', true);
-  await page.getByText('تسجيل الخروج', { exact: true }).first().click();
+  await page.getByRole('button', { name: 'حسابي', exact: true }).click();
+  await page.getByRole('button', { name: 'تسجيل الخروج', exact: true }).click();
   await expect(page.locator('#loginForm')).toBeVisible();
   for (const url of ['/login.html', '/inventory.html']) {
     await page.goto(url);
