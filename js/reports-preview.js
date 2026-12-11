@@ -1,6 +1,6 @@
 import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
 import { requireAccess } from './auth-guard.js';
-import { canAccessPage } from './permissions.js';
+import { allowed, canAccessPage } from './permissions.js';
 let partyLabels = new Map();
 import { supabase } from './supabaseClient.js';
 import { escapeHtml as esc, materialLabel } from './core/text-utils.js';
@@ -23,8 +23,13 @@ const getThumbnailImageUrl = (path) =>
 
 const $ = (id) => document.getElementById(id);
 const type = document.body.dataset.reportType;
-const canOpenSale =
-  type === 'sale' && canAccessPage((await requireAccess()).member, 'sales-review.html');
+const { member } = await requireAccess();
+const canOpenSale = type === 'sale' && canAccessPage(member, 'sales-review.html');
+const compact = Boolean($('compactSummary'));
+const canExport = allowed(member, 'action_export');
+let compactReady = false;
+let summaryKind = 'net';
+let summaryTotals;
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
 const z2 = (n) => String(n).padStart(2, '0');
 const localDay = (d) => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
@@ -134,6 +139,16 @@ function rollDisplay(lines) {
 function quantityDisplay(lines) {
   return safe(unitText(totals(lines)));
 }
+function setDisclosure(buttonId, panelId, open) {
+  $(panelId).hidden = !open;
+  $(buttonId).setAttribute('aria-expanded', String(open));
+}
+
+function markPeriod(value) {
+  for (const button of $('periods').querySelectorAll('[data-period]'))
+    button.setAttribute('aria-pressed', String(button.dataset.period === value));
+}
+
 function setPeriod(value) {
   const now = new Date(),
     a = new Date(now),
@@ -152,17 +167,14 @@ function setPeriod(value) {
   } else if (['7', '10', '30', '90'].includes(value)) {
     a.setDate(a.getDate() - Number(value) + 1);
   } else if (value === 'custom') {
-    document
-      .querySelectorAll('[data-period]')
-      .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === value)));
+    markPeriod(value);
     $('fromDate').focus();
     return;
   }
   $('fromDate').value = localDay(a);
   $('toDate').value = localDay(b);
-  document
-    .querySelectorAll('[data-period]')
-    .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === value)));
+  markPeriod(value);
+  if (compact) setDisclosure('customPeriod', 'customDates', false);
   resetReportView();
   if (reportReady) load();
 }
@@ -177,10 +189,12 @@ async function allRows(build) {
   throw new Error('عدد الحركات تجاوز الحد الآمن للتحميل.');
 }
 async function load() {
+  clearTimeout(reportTimer);
+  const version = ++reportVersion;
+  if (compact) invalidateCompactReport();
   $('refresh').disabled = true;
   status('تحميل بيانات ' + (type === 'sale' ? 'المبيعات' : 'المشتريات') + '…');
   try {
-    const version = ++reportVersion;
     const p_filters = {
       kind: type,
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
@@ -195,11 +209,25 @@ async function load() {
       invoice_kind: $('invoiceKind').value,
       search: (type === 'sale' ? invoiceQuery($('search').value) : $('search').value).trim(),
     };
+    if (
+      compact &&
+      (!validDay(p_filters.from) || !validDay(p_filters.to) || p_filters.from > p_filters.to)
+    ) {
+      status(
+        p_filters.from && p_filters.to && p_filters.from > p_filters.to
+          ? 'تاريخ البداية بعد تاريخ النهاية؛ عدّل الفترة.'
+          : 'حدّد تاريخ البداية والنهاية.',
+        true,
+      );
+      $('reportResult').innerHTML = '<div class="empty-state">عدّل الفترة لعرض التقرير.</div>';
+      return;
+    }
     if (!reportOptions) {
       const { data, error } = await supabase.rpc('archive_report_options', { p_kind: type });
       if (error) throw error;
       reportOptions = data;
     }
+    if (version !== reportVersion) return;
     const m = await allRows(() =>
       supabase
         .rpc('archive_report_moves', { p_filters })
@@ -219,18 +247,21 @@ async function load() {
     }
     fillOptions();
     resetReportView();
+    compactReady = true;
     render();
     status(
       'آخر تحديث: ' +
         new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
     );
   } catch (e) {
+    if (version !== reportVersion) return;
+    if (compact) invalidateCompactReport();
     status('تعذر قراءة البيانات: ' + (e.message || String(e)), true);
     $('reportResult').innerHTML =
       '<div class="empty-state"><strong>تعذّر تحميل التقرير</strong>تحقق من الاتصال وصلاحية حسابك ثم أعد المحاولة.</div>';
     $('stats').replaceChildren();
   } finally {
-    $('refresh').disabled = false;
+    if (version === reportVersion) $('refresh').disabled = false;
   }
 }
 function fillOptions() {
@@ -373,21 +404,49 @@ function applyFilters() {
     .filter(Boolean);
   return true;
 }
+function renderCompactTotals() {
+  const selected = summaryTotals?.[summaryKind];
+  $('compactSummary').classList.toggle('show-returns', summaryKind === 'returns');
+  $('summaryRolls').textContent = selected ? fmt(selected.rolls) : '—';
+  $('summaryKg').textContent = selected ? fmt(selected.u.get('kg')) : '—';
+  $('summaryMetres').textContent = selected ? fmt(selected.u.get('m')) : '—';
+}
+
+function invalidateCompactReport() {
+  compactReady = false;
+  summaryTotals = null;
+  renderCompactTotals();
+  $('summaryGroups').textContent = '—';
+  $('summaryLines').textContent = '—';
+  $('stats').replaceChildren();
+  $('reportResult').replaceChildren();
+  $('resultCount').textContent = '';
+  $('visibleCount').textContent = '';
+  $('toggleAllDetails').disabled = true;
+  for (const id of ['showMore', 'showAll', 'showLess']) $(id).hidden = true;
+  $('print').disabled = true;
+  $('downloadCsv').disabled = true;
+}
+
 function renderStats() {
-  const t = totals(filteredMoves);
+  const summary = {
+    net: totals(filteredMoves),
+    ordinary: totals(filteredMoves.filter((m) => !groupIndex.get(m.entry_group_id).is_return)),
+    returns: totals(filteredMoves.filter((m) => groupIndex.get(m.entry_group_id).is_return)),
+  };
+  if (compact) {
+    summaryTotals = summary;
+    $('summaryGroups').textContent = fmt(filteredGroups.length);
+    $('summaryLines').textContent = fmt(filteredMoves.length);
+    renderCompactTotals();
+  }
   const stat = [
     ['المجموعات', fmt(filteredGroups.length), ''],
     ['بنود الحركة', fmt(filteredMoves.length), ''],
     ...[
-      [
-        'الإجمالي قبل المرتجعات',
-        totals(filteredMoves.filter((m) => !groupIndex.get(m.entry_group_id).is_return)),
-      ],
-      [
-        'المرتجعات',
-        totals(filteredMoves.filter((m) => groupIndex.get(m.entry_group_id).is_return)),
-      ],
-      ['الصافي', t],
+      ['الإجمالي قبل المرتجعات', summary.ordinary],
+      ['المرتجعات', summary.returns],
+      ['الصافي', summary.net],
     ].map(([label, amount]) => [label, unitText(amount) + ' · ' + fmt(amount.rolls), 'ثوب']),
   ];
   $('stats').innerHTML = stat
@@ -622,9 +681,13 @@ function renderItems(rows) {
   );
 }
 function render() {
-  if (!applyFilters()) return;
+  if ((compact && !compactReady) || !applyFilters()) return;
   renderStats();
   buildRows();
+  if (compact) {
+    $('print').disabled = !canExport;
+    $('downloadCsv').disabled = !canExport || !displayRows.length;
+  }
   const count = visibleReportRows(visibleCount, displayRows.length);
   const rows = displayRows.slice(0, count);
   $('reportResult').innerHTML = displayRows.length
@@ -788,12 +851,22 @@ function downloadCsv() {
 }
 function scheduleReportLoad() {
   clearTimeout(reportTimer);
+  if (compact) {
+    ++reportVersion;
+    invalidateCompactReport();
+    status('جارٍ تحديث التقرير…');
+  }
   reportTimer = setTimeout(load, 250);
 }
 function bind() {
   $('refresh').onclick = load;
-  $('print').onclick = () => window.print();
-  $('downloadCsv').onclick = downloadCsv;
+  $('print').onclick = () => {
+    if (!compact || (canExport && compactReady)) window.print();
+  };
+  $('downloadCsv').onclick = () => {
+    if (!compact || (canExport && compactReady)) downloadCsv();
+  };
+  if (compact) bindCompactControls();
   $('toggleAllDetails').onclick = () => {
     allDetailsOpen = !allDetailsOpen;
     expanded.clear();
@@ -817,9 +890,7 @@ function bind() {
     if (b) setPeriod(b.dataset.period);
   });
   $('applyDate').onclick = () => {
-    document
-      .querySelectorAll('[data-period]')
-      .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
+    markPeriod('custom');
     resetReportView();
     load();
   };
@@ -856,24 +927,65 @@ function bind() {
       scheduleReportLoad();
     });
   $('mainCategory').addEventListener('change', () => {
-    fillSubs();
+    if (reportOptions) fillSubs();
     resetReportView();
     scheduleReportLoad();
   });
   for (const id of ['fromDate', 'toDate'])
     $(id).addEventListener('change', () => {
-      document
-        .querySelectorAll('[data-period]')
-        .forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.period === 'custom')));
+      markPeriod('custom');
       resetReportView();
       scheduleReportLoad();
     });
 }
 
+function bindCompactControls() {
+  $('compactExports').hidden = !canExport;
+  $('customPeriod').onclick = () => {
+    const open = $('customDates').hidden;
+    setDisclosure('customPeriod', 'customDates', open);
+    if (open) $('fromDate').focus();
+  };
+  $('advancedReportToggle').onclick = () =>
+    setDisclosure(
+      'advancedReportToggle',
+      'advancedReportFilters',
+      $('advancedReportFilters').hidden,
+    );
+  const advancedFields = ['partyFilter', 'employee', 'invoiceKind', 'source', 'dateBasis'];
+  const updateAdvancedStatus = () => {
+    $('advancedReportStatus').hidden = !advancedFields.some((id) =>
+      id === 'dateBasis' ? $(id).value !== 'movement' : Boolean($(id).value),
+    );
+  };
+  for (const id of advancedFields) $(id).addEventListener('change', updateAdvancedStatus);
+  $('clearReportFilters').onclick = () => {
+    for (const id of ['search', 'mainCategory', 'subCategory', ...advancedFields]) $(id).value = '';
+    $('dateBasis').value = 'movement';
+    if (reportOptions) fillSubs();
+    updateAdvancedStatus();
+    resetReportView();
+    load();
+  };
+  $('reportMode').onchange = () => {
+    mode = $('reportMode').value;
+    resetReportView();
+    render();
+  };
+  $('summaryKinds').onclick = (event) => {
+    const button = event.target.closest('[data-summary]');
+    if (!button) return;
+    summaryKind = button.dataset.summary;
+    for (const option of $('summaryKinds').querySelectorAll('button'))
+      option.setAttribute('aria-pressed', String(option === button));
+    renderCompactTotals();
+  };
+}
+
 // supabaseClient checks the shared access guard before this module runs.
 // session-ui renders the shared header and manages sign-out and session changes.
 bind();
-setPeriod('30');
+setPeriod(compact ? '7' : '30');
 const dashboardPeriod = new URLSearchParams(location.search);
 function validDay(day) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day ?? '') || day.startsWith('0000')) return false;
@@ -886,11 +998,8 @@ if (validDay(fromDay) && validDay(toDay) && fromDay <= toDay) {
   $('fromDate').value = fromDay;
   $('toDate').value = toDay;
   $('dateBasis').value = 'movement';
-  document
-    .querySelectorAll('[data-period]')
-    .forEach((button) =>
-      button.setAttribute('aria-pressed', String(button.dataset.period === 'custom')),
-    );
+  markPeriod('custom');
+  if (compact) setDisclosure('customPeriod', 'customDates', true);
 }
 reportReady = true;
 await load();

@@ -14,45 +14,56 @@
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
     <link rel="stylesheet" href="css/controls.css" />
-    <link rel="stylesheet" href="css/pages/reports-preview.css?v=60px" />
+    <link rel="stylesheet" href="css/pages/reports-preview.css?v=report-toolbar-1" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
-  <body class="stock-page report-page ui-page" data-report-type="purchase">
+  <body class="stock-page report-page ui-page compact-report" data-report-type="purchase">
     <div id="authGate" role="status">
       جارٍ التحقق من صلاحيات حسابك… <a href="login.html">تسجيل الدخول</a>
     </div>
     <main class="report-shell">
-      <header class="report-heading">
-        <div>
-          <span class="report-eyebrow">BALANCE / التقارير والإحصائيات</span>
-          <h1>تقرير المشتريات <span class="test-pill">قراءة فقط</span></h1>
-          <p>متابعة حركة البضاعة وتحليل الأصناف ضمن الفترة المحددة.</p>
+      <div class="compact-tools">
+        <header class="report-heading">
+          <div>
+            <h1>تقرير المشتريات</h1>
+            <p id="loadStatus" class="report-status" role="status">جارٍ التحضير…</p>
+          </div>
+          <button type="button" id="refresh" class="btn-quiet">تحديث البيانات</button>
+        </header>
+        <nav class="report-nav" aria-label="اختيار التقرير">
+          <a href="purchases-report.html" class="active" aria-current="page">تقرير المشتريات</a>
+          <a href="sales-report.html">تقرير المبيعات</a>
+          <a href="purchases-review.html">السجل الأصلي</a>
+        </nav>
+        <div class="report-actions compact-pair" id="compactExports" hidden>
+          <button type="button" id="downloadCsv" class="btn-quiet" disabled>تصدير Excel CSV</button>
+          <button type="button" id="print" class="btn-quiet" disabled>طباعة / PDF</button>
         </div>
-        <div class="report-actions">
-          <button type="button" id="refresh" class="btn-quiet">↻ تحديث البيانات</button>
-          <button type="button" id="downloadCsv" class="btn-quiet">↓ تصدير Excel CSV</button>
-          <button type="button" id="print" class="btn-quiet">⎙ طباعة / PDF</button>
-        </div>
-      </header>
-      <nav class="report-nav" aria-label="اختيار التقرير">
-        <a href="purchases-report.html" class="active" aria-current="page">تقرير المشتريات</a>
-        <a href="sales-report.html">تقرير المبيعات</a>
-        <a href="purchases-review.html">السجل الأصلي</a>
-      </nav>
-      <section class="report-panel report-filters" aria-label="تصفية التقرير">
-        <div class="periods" id="periods">
-          <button type="button" class="period-btn" data-period="today">اليوم</button>
-          <button type="button" class="period-btn" data-period="yesterday">أمس</button>
-          <button type="button" class="period-btn" data-period="7">7 أيام</button>
-          <button type="button" class="period-btn" data-period="10">10 أيام</button>
-          <button type="button" class="period-btn" data-period="30">30 يوم</button>
-          <button type="button" class="period-btn" data-period="90">90 يوم</button>
-          <button type="button" class="period-btn" data-period="month">هذا الشهر</button>
-          <button type="button" class="period-btn" data-period="last-month">الشهر الماضي</button>
-          <button type="button" class="period-btn" data-period="custom">مخصص</button>
-        </div>
-        <div class="filters-grid">
+        <section class="report-filters compact-filters" aria-label="تصفية التقرير">
+          <div class="report-panel compact-period">
+            <h2>فترة التقرير</h2>
+            <div class="periods" id="periods" role="group" aria-label="فترة التقرير">
+              <button type="button" class="period-btn" data-period="today">اليوم</button>
+              <button type="button" class="period-btn" data-period="7">7 أيام</button>
+              <button type="button" class="period-btn" data-period="30">30 يومًا</button>
+              <button type="button" class="period-btn" data-period="90">90 يومًا</button>
+            </div>
+            <button
+              id="customPeriod"
+              type="button"
+              class="compact-text-button"
+              aria-expanded="false"
+              aria-controls="customDates"
+            >
+              تحديد فترة مخصصة
+            </button>
+            <div id="customDates" class="compact-pair" hidden>
+              <label>من تاريخ<input id="fromDate" type="date" /></label>
+              <label>إلى تاريخ<input id="toDate" type="date" /></label>
+              <button id="applyDate" type="button" class="btn-quiet">تطبيق الفترة</button>
+            </div>
+          </div>
           <label class="filter-search"
             >بحث سريع<input
               id="search"
@@ -60,67 +71,104 @@
               placeholder="اسم خامة، كود لون، موظف، ملاحظة..."
               autocomplete="off"
           /></label>
-          <label
-            >المجموعة الرئيسية<select id="mainCategory">
-              <option value="">كل المجموعات</option>
-            </select></label
-          >
-          <label
-            >المجموعة الفرعية<select id="subCategory">
-              <option value="">كل الفروع</option>
-            </select></label
-          >
-          <label
-            >المورد<select id="partyFilter" aria-label="تصفية حسب المورد">
-              <option value="">جميع الموردين</option>
-            </select></label
-          >
-          <label
-            >الموظف<select id="employee">
-              <option value="">جميع الموظفين</option>
-            </select></label
-          >
-          <label
-            >نوع الفاتورة<select id="invoiceKind">
-              <option value="">الكل</option>
-              <option value="ordinary">الفواتير العادية</option>
-              <option value="return">المرتجعات</option>
-            </select></label
-          ><label
-            >مصدر الحركة<select id="source">
-              <option value="">كل المصادر</option>
-              <option value="manual">إدخال يدوي</option>
-              <option value="excel">ملف Excel</option>
-              <option value="import">استيراد متقدم</option>
-              <option value="legacy">بيانات قديمة</option>
-            </select></label
-          >
-          <label
-            >الاعتماد على<select id="dateBasis">
-              <option value="movement">تاريخ الحركة</option>
-              <option value="entry">تاريخ تسجيل المجموعة</option>
-            </select></label
-          >
-        </div>
-        <div class="filter-bottom">
-          <div class="date-controls">
-            <label>من تاريخ<input id="fromDate" type="date" /></label>
-            <label>إلى تاريخ<input id="toDate" type="date" /></label>
-            <button id="applyDate" type="button" class="btn-main">تطبيق الفترة</button>
+          <div class="compact-pair">
+            <label
+              >المجموعة الرئيسية<select id="mainCategory">
+                <option value="">كل المجموعات</option>
+              </select></label
+            ><label
+              >المجموعة الفرعية<select id="subCategory">
+                <option value="">كل الفروع</option>
+              </select></label
+            >
           </div>
-          <p id="loadStatus" class="report-status" role="status">جارٍ التحضير…</p>
-        </div>
-      </section>
-      <section id="stats" class="report-stats" aria-label="إجماليات التقرير"></section>
+          <div class="compact-filter-actions">
+            <button
+              id="advancedReportToggle"
+              type="button"
+              class="compact-text-button"
+              aria-expanded="false"
+              aria-controls="advancedReportFilters"
+            >
+              الفلاتر المتقدمة <span id="advancedReportStatus" hidden>مفعّلة</span>
+            </button>
+            <button id="clearReportFilters" type="button" class="compact-text-button">
+              مسح الفلاتر
+            </button>
+          </div>
+          <div id="advancedReportFilters" class="compact-pair" hidden>
+            <label
+              >المورد<select id="partyFilter" aria-label="تصفية حسب المورد">
+                <option value="">جميع الموردين</option>
+              </select></label
+            ><label
+              >الموظف<select id="employee">
+                <option value="">جميع الموظفين</option>
+              </select></label
+            ><label
+              >نوع الفاتورة<select id="invoiceKind">
+                <option value="">الكل</option>
+                <option value="ordinary">الفواتير العادية</option>
+                <option value="return">المرتجعات</option>
+              </select></label
+            ><label
+              >مصدر الحركة<select id="source">
+                <option value="">كل المصادر</option>
+                <option value="manual">إدخال يدوي</option>
+                <option value="excel">ملف Excel</option>
+                <option value="import">استيراد متقدم</option>
+                <option value="legacy">بيانات قديمة</option>
+              </select></label
+            ><label
+              >الاعتماد على<select id="dateBasis">
+                <option value="movement">تاريخ الحركة</option>
+                <option value="entry">تاريخ تسجيل المجموعة</option>
+              </select></label
+            >
+          </div>
+        </section>
+        <section id="compactSummary" class="report-panel compact-summary" aria-label="ملخص التقرير">
+          <h2>ملخص التقرير</h2>
+          <div class="compact-summary-counts compact-pair">
+            <div><strong id="summaryGroups">—</strong><span>المجموعات</span></div>
+            <div><strong id="summaryLines">—</strong><span>بنود الحركة</span></div>
+          </div>
+          <div id="summaryKinds" role="group" aria-label="نوع الإجمالي">
+            <button type="button" data-summary="net" aria-pressed="true">الصافي</button>
+            <button type="button" data-summary="ordinary" aria-pressed="false">المشتريات</button>
+            <button type="button" data-summary="returns" aria-pressed="false">المرتجعات</button>
+          </div>
+          <dl class="compact-summary-units" aria-live="polite">
+            <div>
+              <dt>الأثواب</dt>
+              <dd id="summaryRolls">—</dd>
+            </div>
+            <div>
+              <dt>الكيلوغرام</dt>
+              <dd id="summaryKg">—</dd>
+            </div>
+            <div>
+              <dt>المتر</dt>
+              <dd id="summaryMetres">—</dd>
+            </div>
+          </dl>
+        </section>
+        <section
+          id="stats"
+          class="report-stats compact-print-totals"
+          aria-label="إجماليات التقرير"
+        ></section>
+      </div>
       <div class="report-viewbar">
-        <div class="report-modes" role="group" aria-label="طريقة العرض">
-          <button type="button" data-mode="groups" aria-pressed="true">حسب المجموعات</button>
-          <button type="button" data-mode="items" aria-pressed="false">الأصناف المجمّعة</button>
-          <button type="button" data-mode="parties" aria-pressed="false">مجمّع حسب المورد</button>
-          <button type="button" data-mode="subcategories" aria-pressed="false">
-            مجمّع حسب المجموعة الفرعية
-          </button>
-        </div>
+        <label class="compact-mode"
+          >عرض التقرير
+          <select id="reportMode">
+            <option value="groups">حسب المجموعات</option>
+            <option value="items">الأصناف المجمّعة</option>
+            <option value="parties">مجمّع حسب المورد</option>
+            <option value="subcategories">مجمّع حسب المجموعة الفرعية</option>
+          </select>
+        </label>
         <button id="toggleAllDetails" type="button" class="btn-quiet" aria-pressed="false">
           فتح كل التفاصيل
         </button>
@@ -165,6 +213,6 @@
       }
     </script>
     <script type="module" src="js/session-ui.js?v=auth-session-archive-1"></script>
-    <script type="module" src="js/reports-preview.js?v=dashboard-v2"></script>
+    <script type="module" src="js/reports-preview.js?v=report-toolbar-1"></script>
   </body>
 </html>
