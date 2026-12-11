@@ -163,6 +163,7 @@ export function buildHeader(access, logout) {
   wrap.append(nav);
   const style = el('style');
   style.textContent = `
+    html, body {overflow-x:clip}
     .site-header {position:sticky;top:0}
     .site-header .site-header__top {position:relative;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;padding:8px 14px}
     .site-header .site-brand {grid-column:2;grid-row:1;justify-self:center;gap:8px}
