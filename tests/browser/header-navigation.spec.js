@@ -56,3 +56,39 @@ test('quick navigation hides restricted destinations for viewer roles', async ({
   await expect(shortcuts).toHaveText([/المخزون/, /الطلبات/]);
   await expect(page.locator('#site-navigation')).toBeHidden();
 });
+
+test('desktop sidebar keeps shortcuts in one RTL row above the full menu', async ({ page }) => {
+  await mockBackend(page);
+  await page.goto('/index.html');
+  const nav = page.locator('#site-navigation');
+  await expect(nav).toBeVisible();
+  for (const width of [1200, 1366, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 768 });
+    const boxes = await page.locator('.site-quick-nav a').evaluateAll((links) =>
+      links.map((a) => ({
+        x: a.getBoundingClientRect().x,
+        y: a.getBoundingClientRect().y,
+        fits:
+          a.scrollWidth <= a.clientWidth &&
+          a.querySelector('span').getBoundingClientRect().top >=
+            a.querySelector('svg').getBoundingClientRect().bottom,
+      })),
+    );
+    expect(boxes).toHaveLength(5);
+    expect(
+      boxes.every((box, i) => box.fits && box.y === boxes[0].y && (!i || box.x < boxes[i - 1].x)),
+    ).toBe(true);
+    const main = await page.locator('main').boundingBox();
+    const rail = await page.locator('.site-header').boundingBox();
+    expect(main.x + main.width).toBeLessThanOrEqual(rail.x + 1);
+    expect(rail.x + rail.width).toBeCloseTo(width, 0);
+  }
+  await nav.getByText('العمليات التجارية', { exact: true }).click();
+  await expect(nav.getByText('إدخال مبيعات', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'طي القائمة' }).click();
+  await expect(nav).toBeHidden();
+  await page.getByRole('button', { name: 'توسيع القائمة' }).click();
+  await expect(nav).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(nav).toBeHidden();
+});
