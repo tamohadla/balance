@@ -76,7 +76,15 @@
   --ui-bg: #f7f8f8;
   --ui-line: #dfe5e5;
   --desktop-font: 'Balance Plex', system-ui, sans-serif;
-  --desktop-width: 1200px;
+  --desktop-width: 1150px;
+}
+.dashboard-shell {
+  --desktop-width: 950px;
+}
+.stock-shell:has(#moveForm),
+.contacts:has(#customerRequestForm),
+.shop-shell {
+  --desktop-width: 1000px;
 }
 html body:not(:has(> .order-print-sheet)) {
   font: 400 14px/1.5 var(--desktop-font);
@@ -90,7 +98,7 @@ html
   font-family: var(--desktop-font);
 }
 html body:has(> .site-header:not(.is-compact)) {
-  --sidebar-width: 280px;
+  --sidebar-width: 250px;
 }
 html body:has(> .site-header.is-compact) {
   --sidebar-width: 56px;

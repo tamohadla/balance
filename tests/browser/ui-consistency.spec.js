@@ -273,10 +273,15 @@ test('desktop theme aligns the workspace and loads local interface fonts', async
     'finance-invoices',
     'sales-report',
     'preorders',
+    'sales',
+    'purchases',
+    'customer-entry',
   ]) {
     await ready(page, name);
     const main = page.locator('body > main,body > .container').first();
-    await expect(main).toHaveCSS('width', '1200px');
+    const entry = ['sales', 'purchases', 'preorders', 'customer-entry'].includes(name);
+    await expect(main).toHaveCSS('width', name === 'index' ? '950px' : entry ? '1000px' : '1150px');
+    await expect(page.locator('.site-header')).toHaveCSS('width', '250px');
     await expect(main.locator('h1').first()).toHaveCSS('font-size', '24px');
     expect(
       await page.evaluate(
