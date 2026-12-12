@@ -34,7 +34,8 @@ async function prepare(page, kind, permissions, extraGroups = 0) {
       window.print = () => window.printed++;
       const originalClick = HTMLAnchorElement.prototype.click;
       HTMLAnchorElement.prototype.click = function () {
-        if (!this.href.startsWith('blob:')) return originalClick.call(this);
+        if (this.target === '_blank' || !this.href.startsWith('blob:'))
+          return originalClick.call(this);
         window.reportCsv = fetch(this.href).then((response) => response.text());
       };
       const side = kind === 'sale' ? 'out' : 'in';
@@ -188,9 +189,28 @@ for (const [pageName, kind] of [
       expect(csv).toContain(
         mode === 'groups' ? 'رقم المجموعة' : mode === 'items' ? 'إجمالي الأثواب' : 'صافي الأثواب',
       );
+      const tab = page.context().waitForEvent('page');
+      await page.locator('#print').click();
+      const preview = await tab;
+      await expect(preview.locator('h1')).toHaveText(
+        kind === 'sale' ? 'تقرير المبيعات' : 'تقرير المشتريات',
+      );
+      await expect(preview.locator('section')).toContainText('35.387');
+      await expect(preview.locator('p').first()).toContainText('2026-12-05');
+      await expect(preview.locator('.report-table > tbody > tr')).toHaveCount(
+        await result.locator('.report-table > tbody > tr').count(),
+      );
+      await preview.evaluate(() => {
+        window.print = () => {
+          window.called = true;
+        };
+      });
+      await preview.locator('#print').click();
+      expect(await preview.evaluate(() => window.called)).toBe(true);
+      await preview.close();
+      await expect(page.locator('#reportMode')).toHaveValue(mode);
     }
-    await page.locator('#print').click();
-    expect(await page.evaluate(() => window.printed)).toBe(1);
+    expect(await page.evaluate(() => window.printed)).toBe(0);
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('#stats')).toBeVisible();
     await expect(page.locator('#compactSummary')).toBeHidden();

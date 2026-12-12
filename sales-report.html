@@ -14,7 +14,7 @@
     <link rel="stylesheet" href="css/common.css" />
     <link rel="stylesheet" href="css/pages/stock-entries.css" />
     <link rel="stylesheet" href="css/controls.css" />
-    <link rel="stylesheet" href="css/pages/reports-preview.css?v=result-controls-1" />
+    <link rel="stylesheet" href="css/pages/reports-preview.css?v=toolbar-preview-1" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -26,20 +26,25 @@
       <div class="compact-tools">
         <header class="report-heading">
           <div>
-            <h1>تقرير المبيعات</h1>
+            <h1>
+              <span class="screen-title">التقارير</span
+              ><span class="print-title">تقرير المبيعات</span>
+            </h1>
             <p id="loadStatus" class="report-status" role="status">جارٍ التحضير…</p>
           </div>
-          <button type="button" id="refresh" class="btn-quiet">تحديث البيانات</button>
+          <div class="report-actions">
+            <div id="compactExports" hidden>
+              <button type="button" id="print" class="btn-quiet" disabled>معاينة</button>
+              <button type="button" id="downloadCsv" class="btn-quiet" disabled>تنزيل CSV</button>
+            </div>
+            <button type="button" id="refresh" class="btn-quiet">تحديث</button>
+          </div>
         </header>
         <nav class="report-nav" aria-label="اختيار التقرير">
           <a href="sales-report.html" class="active" aria-current="page">تقرير المبيعات</a>
           <a href="purchases-report.html">تقرير المشتريات</a>
           <a href="sales-review.html">السجل الأصلي</a>
         </nav>
-        <div class="report-actions compact-pair" id="compactExports" hidden>
-          <button type="button" id="downloadCsv" class="btn-quiet" disabled>تصدير Excel CSV</button>
-          <button type="button" id="print" class="btn-quiet" disabled>طباعة / PDF</button>
-        </div>
         <section class="report-filters compact-filters" aria-label="تصفية التقرير">
           <div class="report-panel compact-period">
             <h2>فترة التقرير</h2>
@@ -214,6 +219,6 @@
       }
     </script>
     <script type="module" src="js/session-ui.js?v=auth-session-archive-1"></script>
-    <script type="module" src="js/reports-preview.js?v=result-controls-1"></script>
+    <script type="module" src="js/reports-preview.js?v=toolbar-preview-1"></script>
   </body>
 </html>

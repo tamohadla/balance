@@ -1,3 +1,4 @@
+import { openReportPreview } from './report-print-preview.js';
 import { renderReportCards, renderReportCardDetail } from './report-cards.js';
 import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
 import { requireAccess } from './auth-guard.js';
@@ -704,7 +705,7 @@ function render() {
   renderStats();
   buildRows();
   if (compact) {
-    $('print').disabled = !canExport;
+    $('print').disabled = !canExport || !displayRows.length;
     $('downloadCsv').disabled = !canExport || !displayRows.length;
   }
   paintResults();
@@ -916,7 +917,16 @@ function scheduleReportLoad() {
 function bind() {
   $('refresh').onclick = load;
   $('print').onclick = () => {
-    if (!compact || (canExport && compactReady)) window.print();
+    if (!compact) return window.print();
+    if (!canExport || !compactReady || !displayRows.length) return;
+    openReportPreview({
+      title: document.querySelector('.print-title').textContent,
+      period: [$('fromDate').value, $('toDate').value].join(' — '),
+      basis: $('dateBasis').selectedOptions[0].textContent,
+      mode: $('reportMode').selectedOptions[0].textContent,
+      stats: $('stats'),
+      table: renderTable(displayRows),
+    });
   };
   $('downloadCsv').onclick = () => {
     if (!compact || (canExport && compactReady)) downloadCsv();
