@@ -85,6 +85,35 @@ for (const [pageName, kind] of [
   ['sales-report', 'sale'],
   ['purchases-report', 'purchase'],
 ]) {
+  test(`${pageName} places the summary beside desktop filters only`, async ({ page }) => {
+    await prepare(page, kind);
+    await page.goto('/' + pageName + '.html');
+    await expect(page.locator('#summaryGroups')).toHaveText('2');
+    const filters = page.locator('.compact-filters');
+    const summary = page.locator('#compactSummary');
+    for (const width of [390, 1199, 1200, 1440]) {
+      await page.setViewportSize({ width, height: 850 });
+      const left = await summary.boundingBox();
+      const right = await filters.boundingBox();
+      if (width < 1200) {
+        expect(left.y).toBeGreaterThanOrEqual(right.y + right.height);
+      } else {
+        expect(left.y).toBeCloseTo(right.y);
+        expect(left.x + left.width).toBeLessThan(right.x);
+      }
+    }
+    await page.setViewportSize({ width: 1200, height: 850 });
+    await page.locator('#customPeriod').click();
+    await page.locator('#advancedReportToggle').click();
+    await expect(page.locator('#advancedReportFilters')).toBeVisible();
+    for (const panel of [filters, summary]) {
+      expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    const controls = await page.locator('.compact-result-controls').boundingBox();
+    const expanded = await filters.boundingBox();
+    expect(controls.y).toBeGreaterThanOrEqual(expanded.y + expanded.height);
+  });
+
   test(`compact ${pageName} preserves signed totals, filters, views and exports`, async ({
     page,
   }) => {
