@@ -311,6 +311,8 @@ body > .container {
 @media screen and (min-width: 1200px) {
   body:has(> .site-header) {
     --sidebar-width: clamp(288px, 21vw, 320px);
+    /* The desktop rail occupies no space above the sticky audit table. */
+    --audit-top: 0px;
     margin-right: var(--sidebar-width);
   }
   body:has(> .site-header.is-compact) {
