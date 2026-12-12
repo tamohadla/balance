@@ -423,7 +423,7 @@ body > .container {
     max-height: 65vh;
     overflow: auto;
   }
-  .site-header.is-compact :is(.site-brand, .site-quick-nav, .site-header__nav-wrap, .sidebar-user) {
+  .site-header.is-compact :is(.site-brand, .site-header__nav-wrap, .sidebar-user) {
     display: none;
   }
   .site-header.is-compact .site-profile-toggle {
