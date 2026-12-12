@@ -635,6 +635,11 @@ body.ui-page .inventory-controls .stock-heading-actions button.secondary {
     line-height: 1.5;
   }
 }
+@media (max-width: 380px) {
+  .inventory-controls .stock-heading h1 {
+    font-size: 18px;
+  }
+}
 @media (max-width: 365px) {
   .inventory-controls .stock-heading-actions,
   .inventory-controls #stockExports:not([hidden]) {
@@ -642,6 +647,6 @@ body.ui-page .inventory-controls .stock-heading-actions button.secondary {
   }
   body.ui-page .inventory-controls .stock-heading-actions button.secondary {
     width: clamp(68px, calc((100vw - 116px) / 3), 80px);
-    font-size: clamp(11px, calc(100vw - 339px), 12px);
+    font-size: clamp(10px, calc(5vw - 6px), 12px);
   }
 }
