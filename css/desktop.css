@@ -101,7 +101,30 @@ html body:has(> .site-header:not(.is-compact)) {
   --sidebar-width: 250px;
 }
 html body:has(> .site-header.is-compact) {
-  --sidebar-width: 56px;
+  --sidebar-width: 64px;
+}
+html body > .site-header.is-compact .sidebar-toggle {
+  position: static;
+  align-self: center;
+  flex: none;
+  margin-block: 12px 6px;
+}
+html body > .site-header.is-compact .site-quick-nav {
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border: 0;
+}
+html body > .site-header.is-compact .site-quick-nav a {
+  flex: none;
+  padding: 7px 0;
+  border-bottom: 0;
+  gap: 3px;
+}
+html body > .site-header.is-compact .site-profile-toggle {
+  flex: none;
+  padding-inline: 0;
 }
 html body > .site-header .site-brand {
   margin-block: 14px;

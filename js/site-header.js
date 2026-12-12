@@ -108,10 +108,21 @@ export function buildHeader(access, logout) {
     fold.setAttribute('aria-label', fold.title);
     fold.setAttribute('aria-expanded', String(!compact));
   };
-  setCompact(false);
+  const compactKey = 'balance.desktop.sidebar.compact';
+  try {
+    setCompact(sessionStorage.getItem(compactKey) === '1');
+  } catch {
+    setCompact(false);
+  }
   fold.addEventListener('click', () => {
     closeMenus();
-    setCompact(!header.classList.contains('is-compact'));
+    const compact = !header.classList.contains('is-compact');
+    setCompact(compact);
+    try {
+      sessionStorage.setItem(compactKey, compact ? '1' : '0');
+    } catch {
+      // Folding still works on this page when storage is unavailable.
+    }
   });
   top.append(brand, toggle, fold, profile, actions);
   const wrap = el('div', 'site-header__nav-wrap'),

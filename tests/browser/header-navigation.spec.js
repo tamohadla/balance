@@ -92,3 +92,34 @@ test('desktop sidebar keeps shortcuts in one RTL row above the full menu', async
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(nav).toBeHidden();
 });
+
+test('collapsed shortcuts remain stacked across desktop navigation', async ({ page }) => {
+  await mockBackend(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/index.html');
+  await page.locator('.sidebar-toggle').click();
+  const shortcuts = page.locator('.site-quick-nav a');
+  await expect(shortcuts).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await shortcuts.evaluateAll((links) =>
+      links.every(
+        (a, i) =>
+          a.scrollWidth <= a.clientWidth &&
+          a.offsetHeight > 0 &&
+          a.querySelector('span').getBoundingClientRect().top >=
+            a.querySelector('svg').getBoundingClientRect().bottom &&
+          (!i || a.getBoundingClientRect().top >= links[i - 1].getBoundingClientRect().bottom),
+      ),
+    ),
+  ).toBe(true);
+  await shortcuts.nth(1).click();
+  await expect(page.locator('.site-header')).toHaveCSS('width', '64px');
+  await expect(shortcuts.nth(1)).toHaveAttribute('aria-current', 'page');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.site-menu-toggle')).toBeVisible();
+  await expect(shortcuts.first()).toBeVisible();
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.locator('.sidebar-toggle').click();
+  await expect(page.locator('.site-header')).toHaveCSS('width', '250px');
+});
