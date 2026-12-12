@@ -290,3 +290,10 @@ html body .inventory-table .inventory-row-actions {
 html body .inventory-table .inventory-row-actions > button:not(.inventory-menu-toggle) {
   padding-inline: 9px;
 }
+
+/* The preview reports' six filters require 965px plus the panel gutters. */
+@media (max-width: 1359px) {
+  body.report-page:not(.compact-report) .filters-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
