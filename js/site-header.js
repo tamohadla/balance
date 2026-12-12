@@ -95,7 +95,25 @@ export function buildHeader(access, logout) {
     }
     profile.setAttribute('aria-expanded', String(!actions.hidden));
   });
-  top.append(brand, toggle, profile, actions);
+  const sidebarUser = user.cloneNode(true);
+  sidebarUser.classList.add('sidebar-user');
+  profile.append(sidebarUser);
+  const fold = el('button', 'site-action sidebar-toggle');
+  fold.type = 'button';
+  fold.append(icon('menu'));
+  fold.setAttribute('aria-controls', 'site-navigation');
+  const setCompact = (compact) => {
+    header.classList.toggle('is-compact', compact);
+    fold.title = compact ? 'توسيع القائمة' : 'طي القائمة';
+    fold.setAttribute('aria-label', fold.title);
+    fold.setAttribute('aria-expanded', String(!compact));
+  };
+  setCompact(false);
+  fold.addEventListener('click', () => {
+    closeMenus();
+    setCompact(!header.classList.contains('is-compact'));
+  });
+  top.append(brand, toggle, fold, profile, actions);
   const wrap = el('div', 'site-header__nav-wrap'),
     nav = el('nav', 'site-nav');
   wrap.id = 'site-navigation';
@@ -147,7 +165,7 @@ export function buildHeader(access, logout) {
   };
   header.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      const opener = actions.hidden ? toggle : profile;
+      const opener = actions.hidden ? (fold.offsetWidth ? fold : toggle) : profile;
       closeMenus();
       opener.focus();
     }

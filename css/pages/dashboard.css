@@ -169,3 +169,54 @@
     grid-column: 1 / -1;
   }
 }
+
+@media screen and (min-width: 1200px) {
+  .dashboard-shell {
+    padding: 24px;
+  }
+  .dashboard-grid {
+    gap: 16px;
+  }
+  .dashboard-panel {
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .dashboard-grid:has(#accounting:not([hidden])) #stock,
+  .dashboard-grid:has(#orders:not([hidden])) #attention {
+    grid-column: auto;
+  }
+  #accounting {
+    order: -1;
+  }
+  #stock {
+    order: -2;
+  }
+  .dashboard-grid:has(#stock[hidden]) #accounting,
+  .dashboard-grid:has(#attention[hidden]) #orders {
+    grid-column: 1/-1;
+  }
+  #movement:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 12px;
+  }
+  #movement h2 {
+    margin: 0;
+  }
+  #movement .dashboard-controls {
+    margin: 0;
+    justify-content: flex-end;
+  }
+  #movementOverview {
+    max-width: 480px;
+    margin-block: 8px;
+  }
+  #chart,
+  #dayDetail {
+    grid-column: 1/-1;
+  }
+  #dayDetail:empty {
+    margin: 0;
+  }
+}
