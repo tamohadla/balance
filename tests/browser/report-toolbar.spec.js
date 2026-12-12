@@ -100,6 +100,21 @@ for (const [pageName, kind] of [
       } else {
         expect(left.y).toBeCloseTo(right.y);
         expect(left.x + left.width).toBeLessThan(right.x);
+        expect(left.height).toBeCloseTo(right.height);
+        const search = await page.getByRole('searchbox', { name: 'بحث سريع' }).boundingBox();
+        for (const id of ['mainCategory', 'subCategory']) {
+          const group = await page.locator('#' + id).boundingBox();
+          expect(group.y + group.height).toBeCloseTo(search.y + search.height, 0);
+          expect(group.x + group.width).toBeLessThan(search.x);
+        }
+        const bar = page.locator('.compact-result-controls');
+        const count = await page.locator('#resultCount').boundingBox();
+        expect(count.x).toBeCloseTo((await bar.boundingBox()).x, 0);
+        for (const control of await bar.locator('button, select').all()) {
+          const box = await control.boundingBox();
+          expect(box.y + box.height / 2).toBeCloseTo(count.y + count.height / 2, 0);
+        }
+        expect(await bar.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       }
     }
     await page.setViewportSize({ width: 1200, height: 850 });

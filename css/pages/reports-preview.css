@@ -731,11 +731,29 @@
   .compact-report .compact-tools {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     column-gap: 16px;
-    align-items: start;
+    align-items: stretch;
   }
-  .compact-tools > :is(.report-heading, .report-nav),
-  .compact-tools .filter-search {
+  .compact-tools > :is(.report-heading, .report-nav) {
     grid-column: 1 / -1;
+  }
+  .compact-tools > .compact-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-content: space-between;
+  }
+  .compact-tools .filter-search {
+    align-self: end;
+  }
+  .compact-tools .filter-search > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .compact-tools .compact-summary {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
   }
   .compact-tools #advancedReportFilters {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -985,6 +1003,22 @@
 }
 .compact-result-controls .report-count {
   justify-self: end;
+}
+@media screen and (min-width: 1200px) {
+  .compact-report .compact-result-controls {
+    grid-template-columns: minmax(330px, 390px) minmax(270px, 310px) 1fr;
+    gap: 10px;
+    background: transparent;
+    padding: 0;
+  }
+  .compact-result-controls .report-result-view-controls {
+    grid-template-columns: 132px minmax(0, 1fr);
+  }
+  .compact-report.ui-page .compact-result-controls :is(button, select) {
+    height: 36px;
+    min-height: 36px;
+    padding-block: 4px;
+  }
 }
 @media print {
   .compact-report .compact-result-controls {
