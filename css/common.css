@@ -1,5 +1,6 @@
 @import url('./tokens.css');
 @import url('./layout.css');
+@import url('./desktop.css') screen and (min-width: 1200px);
 /* Shared visual foundation. Page rules live in css/pages/. */
 
 body {

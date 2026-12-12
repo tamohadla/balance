@@ -1,0 +1,299 @@
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../vendor/plex/digits-400.woff2') format('woff2');
+  unicode-range: U+0660-0669, U+066B-066C;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../vendor/plex/arabic-400.woff2') format('woff2');
+  unicode-range:
+    U+0600-065F, U+066A, U+066D-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../vendor/plex/latin-400.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../vendor/plex/digits-600.woff2') format('woff2');
+  unicode-range: U+0660-0669, U+066B-066C;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../vendor/plex/arabic-600.woff2') format('woff2');
+  unicode-range:
+    U+0600-065F, U+066A, U+066D-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 600;
+  font-display: swap;
+  src: url('../vendor/plex/latin-600.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../vendor/plex/digits-700.woff2') format('woff2');
+  unicode-range: U+0660-0669, U+066B-066C;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../vendor/plex/arabic-700.woff2') format('woff2');
+  unicode-range:
+    U+0600-065F, U+066A, U+066D-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFC;
+}
+@font-face {
+  font-family: 'Balance Plex';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../vendor/plex/latin-700.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212;
+}
+
+/* Loaded by common.css for desktop screens only. Keep content widths inclusive of gutters. */
+:root {
+  --ui-control-height: 38px;
+  --ui-secondary-height: 36px;
+  --ui-small-height: 32px;
+  --ui-filter-height: 34px;
+  --ui-control-radius: 5px;
+  --ui-radius: 6px;
+  --ui-bg: #f7f8f8;
+  --ui-line: #dfe5e5;
+  --desktop-font: 'Balance Plex', system-ui, sans-serif;
+  --desktop-width: 1200px;
+}
+html body:not(:has(> .order-print-sheet)) {
+  font: 400 14px/1.5 var(--desktop-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-ink);
+  background: var(--ui-bg);
+}
+html
+  body:not(:has(> .order-print-sheet))
+  :is(button, input, select, textarea, .site-action, .primary-link) {
+  font-family: var(--desktop-font);
+}
+html body:has(> .site-header:not(.is-compact)) {
+  --sidebar-width: 280px;
+}
+html body:has(> .site-header.is-compact) {
+  --sidebar-width: 56px;
+}
+html body > .site-header .site-brand {
+  margin-block: 14px;
+}
+html body > .site-header .sidebar-toggle {
+  top: 16px;
+  left: 9px;
+}
+html body > .site-header .site-quick-nav a {
+  padding-block: 9px;
+  gap: 4px;
+  font-size: 12px;
+}
+html body > .site-header .site-nav {
+  padding: 16px 10px;
+  gap: 2px;
+}
+html body > .site-header .site-nav summary {
+  min-height: 38px;
+  padding: 8px 10px;
+}
+html body > .site-header .site-nav__menu a {
+  padding-block: 7px;
+}
+html body > .site-header .site-profile-toggle {
+  height: 60px;
+}
+html
+  body:has(> .site-header)
+  > :is(
+    .container,
+    .wrap,
+    .report-shell,
+    .stock-shell,
+    .dashboard-shell,
+    .contacts,
+    .groups-shell,
+    .shop-shell,
+    #adminContent
+  ) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: var(--desktop-width);
+  margin-inline: auto;
+  margin-top: 0;
+  padding-inline: 20px;
+  padding-top: 20px;
+}
+html body:has(> .site-header) :is(main, .container, .wrap) h1,
+html body:has(> .site-header) > .wrap > h2:first-child {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: normal;
+  margin-top: 0;
+}
+html body:has(> .site-header) :is(main, .container, .wrap) h2 {
+  font-size: 17px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+html body:has(> .site-header) > .container > h1 {
+  margin-bottom: 16px;
+}
+html body :is(.stock-tabs, .finance-section-nav) {
+  margin-block: 16px;
+}
+html body .dashboard-panel {
+  padding: 14px;
+}
+html body .dashboard-metric strong {
+  font-size: 26px;
+}
+html body .dashboard-metric {
+  padding-block: 7px;
+}
+html body .dashboard-heading {
+  margin-bottom: 14px;
+}
+html body :is(.panel, .entry-panel, .report-panel, .toolbar-grid, .card:not(.page-nav)) {
+  border-radius: var(--ui-radius);
+  box-shadow: none;
+}
+html body dialog {
+  border-radius: 8px;
+}
+html body .summaryCards {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+html body .summaryCards .card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1359px) {
+  html body .summaryCards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Compact ordinary controls. Preserve photo buttons, charts and cards. */
+html
+  body:is(.ui-page, .shop-page, .stock-page)
+  :is(
+    select:not([size], [multiple]),
+    input:not(
+      [type='checkbox'],
+      [type='radio'],
+      [type='file'],
+      [type='range'],
+      [type='color'],
+      [type='hidden']
+    )
+  ) {
+  font-size: 14px;
+  min-height: var(--ui-control-height);
+  height: var(--ui-control-height);
+  padding-block: 5px;
+  border-radius: var(--ui-control-radius);
+  box-sizing: border-box;
+}
+html
+  body:is(.ui-page, .shop-page, .stock-page)
+  :is(
+    button.secondary,
+    button.btn-main,
+    button.btn,
+    .shop-button,
+    .primary-link,
+    .asBtn,
+    .o-button,
+    .stock-heading button,
+    .compact-tools button,
+    .dashboard-controls button,
+    .finance-view-switch button,
+    .stock-filter-actions button,
+    .inventory-row-actions > button,
+    td button:not(.review-photo, .product-photo)
+  ) {
+  padding-block: 5px;
+  border-radius: var(--ui-control-radius);
+  line-height: 1.4;
+  box-shadow: none;
+}
+html body.stock-page .stock-heading button,
+html body .finance-invoice-list .finance-view-switch button,
+html body.shop-page .shop-button,
+html body .stock-tabs a {
+  font-size: 14px;
+}
+html body.stock-page .stock-heading button,
+html body.shop-page .shop-button,
+html body .finance-invoice-list .finance-view-switch button {
+  min-height: 36px;
+  padding-block: 5px;
+}
+html body .invoice-list-summary button {
+  line-height: 1.4;
+  padding-block: 6px;
+}
+html body .invoice-list-summary strong {
+  font-size: 18px;
+}
+html
+  body.ui-page
+  :is(.container, .stock-shell, .report-shell, .contacts, #adminContent)
+  table
+  :is(th, td) {
+  padding-block: 8px;
+  line-height: 1.5;
+}
+html body.ui-page :is(.container, .stock-shell, .report-shell, .contacts, #adminContent) table th {
+  font-size: 13px;
+  font-weight: 600;
+}
+html body.ui-page :is(.container, .stock-shell, .report-shell, .contacts, #adminContent) table td {
+  font-size: 14px;
+}
+
+/* Match the shared table baseline to the space left by the sidebar.
+   Specific report, dialog and print layouts keep their own table rules. */
+.tableWrap:where(.inventory-table, .items-list) > table,
+:where(body > .container .tableWrap) > table {
+  min-width: min(100%, 918px);
+}
+html body .inventory-table .thumb,
+html body .items-list .thumb {
+  width: 128px;
+  height: 128px;
+  border-radius: 4px;
+}
+html body .inventory-table .inventory-row-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+html body .inventory-table .inventory-row-actions > button:not(.inventory-menu-toggle) {
+  padding-inline: 9px;
+}
+
+/* The preview reports' six filters require 965px plus the panel gutters. */
+@media (max-width: 1359px) {
+  body.report-page:not(.compact-report) .filters-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
