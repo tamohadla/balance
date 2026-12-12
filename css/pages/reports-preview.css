@@ -1015,8 +1015,8 @@
     grid-template-columns: 132px minmax(0, 1fr);
   }
   .compact-report.ui-page .compact-result-controls :is(button, select) {
-    height: 36px;
-    min-height: 36px;
+    height: var(--ui-control-height);
+    min-height: var(--ui-control-height);
     padding-block: 4px;
   }
 }
