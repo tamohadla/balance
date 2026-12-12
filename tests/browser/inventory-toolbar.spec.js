@@ -188,3 +188,36 @@ test('an employee without export permission can use the filters without seeing e
   await expect(page.locator('#exportStock')).toBeHidden();
   await expect(page.locator('#inventoryMetrics, #summary')).toHaveCount(0);
 });
+
+test('inventory actions fit left of the heading on mobile and desktop', async ({ page }) => {
+  await mockBackend(page);
+  await page.goto('/inventory.html');
+  await expect(page.locator('#previewStock')).toBeVisible();
+  for (const width of [320, 360, 375, 390, 402, 1366]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.evaluate(() => document.fonts.ready);
+    const title = await page.locator('.stock-heading h1').boundingBox();
+    const buttons = await page.locator('.stock-heading button').evaluateAll((nodes) =>
+      nodes.map((node) => ({
+        id: node.id,
+        left: node.getBoundingClientRect().left,
+        top: node.getBoundingClientRect().top,
+        width: node.offsetWidth,
+        height: node.offsetHeight,
+        fits: node.scrollWidth <= node.clientWidth,
+      })),
+    );
+    expect(buttons.map((b) => b.id)).toEqual(['previewStock', 'exportStock', 'btnReload']);
+    expect(buttons[0].left + buttons[0].width).toBeLessThan(title.x);
+    expect(buttons[2].left).toBeGreaterThanOrEqual(0);
+    expect(
+      buttons.every(
+        (b) =>
+          b.fits &&
+          b.top === buttons[0].top &&
+          b.height === 36 &&
+          b.width === (width === 320 ? 68 : 80),
+      ),
+    ).toBe(true);
+  }
+});

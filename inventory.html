@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./css/app.css?v=code-quality-1" />
 
     <link rel="stylesheet" href="./css/common.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/pages/inventory.css?v=group-strip-2" />
+    <link rel="stylesheet" href="./css/pages/inventory.css?v=toolbar-row-1" />
     <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
@@ -30,11 +30,15 @@
             <h1>المخزون</h1>
             <small id="lastStockUpdate" role="status"></small>
           </div>
-          <button id="btnReload" type="button" class="secondary">تحديث</button>
-        </div>
-        <div class="stock-control-pair" id="stockExports" hidden>
-          <button id="previewStock" type="button" class="secondary" disabled>معاينة الجرد</button>
-          <button id="exportStock" type="button" class="secondary">تنزيل CSV</button>
+          <div class="stock-heading-actions">
+            <div id="stockExports" hidden>
+              <button id="previewStock" type="button" class="secondary" disabled>
+                معاينة الجرد
+              </button>
+              <button id="exportStock" type="button" class="secondary">تنزيل CSV</button>
+            </div>
+            <button id="btnReload" type="button" class="secondary">تحديث</button>
+          </div>
         </div>
         <div class="card stock-filter-panel">
           <input

@@ -601,3 +601,47 @@ body.ui-page .stock-group-strip button.secondary {
   outline: 2px solid var(--ui-accent);
   outline-offset: 1px;
 }
+
+.inventory-controls .stock-heading-actions,
+.inventory-controls #stockExports:not([hidden]) {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+body.ui-page .inventory-controls .stock-heading-actions button.secondary {
+  width: 80px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 2px;
+  font-size: 12px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+@media (max-width: 399px) {
+  .inventory-controls .stock-heading {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: 2px;
+  }
+  .inventory-controls .stock-heading > div:first-child {
+    display: contents;
+  }
+  .inventory-controls .stock-heading h1 {
+    line-height: 1.4;
+  }
+  .inventory-controls #lastStockUpdate {
+    grid-row: 2;
+    grid-column: 1/-1;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 365px) {
+  .inventory-controls .stock-heading-actions,
+  .inventory-controls #stockExports:not([hidden]) {
+    gap: 4px;
+  }
+  body.ui-page .inventory-controls .stock-heading-actions button.secondary {
+    width: clamp(68px, calc((100vw - 116px) / 3), 80px);
+    font-size: clamp(11px, calc(100vw - 339px), 12px);
+  }
+}
