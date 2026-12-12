@@ -49,12 +49,16 @@ for (const width of widths) {
       await ready(page, name);
       await noPageOverflow(page);
       if (name.endsWith('-import-review')) {
-        expect((await page.locator('#btnUpload').boundingBox()).height).toBeGreaterThanOrEqual(44);
-        expect((await page.locator('#btnRecheck').boundingBox()).height).toBeGreaterThanOrEqual(42);
+        expect((await page.locator('#btnUpload').boundingBox()).height).toBeGreaterThanOrEqual(
+          width >= 1200 ? 38 : 44,
+        );
+        expect((await page.locator('#btnRecheck').boundingBox()).height).toBeGreaterThanOrEqual(
+          width >= 1200 ? 36 : 42,
+        );
       }
       for (const select of await page.locator('select:visible').all()) {
         const box = await select.boundingBox();
-        expect(box.height, `${name}: select height`).toBe(44);
+        expect(box.height, `${name}: select height`).toBe(width >= 1200 ? 38 : 44);
         expect(box.x, `${name}: select start`).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width, `${name}: select end`).toBeLessThanOrEqual(width + 1);
       }
@@ -75,7 +79,7 @@ for (const width of widths) {
       const selects = page.locator('select:visible');
       for (const select of await selects.all()) {
         const box = await select.boundingBox();
-        expect(box.height).toBe(44);
+        expect(box.height).toBe(width >= 1200 ? 38 : 44);
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
         expect(await select.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBe(
@@ -88,7 +92,7 @@ for (const width of widths) {
         expect(Math.round(list.y - (filters.y + filters.height))).toBe(width <= 768 ? 12 : 16);
         for (const button of await page.locator('#quickFiltersBar button').all()) {
           expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(
-            width <= 768 ? 44 : 40,
+            width <= 768 ? 44 : width >= 1200 ? 34 : 40,
           );
         }
         await page.locator('#quickMainCategory').evaluate((el) => {
@@ -110,7 +114,9 @@ for (const width of widths) {
         expect(
           await page.locator('.import-panel').evaluate((el) => getComputedStyle(el).position),
         ).not.toBe('sticky');
-        expect((await page.locator('#saveEntry').boundingBox()).height).toBeGreaterThanOrEqual(44);
+        expect((await page.locator('#saveEntry').boundingBox()).height).toBeGreaterThanOrEqual(
+          width >= 1200 ? 38 : 44,
+        );
       }
     }
   });
@@ -255,3 +261,27 @@ for (const active of [true, false])
     await expect(page.locator('.inventory-row')).toHaveCount(0);
     await expect(page.locator('.inventory-actions-menu')).toHaveCount(0);
   });
+
+test('desktop theme aligns the workspace and loads local interface fonts', async ({ page }) => {
+  await mockBackend(page);
+  await page.setViewportSize({ width: 1920, height: 960 });
+  for (const name of [
+    'index',
+    'inventory',
+    'customers',
+    'orders',
+    'finance-invoices',
+    'sales-report',
+    'preorders',
+  ]) {
+    await ready(page, name);
+    const main = page.locator('body > main,body > .container').first();
+    await expect(main).toHaveCSS('width', '1200px');
+    await expect(main.locator('h1').first()).toHaveCSS('font-size', '24px');
+    expect(
+      await page.evaluate(
+        async () => (await document.fonts.load('400 14px "Balance Plex"', 'ت١1')).length,
+      ),
+    ).toBe(3);
+  }
+});

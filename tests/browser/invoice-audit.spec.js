@@ -112,7 +112,10 @@ for (const width of [390, 960, 1440]) {
     await cards.getByRole('button', { name: /يحتاج تدقيق/ }).click();
     await expect(page.getByLabel('الحالة')).toHaveValue('pending');
     const today = page.getByRole('button', { name: 'اليوم' });
-    await expect(today).toHaveCSS('min-height', width <= 768 ? '44px' : '40px');
+    await expect(today).toHaveCSS(
+      'min-height',
+      width <= 768 ? '44px' : width >= 1200 ? '34px' : '40px',
+    );
     await today.click();
     await expect(today).toHaveCSS('border-top-color', 'rgb(8, 127, 120)');
     await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-12-05');
