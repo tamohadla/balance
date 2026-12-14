@@ -299,7 +299,7 @@ small.muted {
 /* Scroll-to-top button, table striping, image placeholder and button variants. */
 .scrollTopBtn {
   position: fixed;
-  right: 18px;
+  inset-inline-start: 18px;
   bottom: 86px;
   width: 44px;
   height: 44px;
@@ -328,7 +328,7 @@ small.muted {
 }
 @media (max-width: 900px) {
   .scrollTopBtn {
-    right: 12px;
+    inset-inline-start: 12px;
     bottom: 92px;
   }
 }

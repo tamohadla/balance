@@ -196,7 +196,7 @@ html[data-auth-pending] body > :not(#authGate) {
     padding: 12px clamp(6px, 0.9vw, 13px);
     border: 0;
     border-bottom: 1px solid var(--ui-line);
-    text-align: right;
+    text-align: start;
     color: #334d5b;
     vertical-align: middle;
   }

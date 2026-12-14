@@ -289,7 +289,7 @@
 .report-table th {
   background: var(--ui-bg);
   color: var(--ui-muted);
-  text-align: right;
+  text-align: start;
   font-size: var(--ui-font-xs);
   font-weight: 750;
   padding: 13px 13px;
@@ -354,7 +354,7 @@
 .mini-table th {
   padding: 8px 10px;
   border-bottom: 1px solid var(--ui-line-soft);
-  text-align: right;
+  text-align: start;
 }
 .mini-table th {
   background: var(--ui-surface-muted);

@@ -313,7 +313,7 @@ body > .container {
     --sidebar-width: clamp(288px, 21vw, 320px);
     /* The desktop rail occupies no space above the sticky audit table. */
     --audit-top: 0px;
-    margin-right: var(--sidebar-width);
+    margin-inline-start: var(--sidebar-width);
   }
   body:has(> .site-header.is-compact) {
     --sidebar-width: 60px;
@@ -324,11 +324,12 @@ body > .container {
   }
   body > .site-header {
     position: fixed;
-    inset: 0 0 0 auto;
+    inset-block: 0;
+    inset-inline: 0 auto;
     width: var(--sidebar-width);
     display: flex;
     flex-direction: column;
-    border-left: 1px solid var(--ui-line);
+    border-inline-end: 1px solid var(--ui-line);
     border-bottom: 0;
   }
   body > .site-header .site-header__top {
@@ -432,6 +433,6 @@ body > .container {
   }
   .site-header.is-compact .site-header__account {
     width: 268px;
-    right: 8px;
+    inset-inline-start: 8px;
   }
 }
