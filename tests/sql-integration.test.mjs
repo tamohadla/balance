@@ -17,6 +17,7 @@ test('all migrations and SQL regression scripts run together in isolated Postgre
       'stock-returns.sql',
       'finance-invoices.sql',
       'finance-receipts.sql',
+      'finance-seasons.sql',
       'explicit-page-permissions.sql',
       'page-operation-restrictions.sql',
       'invoice-quantity-review.sql',

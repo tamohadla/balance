@@ -15,6 +15,9 @@ const entities = {
   finance_sales_invoices: 'الفواتير المالية',
   finance_receipts: 'سندات القبض',
   finance_opening_balances: 'الأرصدة الافتتاحية',
+  finance_customer_seasons: 'مواسم العملاء',
+  finance_invoice_seasons: 'مواسم الفواتير',
+  finance_receipt_allocations: 'توزيع الدفعات على المواسم',
 };
 const actions = {
   archive: 'أرشفة',

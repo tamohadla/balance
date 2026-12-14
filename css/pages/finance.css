@@ -705,3 +705,81 @@ html[data-auth-pending] body > :not(#authGate) {
     width: auto;
   }
 }
+
+.finance-season-general {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin-block-end: 1rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--ui-info-soft);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-bg);
+}
+
+.finance-season-general .helper {
+  flex-basis: 100%;
+}
+
+.finance-season-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
+  gap: 0.85rem;
+}
+
+.finance-season {
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid var(--ui-info-soft);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+}
+
+.finance-season-closed {
+  background: var(--ui-bg);
+}
+
+.finance-season header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.finance-season h3 {
+  margin: 0;
+  font-size: var(--ui-font-xl);
+}
+
+.finance-season dl {
+  margin: 0.5rem 0;
+}
+
+.finance-season dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-block: 0.3rem;
+  border-top: 1px solid var(--ui-info-soft);
+}
+
+.finance-season dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-season-balance dd {
+  color: #344685;
+}
+
+.finance-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.finance-season-select {
+  min-width: 9rem;
+}
