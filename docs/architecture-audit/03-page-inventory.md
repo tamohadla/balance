@@ -1,6 +1,6 @@
 # جرد الصفحات (Page Inventory)
 
-المصدر الكامل: [`data/page-inventory.csv`](data/page-inventory.csv). يحتوي على 18 عمودًا لكل صفحة: المعرف، المسار، القسم، العنوان، الغرض، عدد الأسطر، ملفات JS المدخلة، ملفات CSS، عدد الوحدات في الإغلاق، الجداول/Views، الدوال RPC، Storage، الصلاحية، الكتابات، الحالة، الحساسية، المشكلات، الروابط الخارجة.
+المصدر الكامل: [`data/page-inventory.csv`](data/page-inventory.csv). يحتوي على 18 عمودًا لكل صفحة: المعرف، المسار، القسم، العنوان، الغرض، عدد الأسطر، ملفات JS المدخلة، ملفات CSS، عدد الوحدات في الإغلاق، الجداول/Views، الدوال RPC، Storage، الصلاحية، الكتابات، الحالة، الحساسية، المشكلات، الروابط الخارجة، **الروابط الواردة** (من HTML، ومن قائمة `site-header` المبنية من `PAGE_GROUPS` في `page-catalog.js`، ومن روابط ينشئها JS)، **المكونات المشتركة**.
 
 > **تنبيه منهجي:** عمودا الجداول وRPC في الـCSV محسوبان على *الإغلاق التعدي* للوحدات المستوردة (ما يمكن الوصول إليه)، لا على ما تستدعيه الصفحة فعلًا. مثال: `index.html` تظهر معها `create_stock_entry` لأن `dashboard.js → inventory-data.js → stock-entries.js` وهذه الوحدة تجمع القراءة والكتابة (انظر [04](04-file-inventory.md#ملفات-متعددة-المسؤوليات)). عمود "الكتابات" مأخوذ من فحص يدوي لمسار الحفظ الفعلي.
 
@@ -83,6 +83,7 @@
 
 - **الصفحات المكررة (`legacy-duplicate`):** ملفات `*-report-preview.html` و`*-report-test.html` متطابقة بايتًا ببايت (تم التحقق بـ`cmp`)؛ وهي نسخ سابقة من الصفحتين المعتمدتين `purchases-report.html` و`sales-report.html` (نفس `js/reports-preview.js`، مع شارة "تجريبي · قراءة فقط" وبلا الفئة `compact-report`). لا يصل إليها رابط إلا من بعضها البعض، لكنها مسجلة في `APP_PAGES` و`page-catalog.js`. لا يوجد رابط داخلي إلى نسخ `-test`، لكن **لا يمكن الجزم** بعدم استخدامها لأن روابط خارجية (مفضلات المستخدمين) غير قابلة للفحص من المستودع — [ISS-021](15-issue-register.md#iss-021)، قرار [DEC-011](17-decision-register.md#dec-011).
 - **التجريبية:** `image-preview.html` لا يشير إليها أي رابط داخلي، لكنها مسجلة في `APP_PAGES` (`js/auth-core.js:6`) ومربوطة بصلاحية `items.html` في `js/page-catalog.js:157` — أي أنها مقصودة كصفحة محمية رغم عدم وجود مدخل إليها.
+- **صفحات بلا أي مدخل** بعد فحص HTML وقائمة الترويسة والروابط المولدة في JS: `image-preview.html`، `*-report-test.html`، `drafts/*`. أما `stock-sticker.html` و`order-preview.html` و`import-batch-details.html` و`*-import-review.html` فتُفتح من JS (`inventory.js`، `orders/views.js`، `import-batches.js`، `moves-entry.js`).
 - **المسودات:** `drafts/*.html` تُنشر على GitHub Pages لأن المستودع كله يُنشر، وهي غير محمية بحارس — [ISS-038](15-issue-register.md#iss-038).
 - **الصفحات المستقلة:** `order-preview.html` و`stock-sticker.html` تُفتح للطباعة/المشاركة بلا ترويسة الموقع.
 - عدد الوحدات (`module_count`) يقيس حجم الإغلاق: الصفحات الثقيلة هي صفحات التقارير والمالية والإدخال.
