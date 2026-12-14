@@ -147,7 +147,7 @@
 }
 .catalog-search > span {
   position: absolute;
-  right: 15px;
+  inset-inline-start: 15px;
   top: 7px;
   font-size: var(--ui-font-5xl);
   color: #78938f;
@@ -330,7 +330,7 @@
 .selected-tick {
   position: absolute;
   top: 10px;
-  left: 10px;
+  inset-inline-end: 10px;
   width: 25px;
   height: 25px;
   display: grid;
@@ -813,7 +813,7 @@
 .fabric-dialog .close-icon {
   position: absolute;
   top: 10px;
-  left: 10px;
+  inset-inline-end: 10px;
   background: white;
 }
 .fabric-dialog p {
@@ -1035,7 +1035,7 @@
   }
   .selected-tick {
     top: 8px;
-    left: 8px;
+    inset-inline-end: 8px;
     width: 23px;
     height: 23px;
   }
@@ -1043,8 +1043,7 @@
     display: flex;
     position: fixed;
     bottom: 0;
-    left: 0;
-    right: 0;
+    inset-inline: 0;
     z-index: var(--ui-z-floating);
     background: #fffffff5;
     backdrop-filter: blur(10px);

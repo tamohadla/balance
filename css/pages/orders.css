@@ -207,7 +207,7 @@
 .search-field > span {
   position: absolute;
   top: 9px;
-  right: 13px;
+  inset-inline-start: 13px;
   font-size: var(--ui-font-4xl);
   line-height: 1;
   color: #7c929b;
@@ -687,7 +687,7 @@
 .photo-dialog .icon-close {
   position: absolute;
   top: 10px;
-  left: 10px;
+  inset-inline-end: 10px;
   background: var(--ui-surface);
 }
 .sr-only {

@@ -220,7 +220,7 @@
     font-size: var(--ui-font-xl);
   }
   .scrollTopBtn {
-    right: 12px;
+    inset-inline-start: 12px;
     bottom: calc(16px + env(safe-area-inset-bottom));
   }
 }
