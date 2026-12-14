@@ -9,7 +9,7 @@
 }
 .summaryCards .k {
   font-size: 12px;
-  color: #666;
+  color: var(--ui-gray-700);
 }
 .summaryCards .v {
   font-size: 20px;
@@ -22,8 +22,8 @@
   position: sticky;
   top: 0;
   z-index: 3;
-  background: #fff;
-  border: 1px solid #eee;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-gray-200);
   border-radius: 10px;
   padding: 10px;
   margin-bottom: 10px;

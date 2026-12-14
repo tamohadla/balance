@@ -12,7 +12,7 @@
   display: grid;
   place-items: center;
   padding: 6px 3px;
-  border-bottom: 3px solid #d9e5e9;
+  border-bottom: 3px solid var(--ui-line);
   color: #687d8a;
   font-size: 13px;
   font-weight: 700;
@@ -20,8 +20,8 @@
   text-decoration: none;
 }
 .finance-section-nav a[aria-current='page'] {
-  color: #087f78;
-  border-bottom-color: #087f78;
+  color: var(--ui-accent);
+  border-bottom-color: var(--ui-accent);
 }
 @media print {
   .finance-section-nav {

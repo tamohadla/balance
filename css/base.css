@@ -9,8 +9,8 @@
 }
 body {
   margin: 0;
-  background: #f6f7f9;
-  color: #111;
+  background: var(--ui-bg);
+  color: var(--ui-gray-900);
 }
 .container {
   max-width: 1250px;

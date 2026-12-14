@@ -27,7 +27,7 @@ html[data-auth-pending] body > :not(#authGate) {
 
 .stock-page :is(.audit-stats, .audit-presets) > button[aria-pressed='true'] {
   border-color: var(--ui-accent);
-  background: #e8f5f2;
+  background: var(--ui-accent-soft);
 }
 
 .audit-stats span {
@@ -86,7 +86,7 @@ html[data-auth-pending] body > :not(#authGate) {
 }
 
 .audit-tag[data-state='approved'] {
-  background: #e9f6f2;
+  background: var(--ui-accent-soft);
   color: #17796e;
 }
 
@@ -208,8 +208,8 @@ html[data-auth-pending] body > :not(#authGate) {
     box-sizing: border-box;
     font-size: 11px;
     font-weight: 750;
-    background: #f2f7f8;
-    color: #647984;
+    background: var(--ui-bg);
+    color: var(--ui-muted);
     white-space: nowrap;
   }
   .stock-page .audit-table > tbody > tr > th {
@@ -223,7 +223,7 @@ html[data-auth-pending] body > :not(#authGate) {
     background: var(--ui-surface);
   }
   .stock-page .audit-table > tbody > tr:nth-child(even) > * {
-    background: #fbfdfd;
+    background: var(--ui-surface);
   }
   .stock-page .audit-table > tbody > tr:hover > * {
     background: #f2fafa;
@@ -260,7 +260,7 @@ html[data-auth-pending] body > :not(#authGate) {
 
 #audit-count {
   text-align: center;
-  color: #647984;
+  color: var(--ui-muted);
   font-size: 13px;
   padding: 12px;
 }
@@ -273,7 +273,7 @@ html[data-auth-pending] body > :not(#authGate) {
   }
   .stock-page .audit-table > tbody > tr.audit-expanded > td {
     padding: 16px;
-    background: #f4f9fa;
+    background: var(--ui-bg);
     border-inline-start: 3px solid #287b86;
     white-space: normal;
   }
@@ -298,7 +298,7 @@ html[data-auth-pending] body > :not(#authGate) {
     display: flex;
     align-items: center;
     gap: 22px;
-    background: #e8f3f3;
+    background: var(--ui-accent-soft);
     padding: 6px 16px;
     border-radius: 8px;
   }

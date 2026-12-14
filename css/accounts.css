@@ -3,12 +3,12 @@
 }
 body {
   margin: 0;
-  background: #f4f6fb;
+  background: var(--ui-bg);
   color: #172033;
   font-family: system-ui, sans-serif;
 }
 a {
-  color: #1d4ed8;
+  color: var(--ui-link-strong);
 }
 main {
   max-width: 1180px;
@@ -29,7 +29,7 @@ h2 {
 }
 .panel {
   background: white;
-  border: 1px solid #dce3ee;
+  border: 1px solid var(--ui-info-soft);
   border-radius: 16px;
   padding: 24px;
   margin-top: 24px;
@@ -63,15 +63,15 @@ button:focus {
   outline: 3px solid #bfdbfe;
 }
 button {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-line-strong);
   background: white;
   cursor: pointer;
   color: #172033;
 }
 button.primary {
-  background: #1d4ed8;
+  background: var(--ui-link-strong);
   color: white;
-  border-color: #1d4ed8;
+  border-color: var(--ui-link-strong);
 }
 button:disabled {
   opacity: 0.55;
@@ -90,7 +90,7 @@ button:disabled {
   color: #14532d;
 }
 .status[data-error] {
-  color: #b91c1c;
+  color: var(--ui-danger);
 }
 .hint {
   color: #617085;
@@ -108,13 +108,13 @@ table {
 th,
 td {
   text-align: right;
-  border-bottom: 1px solid #e5eaf2;
+  border-bottom: 1px solid var(--ui-info-soft);
   padding: 14px 10px;
   vertical-align: middle;
 }
 th {
   color: #536177;
-  background: #f8fafc;
+  background: var(--ui-bg);
   white-space: nowrap;
 }
 td.email {
@@ -130,7 +130,7 @@ td.email {
   color: #3730a3;
 }
 .badge.off {
-  background: #f1f5f9;
+  background: var(--ui-bg);
   color: #64748b;
 }
 .account-card {
@@ -146,7 +146,7 @@ td.email {
   margin-top: 20px;
 }
 dialog {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-line-strong);
   border-radius: 16px;
   width: min(480px, calc(100% - 32px));
   padding: 24px;
@@ -178,7 +178,7 @@ dialog::backdrop {
 }
 .role-help p {
   margin: 0;
-  background: #f8fafc;
+  background: var(--ui-bg);
   padding: 14px;
   border-radius: 10px;
   font-size: 14px;
@@ -206,7 +206,7 @@ dialog::backdrop {
 }
 
 .permission-group {
-  border: 1px solid #dce3ee;
+  border: 1px solid var(--ui-info-soft);
   border-radius: 10px;
   padding: 12px;
   margin: 10px 0;

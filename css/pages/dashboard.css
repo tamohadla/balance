@@ -1,5 +1,5 @@
 .dashboard {
-  background: #f3f6f6;
+  background: var(--ui-bg);
 }
 .dashboard-shell {
   max-width: 1140px;
@@ -20,7 +20,7 @@
 .dashboard-heading small,
 .dashboard-panel p,
 .dashboard-metric small {
-  color: #526572;
+  color: var(--ui-ink-soft);
 }
 .dashboard-grid {
   display: grid;
@@ -29,7 +29,7 @@
 }
 .dashboard-panel {
   background: white;
-  border: 1px solid #e1e8e8;
+  border: 1px solid var(--ui-line-soft);
   border-radius: 12px;
   padding: 14px;
   min-width: 0;
@@ -54,7 +54,7 @@
   text-decoration: none;
 }
 .dashboard-metric + .dashboard-metric {
-  border-inline-start: 1px solid #e1e8e8;
+  border-inline-start: 1px solid var(--ui-line-soft);
 }
 .dashboard-metric:hover,
 .dashboard-alert:hover {
@@ -72,7 +72,7 @@
   margin-block: 10px;
 }
 .dashboard.ui-page .dashboard-controls button {
-  background: #f3f6f6;
+  background: var(--ui-bg);
   color: #314754;
   border: 1px solid transparent;
   box-shadow: none;
@@ -81,7 +81,7 @@
   width: auto;
 }
 .dashboard.ui-page .dashboard-controls button[aria-pressed='true'] {
-  background: #e2f2ef;
+  background: var(--ui-accent-soft);
   border-color: #a4cdca;
   color: #135d57;
 }
@@ -109,7 +109,7 @@
   box-shadow: none;
 }
 .dashboard-chart button[aria-pressed='true'] {
-  background: #e2f2ef;
+  background: var(--ui-accent-soft);
 }
 .day-bars {
   height: 105px;
@@ -130,7 +130,7 @@
   display: block;
   height: 20px;
   font-size: 10px;
-  border-block-start: 1px solid #dce6e6;
+  border-block-start: 1px solid var(--ui-line);
 }
 .orders-distribution {
   display: flex;
@@ -154,7 +154,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 10px 0;
-  border-bottom: 1px solid #e1e8e8;
+  border-bottom: 1px solid var(--ui-line-soft);
   text-decoration: none;
   color: inherit;
 }
