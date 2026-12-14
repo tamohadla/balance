@@ -100,7 +100,7 @@ erDiagram
 | import_batches / lines | a_archive_gate، explicit_import_*، z_archive_guard                                                                                                                                           | —                                                                            |
 | recon_sessions / lines | explicit_recon_*                                                                                                                                                                             | log_recon_operation (sessions فقط)                                           |
 
-**ملاحظة:** كتابة حركة بيع واحدة تمر بـ 8 triggers قبلية + 2 بعدية، أحدها (touch) يحدث stock_entry_groups فيطلق 10 triggers أخرى عليها، أحدها (quantity_review_on_group_change) يعيد حساب لقطة التدقيق. هذا صحيح وظيفيًا لكنه **سلسلة آثار جانبية ضمنية** يصعب تتبعها دون توثيق (انظر [08-data-flow-maps.md](08-data-flow-maps.md#سلسلة-triggers-لحركة-بيع)).
+**ملاحظة:** كتابة حركة بيع واحدة تمر بـ 8 triggers قبلية + 2 بعدية، أحدها (touch) يحدث stock_entry_groups فيطلق 10 triggers أخرى عليها، أحدها (quantity_review_on_group_change) يعيد حساب لقطة التدقيق. هذا صحيح وظيفيًا لكنه **سلسلة آثار جانبية ضمنية** يصعب تتبعها دون توثيق (انظر [08-data-flow-maps.md](08-data-flow-maps.md#4-سلسلة-triggers-لحركة-بيع)).
 
 ## 6. RLS والمنح
 
