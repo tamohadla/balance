@@ -76,19 +76,6 @@ export function createOrderService(supabase) {
       );
     return data;
   }
-  function fetchActiveItems() {
-    return readAllRows(() =>
-      supabase.from('items').select(ITEM_FIELDS).eq('is_active', true).order('id'),
-    );
-  }
-  async function updateLines(orderId, expected, lines) {
-    const { error } = await supabase.rpc('update_order_lines', {
-      p_order_id: orderId,
-      p_expected: expected,
-      p_lines: lines,
-    });
-    if (error) throw error;
-  }
   return {
     itemCache,
     itemsByIds,
@@ -96,7 +83,5 @@ export function createOrderService(supabase) {
     fetchLines,
     freshOrder,
     mutate,
-    fetchActiveItems,
-    updateLines,
   };
 }

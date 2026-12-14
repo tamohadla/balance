@@ -1,5 +1,5 @@
 import { formatNumber } from './core/format.js';
-import { canCreateOrder, allowed } from './permissions.js';
+import { canCreateOrder, canManagePage, allowed } from './permissions.js';
 import { exportElementToPng } from './ui/image-export.js';
 import {
   productActions,
@@ -20,10 +20,34 @@ import {
   getThumbnailImageUrl,
   materialLabel,
 } from './shared.js';
-import { quantity, cleanCart, cartTotals, filterCatalog, stockIssues } from './preorders-model.js';
+import {
+  quantity,
+  cleanCart,
+  cartTotals,
+  filterCatalog,
+  stockIssues,
+  cartFromLines,
+  linesFromCart,
+  sameLines,
+  releaseOwnLines,
+} from './preorders-model.js';
 const access = await requireAccess();
-const canWrite = canCreateOrder(access.member);
-const KEY = `adlatex_order_cart_v2:${access.user.id}`;
+// ?edit=<order id> opens an existing draft or confirmed order in the catalog, so lines can
+// be added, changed or removed like a new order, then saved over the order's lines.
+const editId = (() => {
+  const id = new URL(location.href).searchParams.get('edit');
+  return /^[\da-f-]{36}$/i.test(id || '') ? id : null;
+})();
+const canWrite = editId
+  ? canManagePage(access.member, 'orders.html')
+  : canCreateOrder(access.member);
+// An edit keeps its own storage, so the user's new-order cart is left untouched.
+const KEY = editId
+  ? `adlatex_order_edit_v1:${access.user.id}:${editId}`
+  : `adlatex_order_cart_v2:${access.user.id}`;
+const EDITABLE = ['draft', 'confirmed'];
+// Set once the edited order loads: { order, expected: its saved lines }.
+let edit = null;
 let state = {
   cart: {},
   customer: { name: '', phone: '', note: '' },
@@ -91,7 +115,16 @@ function persist(next) {
   }
 }
 function locked() {
-  return !canWrite || busy || !!state.pending;
+  return !canWrite || busy || !!state.pending || (!!editId && !edit);
+}
+// Lines already in the edited order may keep an item that has since been deactivated.
+function usable(id) {
+  return !!itemMap.get(id)?.is_active || !!edit?.expected.some((l) => l.item_id === id);
+}
+function cartIssues() {
+  return stockIssues(state.cart, itemMap).filter(
+    (l) => !usable(l.id) || l.qty > l.item.balance_rolls - l.item.pending_rolls,
+  );
 }
 function categories() {
   const counts = new Map();
@@ -213,6 +246,7 @@ async function load() {
   try {
     const map = await catalogService.loadCatalog();
     if (version !== loadVersion) return;
+    if (edit) releaseOwnLines(map, edit.expected);
     items = [...map.values()];
     itemMap = map;
     loaded = true;
@@ -237,8 +271,8 @@ function renderCheckoutLines() {
   $('checkoutLines').innerHTML = checkoutLines(entries, itemMap, locked(), getThumbnailImageUrl);
   $('checkoutCount').textContent = `${totals.items} صنف`;
   $('checkoutRolls').textContent = `${formatNumber(totals.rolls)} توب`;
-  const issues = stockIssues(state.cart, itemMap),
-    unavailable = issues.some((l) => !l.item?.is_active);
+  const issues = cartIssues(),
+    unavailable = issues.some((l) => !usable(l.id));
   $('stockWarning').hidden = !issues.length;
   $('stockWarning').textContent = unavailable
     ? 'توجد خامات موقوفة أو غير متاحة في السلة. احذفها لإكمال الطلب.'
@@ -251,6 +285,11 @@ function openCheckout() {
   if (!loaded || !Object.keys(state.cart).length || locked()) return;
   msg('', false, 'checkoutMsg');
   renderCheckoutLines();
+  if (editId) {
+    checkout.showModal();
+    document.body.classList.add('modal-open');
+    return;
+  }
   $('customerName').value = '';
   showCustomerSelection();
   $('customerNote').value = state.customer.note || '';
@@ -277,11 +316,18 @@ function saveUI() {
   $('saveOrder').hidden = !!state.pending;
   $('closeCheckout').disabled = busy;
   $('continueShopping').disabled = busy;
-  $('saveOrder').textContent = busy ? 'جارٍ حفظ الطلب…' : 'حفظ الطلب';
+  $('saveOrder').textContent = editId
+    ? busy
+      ? 'جارٍ حفظ التعديلات…'
+      : 'حفظ التعديلات'
+    : busy
+      ? 'جارٍ حفظ الطلب…'
+      : 'حفظ الطلب';
   renderCatalog();
   refreshCart();
 }
 async function saveRequest() {
+  if (editId) return saveEdit();
   if (!canWrite || busy || !state.pending) return;
   const request = state.pending;
   busy = true;
@@ -349,6 +395,7 @@ async function saveRequest() {
 async function submit(event) {
   event.preventDefault();
   if (locked()) return;
+  if (editId) return submitEdit();
   const customer = { ...state.customer, note: $('customerNote').value.trim() };
   if (!customer.id && !customer.requestId && !customer.cash) {
     msg('اختر عميلًا من نتائج البحث أو اضغط «عميل نقدي».', true, 'checkoutMsg');
@@ -372,6 +419,140 @@ async function submit(event) {
   };
   if (!persist({ ...state, customer, pending: request })) return;
   await saveRequest();
+}
+function finishEdit() {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
+  location.replace(`./orders.html?id=${encodeURIComponent(editId)}&edited=1`);
+}
+const EDIT_ERRORS = {
+  ORDER_LINES_CHANGED:
+    'تغيّرت أصناف الطلب بواسطة مستخدم آخر. ألغِ التعديل وافتح الطلب من جديد لرؤية آخر نسخة.',
+  ORDER_NOT_EDITABLE: 'تم تحويل الطلب للمبيعات أو لم يعد متاحًا للتعديل.',
+  INVALID_LINES: 'راجع الخامات والكميات؛ قد تكون إحدى الخامات موقوفة.',
+  ORDER_ACCESS_DENIED: 'حسابك لا يملك صلاحية تعديل الطلبات.',
+};
+async function submitEdit() {
+  const lines = linesFromCart(state.cart);
+  if (!lines.length) {
+    msg(
+      'أبقِ صنفًا واحدًا على الأقل. لحذف الطلب كاملًا استخدم «حذف» في صفحة الطلبات.',
+      true,
+      'checkoutMsg',
+    );
+    return;
+  }
+  if (lines.some((l) => !usable(l.item_id))) {
+    msg('احذف الخامات الموقوفة أو غير المتاحة قبل الحفظ.', true, 'checkoutMsg');
+    return;
+  }
+  if (cartIssues().length && !$('acceptOverstock').checked) {
+    msg('راجع تنبيه الكميات وأكّد رغبتك قبل الحفظ.', true, 'checkoutMsg');
+    return;
+  }
+  if (sameLines(lines, edit.expected)) {
+    msg('لم تتغير الأصناف أو الكميات.', false, 'checkoutMsg');
+    return;
+  }
+  const request = { id: crypto.randomUUID(), kind: 'edit', expected: edit.expected, lines };
+  if (!persist({ ...state, pending: request })) return;
+  await saveEdit();
+}
+async function saveEdit() {
+  if (!canWrite || busy || !state.pending || !edit) return;
+  const request = state.pending;
+  busy = true;
+  saveUI();
+  msg('جارٍ حفظ التعديلات…', false, 'checkoutMsg');
+  try {
+    try {
+      await catalogService.saveOrderLines(editId, request.expected, request.lines);
+    } catch (error) {
+      // A retry after a lost response finds the new lines already saved.
+      if (!String(error?.message).includes('ORDER_LINES_CHANGED')) throw error;
+      const now = await catalogService.loadOrderForEdit(editId);
+      if (!now || !sameLines(now.lines, request.lines)) throw error;
+    }
+    finishEdit();
+  } catch (error) {
+    const code = Object.keys(EDIT_ERRORS).find((c) => String(error?.message).includes(c));
+    const definite = code || ['22P02', '22003', '23503', '23514', '42501'].includes(error?.code);
+    if (definite) persist({ ...state, pending: null });
+    const text = code
+      ? EDIT_ERRORS[code]
+      : definite
+        ? errorText(error)
+        : 'لم نتأكد من اكتمال الحفظ. اضغط «استكمال الحفظ» للتحقق دون تكرار التعديل.';
+    msg(text, true, 'checkoutMsg');
+    msg(text, true);
+  } finally {
+    busy = false;
+    saveUI();
+    if (checkout.open && !state.pending) renderCheckoutLines();
+  }
+}
+/** Loads the order to edit and decides which cart to show: saved edits or its lines. */
+async function startEdit() {
+  $('editOrderBar').hidden = false;
+  $('editOrderName').textContent = 'جارٍ تحميل الطلب…';
+  $('cancelEditOrder').href = `./orders.html?id=${encodeURIComponent(editId)}`;
+  $('checkoutTitle').textContent = 'راجع تعديلات الطلب';
+  $('customerHeading').textContent = 'العميل';
+  $('customerFields').hidden = true;
+  $('editCustomerInfo').hidden = false;
+  $('checkoutNote').textContent =
+    'تحل الأصناف والكميات أعلاه محل أصناف الطلب الحالية. لتعديل العميل أو الملاحظات استخدم «تعديل البيانات» في صفحة الطلبات.';
+  $('continueShopping').textContent = 'متابعة التعديل';
+  if (!canWrite) {
+    $('editOrderName').textContent = '—';
+    msg('حسابك لا يملك صلاحية تعديل الطلبات.', true);
+    return;
+  }
+  let found;
+  try {
+    found = await catalogService.loadOrderForEdit(editId);
+  } catch {
+    $('editOrderName').textContent = '—';
+    msg('تعذر تحميل الطلب. تحقق من الاتصال ثم أعد فتح الصفحة.', true);
+    return;
+  }
+  if (!found) {
+    $('editOrderName').textContent = '—';
+    msg('الطلب غير موجود أو لا تملك صلاحية عرضه.', true);
+    return;
+  }
+  const { order, lines } = found;
+  const name = order.customer_name || 'عميل بدون اسم';
+  $('editOrderName').textContent = name;
+  $('editCustomerInfo').textContent = name;
+  if (!EDITABLE.includes(order.status)) {
+    msg('لا يمكن تعديل هذا الطلب؛ تم تحويله للمبيعات أو تنفيذه.', true);
+    return;
+  }
+  const fresh = {
+    cart: cartFromLines(lines),
+    customer: { name: '', phone: '', note: '' },
+    pending: null,
+    lastSaved: null,
+    expected: lines,
+  };
+  if (state.pending) {
+    // A save whose answer was lost: done if the order now holds the new lines.
+    if (sameLines(lines, state.pending.lines)) return finishEdit();
+    if (!sameLines(lines, state.pending.expected)) {
+      persist(fresh);
+      msg('تغيّرت أصناف الطلب بواسطة مستخدم آخر ولم يُحفظ تعديلك. تم تحميل الأصناف الحالية.', true);
+    }
+  } else if (state.expected && sameLines(state.expected, lines)) {
+    if (!sameLines(state.expected, linesFromCart(state.cart)))
+      msg('تمت استعادة تعديلاتك غير المحفوظة على هذا الطلب.');
+  } else {
+    if (state.expected)
+      msg('تغيّرت أصناف الطلب منذ آخر تعديل على هذا الجهاز. تم تحميل الأصناف الحالية.', true);
+    persist(fresh);
+  }
+  edit = { order, expected: lines };
 }
 async function downloadSaved() {
   if (!allowed(access.member, 'action_export')) return;
@@ -486,7 +667,9 @@ for (const root of [$('productGrid'), $('checkoutLines')]) {
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('[data-qty]')) {
       e.preventDefault();
-      setQuantity(e.target.dataset.qty, e.target.value);
+      // Leaving the field commits it once through "change". Saving here as well re-rendered
+      // the focused field, and its removal fired "change" again in the middle of the render.
+      e.target.blur();
     }
   });
   root.addEventListener('change', (e) => {
@@ -639,8 +822,12 @@ $('restoreLegacy').addEventListener('click', () => {
 restore();
 refreshCart();
 try {
-  $('legacyCartBar').hidden = !Object.keys(
-    cleanCart(JSON.parse(localStorage.getItem('preorder_cart_v1') || '{}')),
-  ).length;
+  $('legacyCartBar').hidden =
+    !!editId ||
+    !Object.keys(cleanCart(JSON.parse(localStorage.getItem('preorder_cart_v1') || '{}'))).length;
 } catch {}
+if (editId) {
+  await startEdit();
+  saveUI();
+}
 await load();

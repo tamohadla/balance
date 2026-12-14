@@ -886,33 +886,3 @@ body.orders-modal-open {
     transition: none;
   }
 }
-
-#linesDialog {
-  width: min(780px, 94vw);
-  max-width: 780px;
-  max-height: 90dvh;
-  overflow: auto;
-}
-.editable-order-line {
-  display: grid;
-  grid-template-columns: 1fr 90px auto;
-  gap: 10px;
-  align-items: center;
-  border-bottom: 1px solid var(--ui-gray-300);
-  padding: 12px 0;
-}
-.editable-order-line input {
-  width: 100%;
-  min-width: 0;
-}
-.editable-order-line label {
-  font-size: var(--ui-font-sm);
-}
-@media (max-width: 480px) {
-  .editable-order-line {
-    grid-template-columns: 1fr 70px;
-  }
-  .editable-order-line button {
-    grid-column: 2;
-  }
-}

@@ -59,3 +59,33 @@ export function stockIssues(cart, items) {
     .map(([id, qty]) => ({ id, qty, item: items.get(id) }))
     .filter((l) => !l.item?.is_active || l.qty > l.item.balance_rolls - l.item.pending_rolls);
 }
+/** Order lines as a cart ({ item_id: rolls }); invalid lines are dropped. */
+export function cartFromLines(lines = []) {
+  return cleanCart(Object.fromEntries(lines.map((l) => [l.item_id, l.qty_rolls])));
+}
+/** Cart as order lines, sorted by item id so two carts compare reliably. */
+export function linesFromCart(cart) {
+  return Object.entries(cart)
+    .map(([item_id, qty_rolls]) => ({ item_id, qty_rolls }))
+    .sort((a, b) => a.item_id.localeCompare(b.item_id));
+}
+/** True when both lists hold the same items with the same quantities, in any order. */
+export function sameLines(a = [], b = []) {
+  const x = linesFromCart(cartFromLines(a)),
+    y = linesFromCart(cartFromLines(b));
+  return (
+    x.length === y.length &&
+    x.every((l, i) => l.item_id === y[i].item_id && l.qty_rolls === y[i].qty_rolls)
+  );
+}
+/**
+ * While an order is being edited its own lines are still saved, so they are counted in
+ * pending_rolls. Remove them, so availability reflects the other orders only.
+ */
+export function releaseOwnLines(items, ownLines = []) {
+  for (const line of ownLines) {
+    const item = items.get(line.item_id);
+    if (item) item.pending_rolls = Math.max(0, item.pending_rolls - Number(line.qty_rolls || 0));
+  }
+  return items;
+}
