@@ -164,6 +164,8 @@ const errorMessages = {
   SEASON_INVALID: 'اكتب اسم الموسم وتاريخ بدايته.',
   SEASON_START: 'يجب أن يبدأ الموسم الجديد بعد بداية آخر موسم لهذا العميل.',
   SEASON_CLOSED: 'هذا الموسم مقفل، فلا تُنقل فواتيره ولا تُعدّل دفعاته.',
+  SEASON_HAS_DRAFTS:
+    'في الموسم فواتير غير معتمدة. اعتمدها أو انقلها لموسم آخر قبل الإقفال النهائي.',
   ALLOCATION_INVALID: 'راجع مبالغ التوزيع. يقبل المبلغ منزلتين عشريتين.',
   ALLOCATION_EXCEEDS: 'مجموع التوزيع أكبر من مبلغ السند.',
   RECEIPT_SAVED_UNALLOCATED:
@@ -392,7 +394,7 @@ function renderAccount(invalid = false) {
 }
 
 function invoiceSeasonCell(row) {
-  if (!seasonsReady || !row.approved_at) return '—';
+  if (!seasonsReady || !invoiceSeasons.has(row.id)) return '—';
   const entry = invoiceSeasons.get(row.id);
   const current = seasons.find((season) => season.id === entry?.season_id);
   const label = current ? current.name : 'رصيد عام';

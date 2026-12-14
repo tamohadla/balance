@@ -543,6 +543,14 @@ test('splits the customer account into seasons', async ({ page }) => {
           total: 200,
           accountant_number: '001-A',
         },
+        {
+          ...invoice,
+          id: 'draft-1',
+          issue_date: '2026-11-25',
+          status: 'priced',
+          priced_total: 45,
+          accountant_number: 'D-1',
+        },
       ],
       finance_customer_ledger: [
         { entry_date: '2026-10-01', kind: 'opening', source_id: 'o', amount: 100 },
@@ -573,9 +581,14 @@ test('splits the customer account into seasons', async ({ page }) => {
           carried_in: 30,
           balance: 130,
           invoice_count: 1,
+          draft_count: 1,
+          estimate: 45,
         }),
       ],
-      finance_invoice_season_map: [{ invoice_id: invoice.id, season_id: 'winter', manual: false }],
+      finance_invoice_season_map: [
+        { invoice_id: invoice.id, season_id: 'winter', manual: false },
+        { invoice_id: 'draft-1', season_id: 'winter', manual: false },
+      ],
       finance_receipt_allocations: [
         { id: 'a1', receipt_id: 'r1', season_id: 'winter', amount: 100 },
       ],
@@ -591,12 +604,18 @@ test('splits the customer account into seasons', async ({ page }) => {
   await expect(panel.locator('.finance-season').first()).toContainText('مرحّل إليه');
   await expect(panel.locator('.finance-season-closed')).toContainText('رُحّل الباقي إلى شتاء 2026');
   await expect(panel.locator('[data-close-season]')).toHaveCount(1);
+  await expect(panel.locator('.finance-season').first()).toContainText('مبيعات جارية');
+  await expect(panel.locator('.finance-season').first()).toContainText('1 غير معتمدة');
+  await expect(panel.locator('.finance-season-estimate')).toContainText('45.00');
+  await expect(panel.locator('.finance-season-closed')).toContainText('مقفل نهائيًا');
 
   await page.getByRole('button', { name: 'سندات القبض' }).click();
   await expect(page.locator('#finance-receipts')).toContainText('شتاء 2026: 100.00 ج.م');
   await expect(page.locator('#finance-receipts')).toContainText('الباقي رصيد عام: 20.00 ج.م');
 
   await page.getByRole('button', { name: 'الفواتير', exact: true }).click();
+  // Unapproved invoices take part in seasons too.
+  await expect(page.getByLabel('موسم الفاتورة D-1')).toBeVisible();
   const select = page.getByLabel('موسم الفاتورة 001-A');
   await expect(select.locator('option')).toHaveText(['تلقائي (شتاء 2026)', 'شتاء 2026']);
 
@@ -663,11 +682,12 @@ test('splits the customer account into seasons', async ({ page }) => {
   });
 
   await page.locator('[data-close-season="winter"]').click();
+  await expect(form.locator('.finance-warning')).toContainText('1 فاتورة غير معتمدة');
   await expect(form).toContainText('130.00 ج.م عليه');
   await expect(form.getByLabel('ترحيل الرصيد الباقي إلى').locator('option')).toHaveText([
     'الرصيد العام',
   ]);
-  await form.getByRole('button', { name: 'إقفال الموسم' }).click();
+  await form.getByRole('button', { name: 'تأكيد الإقفال النهائي' }).click();
   await expect(form).toBeHidden();
   expect((await page.evaluate(() => window.accountRequests))[5]).toEqual({
     name: 'close_finance_season',

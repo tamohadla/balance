@@ -8,6 +8,7 @@ declare
   first_sale uuid := gen_random_uuid();
   second_sale uuid := gen_random_uuid();
   returned uuid := gen_random_uuid();
+  draft uuid := gen_random_uuid();
   receipt uuid := gen_random_uuid();
   autumn uuid;
   winter uuid;
@@ -62,6 +63,23 @@ begin
     raise exception 'manual move ignored'; end if;
   perform public.set_finance_invoice_season(second_sale,null);
 
+  -- Drafts join their season with an estimate and block closing it.
+  perform public.create_stock_entry_with_party(draft,'sale','manual',null,null,jsonb_build_array(jsonb_build_object(
+    'item_id',item,'move_date',current_date-25,'qty_main',3,'qty_rolls',1)),customer,false);
+  select revision into rev from public.stock_entry_groups where id=draft;
+  select jsonb_object_agg(id::text,7) into prices from public.finance_invoice_lines(draft);
+  perform public.save_finance_sales_invoice(draft,rev,0,null,prices,0,false);
+  if not exists (select 1 from public.finance_season_summary where id=autumn
+      and draft_count=1 and estimate=21 and invoice_count=2 and balance=30)
+  then raise exception 'draft missing from season'; end if;
+  begin
+    perform public.close_finance_season(autumn,winter);
+    raise exception 'season with drafts closed';
+  exception when others then if sqlerrm<>'SEASON_HAS_DRAFTS' then raise; end if; end;
+  perform public.set_finance_invoice_season(draft,winter);
+  if not exists (select 1 from public.finance_season_summary where id=winter and draft_count=1 and estimate=21)
+  then raise exception 'draft not moved'; end if;
+
   if public.close_finance_season(autumn,winter) is distinct from 30.00::numeric then
     raise exception 'wrong closing balance'; end if;
   if not exists (select 1 from public.finance_season_summary where id=winter and carried_in=30 and balance=180)
@@ -89,7 +107,7 @@ begin
     raise exception 'duplicate season name accepted';
   exception when unique_violation then null; end;
   if (select count(*) from public.operation_events where entity in
-      ('finance_customer_seasons','finance_invoice_seasons','finance_receipt_allocations'))<>10
+      ('finance_customer_seasons','finance_invoice_seasons','finance_receipt_allocations'))<>11
   then raise exception 'season audit events missing: %', (select count(*) from public.operation_events where entity in
       ('finance_customer_seasons','finance_invoice_seasons','finance_receipt_allocations')); end if;
 end $test$;

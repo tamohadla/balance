@@ -257,22 +257,29 @@ function allocationText({ id, amount }, { seasons, allocations }, money) {
 export function seasonsPanel(seasons, general, money, canWrite) {
   const value = (amount) => esc(money(decimalAmount(moneyCents(amount))));
   const names = new Map(seasons.map((season) => [season.id, season.name]));
+  // The newest season takes new invoices; older open ones only collect payments.
+  const current = seasons.reduce(
+    (latest, season) => (!latest || season.starts_on > latest.starts_on ? season : latest),
+    null,
+  );
   const cards = sortSeasons(seasons).map((season) => {
     const closed = Boolean(season.closed_at);
+    const state = closed ? 'مقفل نهائيًا' : season === current ? 'مبيعات جارية' : 'تحصيل فقط';
     const carried = moneyCents(season.carried_in);
     return `<article class="finance-season${closed ? ' finance-season-closed' : ''}">
-      <header><h3>${esc(season.name)}</h3><span class="pill">${closed ? 'مقفل' : 'مفتوح'}</span></header>
-      <p class="helper">بدأ <bdi>${esc(season.starts_on)}</bdi> · ${esc(season.invoice_count)} فاتورة${season.note ? ` · ${esc(season.note)}` : ''}</p>
+      <header><h3>${esc(season.name)}</h3><span class="pill">${state}</span></header>
+      <p class="helper">بدأ <bdi>${esc(season.starts_on)}</bdi> · ${esc(season.invoice_count)} فاتورة معتمدة${Number(season.draft_count) ? ` · ${esc(season.draft_count)} غير معتمدة` : ''}${season.note ? ` · ${esc(season.note)}` : ''}</p>
       <dl>
         ${carried ? `<div><dt>مرحّل إليه</dt><dd>${value(season.carried_in)}</dd></div>` : ''}
         <div><dt>المبيعات</dt><dd>${value(season.sales)}</dd></div>
         <div><dt>المرتجعات</dt><dd>${value(-Number(season.returns) || 0)}</dd></div>
         <div><dt>المدفوع</dt><dd>${value(season.paid)}</dd></div>
+        ${Number(season.draft_count) ? `<div class="finance-season-estimate"><dt>تقديري من المسودات</dt><dd>${value(season.estimate)}</dd></div>` : ''}
         <div class="finance-season-balance"><dt>${closed ? 'الرصيد عند الإقفال' : 'الرصيد'}</dt>
           <dd>${esc(balanceLabel(moneyCents(closed ? season.closing_balance : season.balance), money))}</dd></div>
       </dl>
       ${closed ? `<p class="helper">رُحّل الباقي إلى ${esc(season.carried_to ? names.get(season.carried_to) || 'موسم آخر' : 'الرصيد العام')}</p>` : ''}
-      ${!closed && canWrite ? `<button type="button" class="secondary" data-close-season="${esc(season.id)}">إقفال الموسم</button>` : ''}
+      ${!closed && canWrite ? `<button type="button" class="secondary" data-close-season="${esc(season.id)}">إقفال نهائي</button>` : ''}
     </article>`;
   });
   return `<div class="finance-season-general">
@@ -302,13 +309,15 @@ export function seasonForm(today, latestStart) {
 export function closeSeasonForm(season, seasons, money) {
   const others = seasons.filter((other) => other.id !== season.id);
   return `<form method="dialog" class="finance-account-form" data-account-form="close-season" data-season="${esc(season.id)}" novalidate>
-    <h2 id="account-dialog-title">إقفال ${esc(season.name)}</h2>
+    <h2 id="account-dialog-title">إقفال نهائي: ${esc(season.name)}</h2>
+    <p>الإقفال هو الخطوة الأخيرة بعد انتهاء تحصيل الموسم. لإيقاف فواتيره الجديدة يكفي «بدء موسم جديد»، ويبقى هذا الموسم مفتوحًا لتحصيل دفعاته.</p>
     <p>الرصيد الحالي للموسم: <strong>${esc(balanceLabel(moneyCents(season.balance), money))}</strong>.
-      بعد الإقفال تبقى فواتيره فيه ولا تنتقل، ولا تُوزَّع عليه دفعات جديدة.</p>
+      بعد الإقفال تبقى فواتيره فيه، ولا تُوزَّع عليه دفعات جديدة، ويُرحَّل الباقي إلى ما تختاره هنا.</p>
+    ${Number(season.draft_count) ? `<p class="finance-warning">في هذا الموسم ${esc(season.draft_count)} فاتورة غير معتمدة. اعتمدها أو انقلها لموسم آخر قبل الإقفال.</p>` : ''}
     <label>ترحيل الرصيد الباقي إلى<select name="carry">${seasonOptions(others, '', 'الرصيد العام')}</select></label>
     <p class="stock-message" data-account-feedback role="status"></p>
     <div class="finance-actions">
-      <button type="submit">إقفال الموسم</button>
+      <button type="submit">تأكيد الإقفال النهائي</button>
       <button type="button" class="secondary" data-close-account>رجوع</button>
     </div>
   </form>`;
