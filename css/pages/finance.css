@@ -783,3 +783,8 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-season-select {
   min-width: 9rem;
 }
+
+.finance-season-estimate dt,
+.finance-season-estimate dd {
+  color: var(--ui-muted);
+}
