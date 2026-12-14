@@ -27,8 +27,6 @@ for (const name of [
   'adjustments',
   'item-groups',
   'color-names',
-  'import-v2',
-  'import-printed',
   'import-batches',
   'operation-history',
   'account',

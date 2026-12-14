@@ -139,7 +139,6 @@ export const PAGE_GROUPS = [
         false,
       ],
       ['sales-import-review.html', 'استيراد المبيعات', 'page_sale_import', 'sales', false, false],
-      ['import-printed.html', 'استيراد المواد المطبوعة', 'page_item_import', 'items', true, false],
       ['color-names.html', 'أسماء الألوان', 'page_color_names', 'items', true, false],
     ],
   ],
@@ -156,7 +155,6 @@ export const SENSITIVE_ACTIONS = [
 ];
 const aliases = {
   'image-preview.html': 'items.html',
-  'import-v2.html': 'import-printed.html',
   'purchases-report-preview.html': 'purchases-report.html',
   'purchases-report-test.html': 'purchases-report.html',
   'sales-report-preview.html': 'sales-report.html',

@@ -37,7 +37,6 @@ export const MANAGE_ONLY_SECTIONS = [
 export const RESTRICTIONS = [
   ['page_item_groups', 'إدارة مجموعات المواد'],
   ['page_color_names', 'أسماء الألوان'],
-  ['page_item_import', 'استيراد المواد المطبوعة'],
   ['page_stock_sticker', 'طباعة ستيكر المخزون'],
   ['page_purchase_entry', 'إدخال المشتريات'],
   ['page_purchase_return', 'إدخال مرتجع المشتريات'],
@@ -61,10 +60,7 @@ export const RESTRICTIONS = [
   ['action_export', 'أدوات الطباعة والتصدير'],
 ];
 export const RESTRICTION_GROUPS = [
-  [
-    'صفحات المواد والمخزون',
-    ['page_item_groups', 'page_color_names', 'page_item_import', 'page_stock_sticker'],
-  ],
+  ['صفحات المواد والمخزون', ['page_item_groups', 'page_color_names', 'page_stock_sticker']],
   [
     'صفحات المشتريات',
     [
@@ -104,8 +100,6 @@ export const RESTRICTION_GROUPS = [
 const PAGE_RESTRICTIONS = {
   'item-groups.html': 'page_item_groups',
   'color-names.html': 'page_color_names',
-  'import-printed.html': 'page_item_import',
-  'import-v2.html': 'page_item_import',
   'stock-sticker.html': 'page_stock_sticker',
   'purchases.html': 'page_purchase_entry',
   'purchases.html?return=1': 'page_purchase_return',
@@ -147,8 +141,6 @@ export const PAGE_SECTIONS = {
   'item-groups.html': 'items',
   'image-preview.html': 'items',
   'color-names.html': 'items',
-  'import-printed.html': 'items',
-  'import-v2.html': 'items',
   'inventory.html': 'inventory',
   'stock-sticker.html': 'inventory',
   'purchases.html': 'purchases',
@@ -209,7 +201,7 @@ function legacyCanAccessPage(member, page) {
   if (['import-batches.html', 'import-batch-details.html'].includes(page))
     return canView(member, 'purchases') || canView(member, 'sales');
   if (page === 'preorders.html') return canCreateOrder(member);
-  if (['purchases.html', 'sales.html', 'import-printed.html', 'import-v2.html'].includes(page))
+  if (['purchases.html', 'sales.html'].includes(page))
     return canManage(member, PAGE_SECTIONS[page]);
   if (page === 'customer-entry.html') return canManage(member, 'sales') || canCreateOrder(member);
   return !!PAGE_SECTIONS[page] && canView(member, PAGE_SECTIONS[page]);
@@ -312,7 +304,6 @@ export function homePage(member) {
       'import-batches.html',
       'item-groups.html',
       'color-names.html',
-      'import-printed.html',
     ].find((p) => canAccessPage(member, p)) || 'account.html'
   );
 }
