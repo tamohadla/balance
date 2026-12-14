@@ -6,14 +6,72 @@
         display: none !important;
       }
     </style>
-    <link rel="stylesheet" href="./css/auth.css?v=2026-12-14" />
+    <link rel="stylesheet" href="./css/auth.css?v=2026-12-15" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>مراجعة استيراد المبيعات</title>
-    <link rel="stylesheet" href="./css/app.css?v=2026-12-14" />
-    <link rel="stylesheet" href="./css/import-review.css?v=2026-12-14" />
-    <link rel="stylesheet" href="./css/common.css?v=2026-12-14" />
-    <link rel="stylesheet" href="css/controls.css?v=2026-12-14" />
+    <link rel="stylesheet" href="./css/base.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/components.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/import-review.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/tokens.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/layout.css?v=2026-12-15" />
+    <link
+      rel="stylesheet"
+      href="./css/desktop.css?v=2026-12-15"
+      media="screen and (min-width: 1200px)"
+    />
+    <link rel="stylesheet" href="./css/common.css?v=2026-12-15" />
+    <!-- font-preload:start -->
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <!-- font-preload:end -->
+    <link rel="stylesheet" href="css/controls.css?v=2026-12-15" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -30,7 +88,7 @@
         <a href="./import-batches.html">سجل الحزم</a>
       </nav>
 
-      <div class="card actionsSticky">
+      <div class="card actions-sticky">
         <div class="grid" style="grid-template-columns: repeat(4, minmax(0, 1fr))">
           <div class="full">
             <label>رفع الملف</label>
@@ -41,7 +99,7 @@
             <input id="batchNotes" />
           </div>
         </div>
-        <div class="actionsRow" style="margin-top: 8px">
+        <div class="actions-row" style="margin-top: 8px">
           <button id="btnUpload">رفع الملف وبناء Draft</button>
           <button id="btnRecheck" class="secondary">إعادة التحقق الذكي</button>
           <button id="btnDetectDup" class="secondary">فحص التكرار المحتمل</button>
@@ -50,10 +108,10 @@
           <button id="btnDeleteBatch" class="danger">حذف الحزمة نهائيًا</button>
         </div>
         <p id="msg" class="msg"></p>
-        <p id="batchMeta" class="batchMeta muted"></p>
+        <p id="batchMeta" class="batch-meta muted"></p>
       </div>
 
-      <div class="summaryCards">
+      <div class="summary-cards">
         <div class="card">
           <div class="k">إجمالي البنود</div>
           <div id="sumTotal" class="v">0</div>
@@ -88,7 +146,7 @@
         </div>
       </div>
 
-      <div class="card tableWrap">
+      <div class="card table-wrap">
         <table>
           <thead>
             <tr>
@@ -110,25 +168,77 @@
         </table>
       </div>
     </div>
-
-    <script src="vendor/xlsx-0.20.3.min.js?v=2026-12-14"></script>
     <script type="importmap">
       {
         "imports": {
-          "./js/permissions.js": "./js/permissions.js?v=2026-12-14",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14",
-          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14",
-          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=2026-12-14",
-          "./js/supabaseClient.js": "./js/supabaseClient.js?v=2026-12-14",
-          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14"
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-15",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-15",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-15",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-15",
+          "./js/core/number-utils.js": "./js/core/number-utils.js?v=2026-12-15",
+          "./js/core/pagination.js": "./js/core/pagination.js?v=2026-12-15",
+          "./js/core/text-utils.js": "./js/core/text-utils.js?v=2026-12-15",
+          "./js/image-cache.js": "./js/image-cache.js?v=2026-12-15",
+          "./js/image-thumbnails.js": "./js/image-thumbnails.js?v=2026-12-15",
+          "./js/image-variants.js": "./js/image-variants.js?v=2026-12-15",
+          "./js/image-viewer.js": "./js/image-viewer.js?v=2026-12-15",
+          "./js/import-review/batch-service-core.js": "./js/import-review/batch-service-core.js?v=2026-12-15",
+          "./js/import-review/batch-service.js": "./js/import-review/batch-service.js?v=2026-12-15",
+          "./js/import-review/bulk-items.js": "./js/import-review/bulk-items.js?v=2026-12-15",
+          "./js/import-review/constants.js": "./js/import-review/constants.js?v=2026-12-15",
+          "./js/import-review/file-parser.js": "./js/import-review/file-parser.js?v=2026-12-15",
+          "./js/import-review/item-picker.js": "./js/import-review/item-picker.js?v=2026-12-15",
+          "./js/import-review/matching.js": "./js/import-review/matching.js?v=2026-12-15",
+          "./js/import-review/normalize.js": "./js/import-review/normalize.js?v=2026-12-15",
+          "./js/import-review/review-page.js": "./js/import-review/review-page.js?v=2026-12-15",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-15",
+          "./js/permission-ui.js": "./js/permission-ui.js?v=2026-12-15",
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-15",
+          "./js/sales-import-review.js": "./js/sales-import-review.js?v=2026-12-15",
+          "./js/scroll-top.js": "./js/scroll-top.js?v=2026-12-15",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-15",
+          "./js/shared.js": "./js/shared.js?v=2026-12-15",
+          "./js/site-header.js": "./js/site-header.js?v=2026-12-15",
+          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-15",
+          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-15",
+          "./js/ui/script-loader.js": "./js/ui/script-loader.js?v=2026-12-15",
+          "./js/ui/xlsx-loader.js": "./js/ui/xlsx-loader.js?v=2026-12-15"
         }
       }
     </script>
-    <script type="module" src="./js/sales-import-review.js?v=2026-12-14"></script>
-    <script type="module" src="./js/scrollTop.js?v=2026-12-14"></script>
-    <script type="module" src="./js/session-ui.js?v=2026-12-14"></script>
+    <!-- module-preload:start -->
+    <link rel="modulepreload" href="./js/auth-core.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/auth-guard.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/auth-storage.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/check-limiter.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/number-utils.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/pagination.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/text-utils.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-cache.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-thumbnails.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-variants.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-viewer.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/batch-service-core.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/batch-service.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/bulk-items.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/constants.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/file-parser.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/item-picker.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/matching.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/normalize.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/import-review/review-page.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/page-catalog.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/permission-ui.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/permissions.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/shared.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/site-header.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/supabase-client.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/supabase-raw.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/ui/script-loader.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/ui/xlsx-loader.js?v=2026-12-15" />
+    <!-- module-preload:end -->
+    <script type="module" src="./js/sales-import-review.js?v=2026-12-15"></script>
+    <script type="module" src="./js/scroll-top.js?v=2026-12-15"></script>
+    <script type="module" src="./js/session-ui.js?v=2026-12-15"></script>
   </body>
 </html>

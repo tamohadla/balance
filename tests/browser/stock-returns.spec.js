@@ -9,7 +9,7 @@ for (const section of ['sales', 'purchases']) {
     await expect(page.locator('h1')).toContainText('مرتجع');
     await expect(page.locator('.import-panel')).toBeHidden();
     await page.evaluate(async () => {
-      const { supabase } = await import('/js/supabaseClient.js');
+      const { supabase } = await import('/js/supabase-client.js');
       supabase.rpc = async (name, args) => {
         window.returnRequest = { name, args };
         return { data: args.p_id, error: null };

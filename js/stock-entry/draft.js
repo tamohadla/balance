@@ -118,7 +118,7 @@ export function createStockEntryDraft({
       lock(false);
       persist();
     }
-    restore.onclick = () => {
+    restore.addEventListener('click', () => {
       try {
         ready = false;
         clearPrefill();
@@ -140,15 +140,15 @@ export function createStockEntryDraft({
         status.textContent = 'تعذرت استعادة المسودة. جرّب مجددًا.';
         ready = false;
       }
-    };
-    discard.onclick = () => {
+    });
+    discard.addEventListener('click', () => {
       try {
         storage.removeItem(key);
         unlock();
       } catch {
         status.textContent = 'تعذر حذف المسودة من المتصفح.';
       }
-    };
+    });
   }
 
   return { snapshot, persist, mount };

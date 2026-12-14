@@ -7,7 +7,7 @@ import {
   readAccountantNumber,
 } from './accountant-invoice-number.js';
 import { requireAccess } from './auth-guard.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
 import { $, escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
@@ -60,7 +60,7 @@ const errors = {
     'الضمّ يتطلب نفس العميل المسجّل في جميع التسليمات. لا يكفي تشابه الاسم أو البيع النقدي.',
   DELIVERY_REVIEW: 'اعتمد كميات الفاتورة الأصلية أولًا، ثم أعد محاولة الضمّ.',
   DELIVERY_INELIGIBLE:
-    'لا يمكن ضم مرتجع أو تسليم له رقم أو تسعير أو مرتجع سابق أو ارتباط بفاتورة أخرى.',
+    'لا يمكن ضم مرتجع أو تسليم له رقم أو تسعير أو ارتباط بفاتورة أخرى.',
   REVIEW_CHANGED: 'تغيّرت الفاتورة أثناء المراجعة. أعد فتحها وراجع البيانات مرة أخرى.',
   REVIEW_NOT_FOUND: 'الفاتورة غير متاحة للتدقيق.',
   REVIEW_STATE: 'تغيّرت حالة الفاتورة. حدّث البيانات.',

@@ -1,6 +1,7 @@
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { resolve, dirname, relative } from 'node:path';
 import { createHash } from 'node:crypto';
+import { pageModules } from './module-graph.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 async function walk(directory) {
@@ -67,12 +68,40 @@ if (versions.size > 1)
       [...versions.keys()].join(', ') +
       '. Run node scripts/asset-version.mjs <version>.',
   );
+// Naming: script files and CSS class names are kebab-case.
+for (const file of await walk(resolve(root, 'js'))) {
+  if (/\.js$/.test(file) && !/^[a-z0-9]+(-[a-z0-9]+)*\.js$/.test(file.split('/').pop()))
+    errors.push(`${relative(root, file)} is not a kebab-case file name`);
+}
+for (const file of await walk(resolve(root, 'css'))) {
+  const css = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [name] of css.matchAll(/\.[a-z][a-z0-9]*[A-Z][\w-]*/g))
+    errors.push(`${relative(root, file)} uses the camelCase class ${name}`);
+}
+// Every module a page can load must be versioned in its import map and, when loaded
+// eagerly, preloaded; run npm run assets:version after adding an import.
+for (const name of (await readdir(root)).filter((n) => n.endsWith('.html'))) {
+  const html = await readFile(resolve(root, name), 'utf8');
+  const map = /<script type="importmap">([\s\S]*?)<\/script>/.exec(html);
+  if (!map) continue;
+  const { imports } = JSON.parse(map[1]);
+  const { entries, eager, lazy } = pageModules(resolve(root, name));
+  for (const path of [...eager, ...lazy])
+    if (!imports[`./${path}`]?.startsWith(`./${path}?v=`))
+      errors.push(`${name} import map does not version ${path}`);
+  for (const path of eager.filter((p) => !entries.includes(p)))
+    if (!html.includes(`<link rel="modulepreload" href="./${path}?v=`))
+      errors.push(`${name} does not preload ${path}`);
+}
 const vendor = await readFile(resolve(root, 'vendor/xlsx-0.20.3.min.js'));
 if (
   createHash('sha256').update(vendor).digest('hex') !==
   'cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41'
 )
   errors.push('SheetJS vendor checksum differs from its reviewed release');
+const loader = await readFile(resolve(root, 'js/ui/xlsx-loader.js'), 'utf8');
+if (!loader.includes(`sha384-${createHash('sha384').update(vendor).digest('base64')}`))
+  errors.push('js/ui/xlsx-loader.js integrity does not match vendor/xlsx-0.20.3.min.js');
 if (errors.length) {
   console.error(errors.join('\n'));
   process.exitCode = 1;

@@ -17,10 +17,10 @@ main {
 }
 h1 {
   margin: 12px 0;
-  font-size: 30px;
+  font-size: var(--ui-font-6xl);
 }
 h2 {
-  font-size: 20px;
+  font-size: var(--ui-font-3xl);
   margin-top: 0;
 }
 .intro {
@@ -30,7 +30,7 @@ h2 {
 .panel {
   background: white;
   border: 1px solid var(--ui-info-soft);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-3xl);
   padding: 24px;
   margin-top: 24px;
 }
@@ -48,7 +48,7 @@ input,
 select,
 button {
   font: inherit;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   padding: 10px 12px;
 }
 input:not([type='checkbox']),
@@ -94,7 +94,7 @@ button:disabled {
 }
 .hint {
   color: #617085;
-  font-size: 14px;
+  font-size: var(--ui-font-md);
   line-height: 1.8;
 }
 .scroll {
@@ -103,11 +103,11 @@ button:disabled {
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--ui-font-md);
 }
 th,
 td {
-  text-align: right;
+  text-align: start;
   border-bottom: 1px solid var(--ui-info-soft);
   padding: 14px 10px;
   vertical-align: middle;
@@ -125,7 +125,7 @@ td.email {
 .badge {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: var(--ui-radius-4xl);
   background: #eef2ff;
   color: #3730a3;
 }
@@ -147,7 +147,7 @@ td.email {
 }
 dialog {
   border: 1px solid var(--ui-line-strong);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-3xl);
   width: min(480px, calc(100% - 32px));
   padding: 24px;
   color: #172033;
@@ -159,7 +159,7 @@ dialog::backdrop {
   display: none !important;
 }
 .notice {
-  border-right: 4px solid #d97706;
+  border-inline-start: 4px solid #d97706;
   background: #fffbeb;
   padding: 12px 16px;
   line-height: 1.8;
@@ -180,11 +180,11 @@ dialog::backdrop {
   margin: 0;
   background: var(--ui-bg);
   padding: 14px;
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: var(--ui-radius-lg);
+  font-size: var(--ui-font-md);
   line-height: 1.8;
 }
-@media (max-width: 700px) {
+@media (max-width: 720px) {
   .grid,
   .role-help {
     grid-template-columns: 1fr;
@@ -197,7 +197,7 @@ dialog::backdrop {
     padding: 18px;
   }
   h1 {
-    font-size: 25px;
+    font-size: var(--ui-font-4xl);
   }
   th,
   td {
@@ -207,7 +207,7 @@ dialog::backdrop {
 
 .permission-group {
   border: 1px solid var(--ui-info-soft);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   padding: 12px;
   margin: 10px 0;
 }

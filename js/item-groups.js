@@ -1,5 +1,5 @@
 import { canManagePage } from './permissions.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { allRows } from './stock-entries.js';
 import { escapeHtml as esc } from './shared.js';
@@ -73,7 +73,7 @@ async function load() {
     $('reloadGroups').disabled = false;
   }
 }
-$('materialGroups').onclick = (e) => {
+$('materialGroups').addEventListener('click', (e) => {
   const b = e.target.closest('[data-group]');
   if (!b || busy || !canWrite) return;
   const g = targets[Number(b.dataset.group)],
@@ -90,8 +90,8 @@ $('materialGroups').onclick = (e) => {
   $('applyGroup').textContent = active ? 'تأكيد تشغيل الجميع' : 'تأكيد الإيقاف';
   $('confirmMsg').textContent = '';
   $('groupConfirm').showModal();
-};
-$('confirmGroupForm').onsubmit = async (e) => {
+});
+$('confirmGroupForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!pending || busy || !canWrite) return;
   busy = true;
@@ -123,18 +123,18 @@ $('confirmGroupForm').onsubmit = async (e) => {
     $('applyGroup').disabled = false;
     $('cancelGroup').disabled = false;
   }
-};
+});
 $('groupConfirm').addEventListener('cancel', (e) => {
   if (busy) e.preventDefault();
 });
-$('cancelGroup').onclick = () => {
+$('cancelGroup').addEventListener('click', () => {
   if (!busy) $('groupConfirm').close();
-};
-$('reloadGroups').onclick = () => {
+});
+$('reloadGroups').addEventListener('click', () => {
   if (!busy) load();
-};
-$('groupSearch').oninput = render;
-$('groupState').onchange = render;
+});
+$('groupSearch').addEventListener('input', render);
+$('groupState').addEventListener('change', render);
 if (!canWrite)
   message('يمكنك مراجعة المجموعات. التشغيل والإيقاف متاحان للمستخدم المخوّل بإدارة المواد فقط.');
 await load();

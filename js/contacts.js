@@ -1,4 +1,5 @@
-import { supabase } from './supabaseClient.js';
+import { loadXlsx } from './ui/xlsx-loader.js';
+import { supabase } from './supabase-client.js';
 import { readAllRows } from './core/pagination.js';
 import { contactColumns, parseContacts } from './contact-workbook.js';
 import { normalizeMatchToken } from './core/text-utils.js';
@@ -174,10 +175,12 @@ importDialog.addEventListener('close', () => {
   preview.replaceChildren();
 });
 
-document.getElementById('downloadContactTemplate').addEventListener('click', () => {
-  const xlsx = globalThis.XLSX;
-  if (!xlsx) {
-    message(importStatus, 'تعذر تحميل أداة Excel. أعد تحميل الصفحة.', true);
+document.getElementById('downloadContactTemplate').addEventListener('click', async () => {
+  let xlsx;
+  try {
+    xlsx = await loadXlsx();
+  } catch (error) {
+    message(importStatus, error.message, true);
     return;
   }
   const book = xlsx.utils.book_new();
@@ -198,8 +201,7 @@ fileInput.addEventListener('change', async () => {
   try {
     if (!/\.(xlsx|xls)$/i.test(file.name) || file.size > 5 * 1024 * 1024)
       throw new Error('اختر ملف Excel بحجم لا يتجاوز 5 ميغابايت.');
-    const xlsx = globalThis.XLSX;
-    if (!xlsx) throw new Error('تعذر تحميل أداة Excel. أعد تحميل الصفحة.');
+    const xlsx = await loadXlsx();
     const bytes = await file.arrayBuffer();
     if (version !== fileVersion) return;
     const book = xlsx.read(bytes, { type: 'array', sheetRows: 1002 });

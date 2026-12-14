@@ -130,6 +130,7 @@ export function buildHeader(access, logout) {
   wrap.id = 'site-navigation';
   nav.setAttribute('aria-label', 'التنقل الرئيسي');
   const setNavigationOpen = (open) => {
+    if (wrap.classList.contains('is-open') === open) return;
     wrap.classList.toggle('is-open', open);
     toggle.setAttribute('aria-expanded', String(open));
     toggle.replaceChildren(icon(open ? 'close' : 'menu'));
@@ -166,10 +167,15 @@ export function buildHeader(access, logout) {
     });
     nav.append(details);
   }
-  const closeMenus = () => {
-    actions.hidden = true;
-    profile.setAttribute('aria-expanded', 'false');
+  // Same condition as the sidebar layout in css/layout.css and the pages' desktop.css link.
+  const sidebarLayout = matchMedia('screen and (min-width: 1200px)');
+  const closeMenus = ({ keepSidebarGroups = false } = {}) => {
+    if (!actions.hidden) {
+      actions.hidden = true;
+      profile.setAttribute('aria-expanded', 'false');
+    }
     setNavigationOpen(false);
+    if (keepSidebarGroups && sidebarLayout.matches) return;
     header.querySelectorAll('details[open]').forEach((details) => {
       details.open = false;
     });
@@ -181,8 +187,10 @@ export function buildHeader(access, logout) {
       opener.focus();
     }
   });
+  // A click in the page closes the account menu and the mobile menu. The desktop
+  // sidebar is always visible, so its open groups stay as the user left them.
   document.addEventListener('click', (event) => {
-    if (!event.composedPath().includes(header)) closeMenus();
+    if (!event.composedPath().includes(header)) closeMenus({ keepSidebarGroups: true });
   });
   const quick = el('nav', 'site-quick-nav');
   quick.setAttribute('aria-label', 'اختصارات التنقل');

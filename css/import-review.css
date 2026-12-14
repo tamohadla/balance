@@ -1,54 +1,134 @@
-.summaryCards {
+/* Item picker (searchable dropdown with image preview) and compact buttons. */
+.combo {
+  position: relative;
+  width: 100%;
+}
+.combo-input {
+  width: 100%;
+}
+.combo-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-gray-300);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
+  max-height: 280px;
+  overflow: auto;
+  z-index: var(--ui-z-dropdown);
+  display: none;
+}
+.combo-item {
+  padding: 10px 12px;
+  cursor: pointer;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  border-bottom: 1px solid var(--ui-gray-200);
+}
+.combo-item:last-child {
+  border-bottom: none;
+}
+.combo-item:hover {
+  background: var(--ui-gray-100);
+}
+.combo-meta {
+  font-size: var(--ui-font-sm);
+  color: var(--ui-gray-700);
+}
+.combo-empty {
+  padding: 10px 12px;
+  color: var(--ui-gray-700);
+}
+.small-btn {
+  padding: 8px 10px;
+  font-size: var(--ui-font-base);
+}
+.item-preview {
+  width: 150px;
+  height: 150px;
+  border: 1px solid var(--ui-gray-300);
+  border-radius: var(--ui-radius-2xl);
+  background: var(--ui-gray-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.item-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.item-preview .ph {
+  color: #777;
+  font-size: var(--ui-font-sm);
+  padding: 8px;
+  text-align: center;
+}
+.combo-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.combo-row .combo {
+  flex: 1;
+  min-width: 0;
+}
+
+.summary-cards {
   display: grid;
   grid-template-columns: repeat(8, minmax(130px, 1fr));
   gap: 10px;
 }
-.summaryCards .card {
+.summary-cards .card {
   margin: 0;
   padding: 10px;
 }
-.summaryCards .k {
-  font-size: 12px;
+.summary-cards .k {
+  font-size: var(--ui-font-sm);
   color: var(--ui-gray-700);
 }
-.summaryCards .v {
-  font-size: 20px;
+.summary-cards .v {
+  font-size: var(--ui-font-3xl);
   font-weight: 800;
 }
-.batchMeta {
+.batch-meta {
   margin-top: 10px;
 }
-.actionsSticky {
+.actions-sticky {
   position: sticky;
   top: 0;
   z-index: 3;
   background: var(--ui-surface);
   border: 1px solid var(--ui-gray-200);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   padding: 10px;
   margin-bottom: 10px;
 }
-.asBtn {
+.as-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
   width: auto;
 }
-.manualSlot {
+.manual-slot {
   margin-top: 8px;
 }
 @media (max-width: 1200px) {
-  .summaryCards {
+  .summary-cards {
     grid-template-columns: repeat(4, minmax(120px, 1fr));
   }
 }
 @media (max-width: 600px) {
   /* Keep the summary below the resized controls inside the mobile viewport. */
-  .summaryCards {
+  .summary-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .summaryCards .card {
+  .summary-cards .card {
     min-width: 0;
     overflow-wrap: anywhere;
   }

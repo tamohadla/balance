@@ -76,7 +76,7 @@ export function mountOrderLineEditor({
         )
         .join('');
   }
-  $('btnEditLines').onclick = async () => {
+  $('btnEditLines').addEventListener('click', async () => {
     if (
       !canWrite ||
       getBusy() ||
@@ -103,34 +103,34 @@ export function mountOrderLineEditor({
     } catch (e) {
       $('linesMsg').textContent = friendly(e);
     }
-  };
-  $('lineSearch').oninput = drawLineChoices;
-  $('addLine').onclick = () => {
+  });
+  $('lineSearch').addEventListener('input', drawLineChoices);
+  $('addLine').addEventListener('click', () => {
     const id = $('lineMaterial').value;
     if (getBusy() || !id || editLines.some((l) => l.item_id === id)) return;
     editLines.push({ item_id: id, qty_rolls: 1 });
     drawEditableLines();
     drawLineChoices();
-  };
-  $('editableLines').oninput = (e) => {
+  });
+  $('editableLines').addEventListener('input', (e) => {
     if (e.target.dataset.line === undefined) return;
     editLines[Number(e.target.dataset.line)].qty_rolls = Number(e.target.value);
     updateLinesTotal();
-  };
-  $('editableLines').onclick = (e) => {
+  });
+  $('editableLines').addEventListener('click', (e) => {
     const b = e.target.closest('[data-remove]');
     if (!b || getBusy()) return;
     editLines.splice(Number(b.dataset.remove), 1);
     drawEditableLines();
     drawLineChoices();
-  };
-  $('cancelLines').onclick = () => {
+  });
+  $('cancelLines').addEventListener('click', () => {
     if (!getBusy()) $('linesDialog').close();
-  };
+  });
   $('linesDialog').addEventListener('cancel', (e) => {
     if (getBusy()) e.preventDefault();
   });
-  $('linesForm').onsubmit = async (e) => {
+  $('linesForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     if (getBusy()) return;
     if (
@@ -163,5 +163,5 @@ export function mountOrderLineEditor({
       for (const el of $('linesForm').querySelectorAll('input,select,button')) el.disabled = false;
       setDetailActions(!!getCurrent());
     }
-  };
+  });
 }

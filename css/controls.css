@@ -1,6 +1,6 @@
 /* Opt-in sizing layer. Loaded after page styles; preorders keeps its existing design. */
 body.ui-page
-  :is(button, a.o-button, a.primary-link, a.site-action, a.asBtn):not(
+  :is(button, a.o-button, a.primary-link, a.site-action, a.as-btn):not(
     :where(
       .review-photo,
       .product-photo,
@@ -19,17 +19,17 @@ body.ui-page
   font-weight: 600;
   line-height: 1.4;
 }
-body.ui-page :is(button.secondary, a.site-action, .o-button:not(.o-primary), .text-btn, a.asBtn) {
+body.ui-page :is(button.secondary, a.site-action, .o-button:not(.o-primary), .text-btn, a.as-btn) {
   min-height: var(--ui-secondary-height);
   padding-inline: 14px;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 body.ui-page :is(td, .editable-order-line) button,
 body.ui-page .inventory-row-actions > button {
   min-height: var(--ui-small-height);
   padding-block: 6px;
   padding-inline: 12px;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 body.ui-page
   :is(.quick-filters, #quickFiltersBar, .filter-pills, .status-tabs, .review-date-tools)
@@ -37,7 +37,7 @@ body.ui-page
   min-height: var(--ui-filter-height);
   padding-block: 7px;
   padding-inline: 12px;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 body.ui-page
   :is(.quick-filters, #quickFiltersBar, .filter-pills, .status-tabs, .review-date-tools) {
@@ -88,6 +88,6 @@ body.ui-page :is(input, select, textarea):focus-visible {
       select,
       textarea
     ) {
-    font-size: 16px;
+    font-size: var(--ui-font-xl);
   }
 }

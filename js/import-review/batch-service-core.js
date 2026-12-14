@@ -2,7 +2,7 @@ import { readAllRows } from '../core/pagination.js';
 import { BATCH_STATUS, MATCH_STATUS } from './constants.js';
 import { smartMatchLine, buildItemIndex } from './matching.js';
 import { toISODate, toInt, toNumber } from './normalize.js';
-import { MAX_IMPORT_ROWS } from './bulkItems.js';
+import { MAX_IMPORT_ROWS } from './bulk-items.js';
 
 const ITEM_FIELDS =
   'id,main_category,sub_category,item_name,color_code,color_name,unit_type,image_path';

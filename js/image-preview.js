@@ -1,5 +1,5 @@
 import { openImageViewer } from './image-viewer.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { getPublicImageUrl, escapeHtml as esc } from './shared.js';
 const $ = (id) => document.getElementById(id);
 const SAMPLE = '5cc26fe0-51de-49c2-bf89-e5e174b89e11';
@@ -192,17 +192,17 @@ async function load() {
     $('displaySize').disabled = false;
   }
 }
-$('previewGrid').onclick = (e) => {
+$('previewGrid').addEventListener('click', (e) => {
   const b = e.target.closest('[data-zoom]');
   if (!b) return;
   const v = variants[Number(b.dataset.zoom)];
   openImageViewer(v.url, v.label + ' — ' + v.width + ' × ' + v.height);
-};
-$('closePreviewZoom').onclick = () => $('previewZoom').close();
-$('displaySize').onchange = () => {
+});
+$('closePreviewZoom').addEventListener('click', () => $('previewZoom').close());
+$('displaySize').addEventListener('change', () => {
   info();
   load();
-};
-$('reloadPreview').onclick = load;
+});
+$('reloadPreview').addEventListener('click', load);
 window.addEventListener('resize', info);
 await load();

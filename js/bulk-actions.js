@@ -1,4 +1,5 @@
-import { supabase } from './supabaseClient.js';
+import { loadXlsx } from './ui/xlsx-loader.js';
+import { supabase } from './supabase-client.js';
 import { $, setMsg, explainSupabaseError } from './shared.js';
 import { allRows } from './stock-entries.js';
 import {
@@ -7,7 +8,7 @@ import {
   parseBulkLines,
   renderBulkPreview,
   sheetRowsToBulkText,
-} from './import-review/bulkItems.js';
+} from './import-review/bulk-items.js';
 
 const bulkModal = $('bulkModal'),
   bulkTbody = $('bulkTbody'),
@@ -89,10 +90,11 @@ bulkFile.addEventListener('change', async () => {
   setBusy(true);
   try {
     if (file.size > 20 * 1024 * 1024) throw new Error('حجم ملف Excel يتجاوز 20 ميغابايت.');
-    const workbook = globalThis.XLSX.read(await file.arrayBuffer(), { type: 'array' });
+    const xlsx = await loadXlsx();
+    const workbook = xlsx.read(await file.arrayBuffer(), { type: 'array' });
     const first = workbook.Sheets[workbook.SheetNames[0]];
     if (!first) throw new Error('الملف لا يحتوي على ورقة بيانات.');
-    const rows = globalThis.XLSX.utils.sheet_to_json(first, { header: 1 });
+    const rows = xlsx.utils.sheet_to_json(first, { header: 1 });
     bulkText.value = sheetRowsToBulkText(rows);
     btnApply.style.display = 'none';
     bulkTbody.replaceChildren();

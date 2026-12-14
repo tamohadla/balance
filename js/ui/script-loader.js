@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- a script element gets one onload/onerror pair, cleared once it settles. */
 export const HTML2CANVAS_URL =
   'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
 export const HTML2CANVAS_INTEGRITY =
@@ -17,6 +18,7 @@ export function createScriptLoader({
     globalName,
     timeoutMs = 15000,
     integrity,
+    label = 'أداة الصور',
     validate = (value) => value != null,
   }) {
     if (!src || !globalName || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
@@ -63,9 +65,9 @@ export function createScriptLoader({
         }
       };
       script.onerror = () =>
-        finish(new Error('تعذر تحميل أداة الصور. تحقق من الاتصال وأعد المحاولة.'));
+        finish(new Error(`تعذر تحميل ${label}. تحقق من الاتصال وأعد المحاولة.`));
       const timer = setTimeout(
-        () => finish(new Error('انتهت مهلة تحميل أداة الصور. أعد المحاولة.')),
+        () => finish(new Error(`انتهت مهلة تحميل ${label}. أعد المحاولة.`)),
         timeoutMs,
       );
       try {

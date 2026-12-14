@@ -35,7 +35,7 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-table {
   overflow-x: auto;
   border: 1px solid var(--ui-info-soft);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
 }
 .finance-table table {
   width: 100%;
@@ -66,7 +66,7 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-line-item img {
   flex: none;
   object-fit: cover;
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
 }
 
 .finance-line-item .helper {
@@ -101,7 +101,7 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-invoice-state {
   background: var(--ui-bg);
   color: #344685;
-  border-radius: 0.5rem;
+  border-radius: var(--ui-radius-md);
   padding: 0.3rem 0.6rem;
 }
 
@@ -284,7 +284,7 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-dialog [data-suggestion] {
   display: block;
   margin-block: 0.3rem;
-  font-size: 0.85rem;
+  font-size: var(--ui-font-md);
 }
 
 @media screen and (max-width: 480px) {
@@ -330,7 +330,7 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-customer-card,
 .finance-month {
   border: 1px solid var(--ui-info-soft);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-xl);
   background: var(--ui-bg);
   min-width: 0;
   padding: 0.9rem;
@@ -380,7 +380,7 @@ html[data-auth-pending] body > :not(#authGate) {
 
 .finance-month h3 {
   margin-block: 0 0.4rem;
-  font-size: 0.98rem;
+  font-size: var(--ui-font-xl);
 }
 
 .finance-chart-series {
@@ -395,7 +395,7 @@ html[data-auth-pending] body > :not(#authGate) {
   width: 100%;
   height: 0.65rem;
   border: none;
-  border-radius: 1rem;
+  border-radius: var(--ui-radius-3xl);
   overflow: hidden;
   background: var(--ui-info-soft);
 }

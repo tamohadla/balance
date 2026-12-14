@@ -1,6 +1,4 @@
-@import url('./tokens.css');
-@import url('./layout.css');
-@import url('./desktop.css') screen and (min-width: 1200px);
+/* Pages link tokens.css, layout.css and desktop.css (wide screens) just before this file. */
 /* Shared visual foundation. Page rules live in css/pages/. */
 
 body {
@@ -37,7 +35,7 @@ textarea {
 }
 button.secondary,
 .o-button:not(.o-primary):not(.o-danger) {
-  border-radius: 9px;
+  border-radius: var(--ui-radius-md);
 }
 dialog {
   border: 1px solid var(--ui-line);

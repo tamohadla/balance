@@ -1,5 +1,5 @@
 import { escapeHtml, formatItemFullLabel, setMsg } from './shared.js';
-import { loadBatch } from './import-review/batchService.js';
+import { loadBatch } from './import-review/batch-service.js';
 
 const msg = document.getElementById('msg');
 const tbody = document.getElementById('tbody');

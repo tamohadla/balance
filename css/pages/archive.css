@@ -1,7 +1,7 @@
 .archive-page .container {
   min-width: 0;
 }
-.archive-page .tableWrap {
+.archive-page .table-wrap {
   overflow-x: auto;
   max-width: 100%;
 }

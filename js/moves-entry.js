@@ -1,7 +1,7 @@
 import { formatNumber } from './core/format.js';
 import { createStockEntryDraft } from './stock-entry/draft.js';
 import { canManagePage, explicitPages } from './permissions.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import {
   escapeHtml as esc,
@@ -11,7 +11,7 @@ import {
   todayISO,
 } from './shared.js';
 import { allRows, saveEntry, entryError, quantities } from './stock-entries.js';
-import { initMovesBulkImport } from './movesBulkImport.js';
+import { initMovesBulkImport } from './moves-bulk-import.js';
 import { bindOriginalPicker } from './stock-entry/original-picker.js';
 const params = new URLSearchParams(location.search);
 const isReturn = params.get('return') === '1';
@@ -205,11 +205,11 @@ function addRow(line = {}) {
       if (!row.contains(document.activeElement)) close();
     }, 0),
   );
-  row.querySelector('.remove-row').onclick = () => {
+  row.querySelector('.remove-row').addEventListener('click', () => {
     row.remove();
     if (!$('rows').children.length) addRow();
     summary();
-  };
+  });
   row.addEventListener('input', summary);
   $('rows').append(row);
   if (line.item_id) {
@@ -300,12 +300,12 @@ async function searchEntryParties(query, version) {
     option.type = 'button';
     option.className = 'secondary';
     option.textContent = [party.name, party.brand_name].filter(Boolean).join(' · ');
-    option.onclick = () => showEntryParty(party);
+    option.addEventListener('click', () => showEntryParty(party));
     results.append(option);
   }
 }
 
-$('entryPartySearch').oninput = () => {
+$('entryPartySearch').addEventListener('input', () => {
   const query = $('entryPartySearch').value.trim();
   entryParty = null;
   clearOriginalSearch();
@@ -314,9 +314,10 @@ $('entryPartySearch').oninput = () => {
   $('entryPartyResults').replaceChildren();
   $('entryPartyStatus').textContent = query ? 'جارٍ البحث…' : '';
   if (query) partySearchTimer = setTimeout(() => searchEntryParties(query, version), 220);
-};
+});
 const cashButton = $('entryCashCustomer');
-if (cashButton) cashButton.onclick = () => showEntryParty({ name: 'عميل نقدي', cash: true });
+if (cashButton)
+  cashButton.addEventListener('click', () => showEntryParty({ name: 'عميل نقدي', cash: true }));
 
 function lockEntryParty() {
   $('entryPartySearch').disabled = true;
@@ -324,9 +325,10 @@ function lockEntryParty() {
 }
 
 $('move_date').value = todayISO();
-$('addRow').onclick = $('addRowBottom').onclick = () =>
-  addRow().querySelector('.itemSearch').focus();
-$('btnCancel').onclick = () => {
+const addRowAndFocus = () => addRow().querySelector('.itemSearch').focus();
+$('addRow').addEventListener('click', addRowAndFocus);
+$('addRowBottom').addEventListener('click', addRowAndFocus);
+$('btnCancel').addEventListener('click', () => {
   if (!confirm('تفريغ بنود الإدخال الحالية؟ لن يحذف هذا أي مجموعة محفوظة.')) return;
   if (pending) {
     message('هناك محاولة حفظ لم تُحسم. أعد محاولة الحفظ أو راجع السجل قبل بدء مجموعة جديدة.', true);
@@ -346,7 +348,7 @@ $('btnCancel').onclick = () => {
   $('entryPartySearch').disabled = false;
   if (cashButton) cashButton.disabled = false;
   addRow();
-};
+});
 $('moveForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy || !admin) return;

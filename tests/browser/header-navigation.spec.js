@@ -123,3 +123,63 @@ test('collapsed shortcuts remain stacked across desktop navigation', async ({ pa
   await page.locator('.sidebar-toggle').click();
   await expect(page.locator('.site-header')).toHaveCSS('width', '250px');
 });
+
+test('a click in the page keeps desktop sidebar groups open and closes the account menu', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await mockBackend(page);
+  await page.goto('/inventory.html');
+  const nav = page.locator('#site-navigation');
+  await nav.getByText('العمليات التجارية', { exact: true }).click();
+  await page.locator('h1').click();
+  await expect(nav.getByText('إدخال مبيعات', { exact: true })).toBeVisible();
+
+  const profile = page.getByRole('button', { name: 'حسابي', exact: true });
+  await profile.click();
+  await expect(page.locator('#site-account-menu')).toBeVisible();
+  await page.locator('h1').click();
+  await expect(page.locator('#site-account-menu')).toBeHidden();
+  await expect(profile).toHaveAttribute('aria-expanded', 'false');
+  await expect(nav.getByText('إدخال مبيعات', { exact: true })).toBeVisible();
+
+  // Escape still closes everything, as on mobile.
+  await profile.click();
+  await page.keyboard.press('Escape');
+  await expect(nav.getByText('إدخال مبيعات', { exact: true })).toBeHidden();
+});
+
+test('a click in the page closes the mobile menu and its groups', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockBackend(page);
+  await page.goto('/inventory.html');
+  const menuButton = page.getByRole('button', { name: /الأقسام/ });
+  await menuButton.click();
+  const nav = page.locator('#site-navigation');
+  await nav.getByText('العمليات التجارية', { exact: true }).click();
+  await page.locator('h1').dispatchEvent('click');
+  await expect(nav).toBeHidden();
+  await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+  await menuButton.click();
+  await expect(nav.getByText('إدخال مبيعات', { exact: true })).toBeHidden();
+});
+
+for (const width of [390, 1440]) {
+  test(`clicks in the page leave a closed header untouched at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockBackend(page);
+    await page.goto('/inventory.html');
+    await expect(page.locator('html')).not.toHaveAttribute('data-auth-pending');
+    const changes = await page.evaluate(async () => {
+      let count = 0;
+      new MutationObserver((records) => (count += records.length)).observe(
+        document.querySelector('.site-header'),
+        { subtree: true, childList: true, attributes: true },
+      );
+      for (let i = 0; i < 20; i++) document.querySelector('h1').click();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return count;
+    });
+    expect(changes).toBe(0);
+  });
+}

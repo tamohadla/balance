@@ -31,7 +31,7 @@ export function itemRowsHtml(rows, { fullImageUrl, thumbnailUrl }) {
       <td class="item-unit" data-label="الوحدة">${esc(unit)}</td>
       <td class="item-description ${row.description ? '' : 'is-empty'}" data-label="ملاحظات">${esc(row.description || '')}</td>
       <td class="item-status">${row.is_active ? '<span class="badge ok">نشط</span>' : '<span class="badge warn">موقوف</span>'}</td>
-      <td class="item-card-actions"><div class="actionsRow">
+      <td class="item-card-actions"><div class="actions-row">
         <button class="secondary" data-act="edit" data-id="${id}" title="تعديل">تعديل</button>
         <button class="secondary" data-act="copy-color" data-id="${id}">إضافة لون</button>
         <button class="secondary" data-act="change-image" data-id="${id}" title="تغيير الصورة">تغيير الصورة</button>

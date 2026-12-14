@@ -65,7 +65,7 @@
   unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2212;
 }
 
-/* Loaded by common.css for desktop screens only. Keep content widths inclusive of gutters. */
+/* Linked by every page for wide screens only (media="screen and (min-width: 1200px)"). Keep content widths inclusive of gutters. */
 :root {
   --ui-control-height: 38px;
   --ui-secondary-height: 36px;
@@ -136,7 +136,7 @@ html body > .site-header .sidebar-toggle {
 html body > .site-header .site-quick-nav a {
   padding-block: 9px;
   gap: 4px;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
 }
 html body > .site-header .site-nav {
   padding: 16px 10px;
@@ -175,14 +175,14 @@ html
 }
 html body:has(> .site-header) :is(main, .container, .wrap) h1,
 html body:has(> .site-header) > .wrap > h2:first-child {
-  font-size: 24px;
+  font-size: var(--ui-font-4xl);
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: normal;
   margin-top: 0;
 }
 html body:has(> .site-header) :is(main, .container, .wrap) h2 {
-  font-size: 17px;
+  font-size: var(--ui-font-2xl);
   line-height: 1.4;
   font-weight: 600;
 }
@@ -196,7 +196,7 @@ html body .dashboard-panel {
   padding: 14px;
 }
 html body .dashboard-metric strong {
-  font-size: 26px;
+  font-size: var(--ui-font-5xl);
 }
 html body .dashboard-metric {
   padding-block: 7px;
@@ -209,17 +209,17 @@ html body :is(.panel, .entry-panel, .report-panel, .toolbar-grid, .card:not(.pag
   box-shadow: none;
 }
 html body dialog {
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
 }
-html body .summaryCards {
+html body .summary-cards {
   grid-template-columns: repeat(8, minmax(0, 1fr));
 }
-html body .summaryCards .card {
+html body .summary-cards .card {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 @media (max-width: 1359px) {
-  html body .summaryCards {
+  html body .summary-cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -237,7 +237,7 @@ html
       [type='hidden']
     )
   ) {
-  font-size: 14px;
+  font-size: var(--ui-font-md);
   min-height: var(--ui-control-height);
   height: var(--ui-control-height);
   padding-block: 5px;
@@ -252,7 +252,7 @@ html
     button.btn,
     .shop-button,
     .primary-link,
-    .asBtn,
+    .as-btn,
     .o-button,
     .stock-heading button,
     .compact-tools button,
@@ -271,7 +271,7 @@ html body.stock-page .stock-heading button,
 html body .finance-invoice-list .finance-view-switch button,
 html body.shop-page .shop-button,
 html body .stock-tabs a {
-  font-size: 14px;
+  font-size: var(--ui-font-md);
 }
 html body.stock-page .stock-heading button,
 html body.shop-page .shop-button,
@@ -284,7 +284,7 @@ html body .invoice-list-summary button {
   padding-block: 6px;
 }
 html body .invoice-list-summary strong {
-  font-size: 18px;
+  font-size: var(--ui-font-2xl);
 }
 html
   body.ui-page
@@ -295,24 +295,24 @@ html
   line-height: 1.5;
 }
 html body.ui-page :is(.container, .stock-shell, .report-shell, .contacts, #adminContent) table th {
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   font-weight: 600;
 }
 html body.ui-page :is(.container, .stock-shell, .report-shell, .contacts, #adminContent) table td {
-  font-size: 14px;
+  font-size: var(--ui-font-md);
 }
 
 /* Match the shared table baseline to the space left by the sidebar.
    Specific report, dialog and print layouts keep their own table rules. */
-.tableWrap:where(.inventory-table, .items-list) > table,
-:where(body > .container .tableWrap) > table {
+.table-wrap:where(.inventory-table, .items-list) > table,
+:where(body > .container .table-wrap) > table {
   min-width: min(100%, 918px);
 }
 html body .inventory-table .thumb,
 html body .items-list .thumb {
   width: 128px;
   height: 128px;
-  border-radius: 4px;
+  border-radius: var(--ui-radius-xs);
 }
 html body .inventory-table .inventory-row-actions {
   flex-wrap: wrap;

@@ -1,6 +1,6 @@
 import { canManage } from './permissions.js';
 import { resizeImageBlob } from './image-variants.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 const suffix = '.thumb-224.jpg';
 const marker = '/storage/v1/object/public/item-images/';
