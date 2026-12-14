@@ -1,6 +1,7 @@
 import { applyPermissionUI } from './permission-ui.js';
 import './image-viewer.js';
 import './image-cache.js';
+import './ui/latin-digits.js';
 import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { recordAuthEvent } from './auth-storage.js';

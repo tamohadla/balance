@@ -98,7 +98,7 @@ export function statementTable(statement, money, { invoiceButtons = true } = {})
   </table></div>`;
 }
 
-export function receiptsTable(receipts, money, canWrite) {
+export function receiptsTable(receipts, money, canWrite, seasonsInfo = null) {
   if (!receipts.length) return '<p class="entry-panel">لا توجد سندات قبض لهذا العميل.</p>';
   return `<div class="finance-table" tabindex="0"><table>
     <thead><tr><th scope="col">رقم السند</th><th scope="col">التاريخ</th><th scope="col">طريقة الدفع</th>
@@ -119,14 +119,22 @@ export function receiptsTable(receipts, money, canWrite) {
         <td>${esc(receiptMethods[receipt.method] || receipt.method)}</td>
         <td>${details || '—'}${receipt.note ? `<div class="helper">${esc(receipt.note)}</div>` : ''}</td>
         <td class="finance-number">${esc(money(receipt.amount))}</td>
-        <td>${receipt.voided_at ? `<span class="pill">ملغى</span><div class="helper">${esc(receipt.void_reason)}</div>` : 'مرحّل'}</td>
-        ${canWrite ? `<td>${receipt.voided_at ? '' : `<button type="button" class="secondary" data-void-receipt="${esc(receipt.id)}">إلغاء</button>`}</td>` : ''}
+        <td>${receipt.voided_at ? `<span class="pill">ملغى</span><div class="helper">${esc(receipt.void_reason)}</div>` : 'مرحّل'}${seasonsInfo ? `<div class="helper">${esc(allocationText(receipt, seasonsInfo, money))}</div>` : ''}</td>
+        ${
+          canWrite
+            ? `<td>${
+                receipt.voided_at
+                  ? ''
+                  : `<div class="finance-row-actions">${seasonsInfo?.seasons.some((season) => !season.closed_at) && !allocationLocked(receipt, seasonsInfo) ? `<button type="button" class="secondary" data-allocate-receipt="${esc(receipt.id)}">توزيع</button>` : ''}<button type="button" class="secondary" data-void-receipt="${esc(receipt.id)}">إلغاء</button></div>`
+              }</td>`
+            : ''
+        }
       </tr>`;
       })
       .join('')}</tbody></table></div>`;
 }
 
-export function receiptForm(today) {
+export function receiptForm(today, seasonOptions = '') {
   return `<form method="dialog" class="finance-account-form" data-account-form="receipt" novalidate>
     <h2 id="account-dialog-title">سند قبض جديد</h2>
     <div class="finance-form-grid">
@@ -138,6 +146,7 @@ export function receiptForm(today) {
       <label>المرجع<input type="text" name="reference" maxlength="80" placeholder="رقم الشيك أو التحويل"></label>
       <label data-cheque-only hidden>البنك<input type="text" name="bank" maxlength="80"></label>
       <label data-cheque-only hidden>تاريخ الاستحقاق<input type="date" name="due"></label>
+      ${seasonOptions ? `<label>تُحسب على موسم<select name="season">${seasonOptions}</select></label>` : ''}
       <label class="finance-form-wide">ملاحظة<input type="text" name="note" maxlength="300"></label>
     </div>
     <p class="stock-message" data-account-feedback role="status"></p>
@@ -180,6 +189,148 @@ export function voidForm(receipt, money) {
     <div class="finance-actions">
       <button type="submit" class="danger">تأكيد الإلغاء</button>
       <button type="button" class="secondary" data-close-account>رجوع</button>
+    </div>
+  </form>`;
+}
+
+// Seasons ---------------------------------------------------------------
+
+const seasonCents = (season) => moneyCents(season.balance);
+
+/** Open seasons first (newest first), then closed ones. */
+export function sortSeasons(seasons) {
+  return [...seasons].sort(
+    (a, b) =>
+      Number(Boolean(a.closed_at)) - Number(Boolean(b.closed_at)) ||
+      b.starts_on.localeCompare(a.starts_on),
+  );
+}
+
+/** Oldest open season that still has a balance, else the newest open one. */
+export function defaultReceiptSeason(seasons) {
+  const open = seasons.filter((season) => !season.closed_at);
+  const owing = open
+    .filter((season) => seasonCents(season) > 0n)
+    .sort((a, b) => a.starts_on.localeCompare(b.starts_on));
+  return (owing[0] || open.sort((a, b) => b.starts_on.localeCompare(a.starts_on))[0])?.id || '';
+}
+
+export function seasonOptions(seasons, selected, generalLabel = 'الرصيد العام (بدون موسم)') {
+  return [
+    `<option value="">${esc(generalLabel)}</option>`,
+    ...sortSeasons(seasons)
+      .filter((season) => !season.closed_at)
+      .map(
+        (season) =>
+          `<option value="${esc(season.id)}"${season.id === selected ? ' selected' : ''}>${esc(season.name)}</option>`,
+      ),
+  ].join('');
+}
+
+/** What the open seasons do not hold stays on the general account. */
+export function generalBalance(total, seasons) {
+  return seasons
+    .filter((season) => !season.closed_at)
+    .reduce((rest, season) => rest - seasonCents(season), total);
+}
+
+function allocationLocked({ id }, { seasons, allocations }) {
+  const closed = new Set(seasons.filter((season) => season.closed_at).map((season) => season.id));
+  return (allocations.get(id) || []).some((line) => closed.has(line.season_id));
+}
+
+function allocationText({ id, amount }, { seasons, allocations }, money) {
+  const lines = allocations.get(id) || [];
+  const names = new Map(seasons.map((season) => [season.id, season.name]));
+  let rest = moneyCents(amount);
+  const parts = lines.map((line) => {
+    rest -= moneyCents(line.amount);
+    return `${names.get(line.season_id) || 'موسم'}: ${money(line.amount)}`;
+  });
+  if (rest > 0n)
+    parts.push(
+      `${lines.length ? 'الباقي ' : ''}رصيد عام${lines.length ? `: ${money(decimalAmount(rest))}` : ''}`,
+    );
+  return parts.join(' · ');
+}
+
+export function seasonsPanel(seasons, general, money, canWrite) {
+  const value = (amount) => esc(money(decimalAmount(moneyCents(amount))));
+  const names = new Map(seasons.map((season) => [season.id, season.name]));
+  const cards = sortSeasons(seasons).map((season) => {
+    const closed = Boolean(season.closed_at);
+    const carried = moneyCents(season.carried_in);
+    return `<article class="finance-season${closed ? ' finance-season-closed' : ''}">
+      <header><h3>${esc(season.name)}</h3><span class="pill">${closed ? 'مقفل' : 'مفتوح'}</span></header>
+      <p class="helper">بدأ <bdi>${esc(season.starts_on)}</bdi> · ${esc(season.invoice_count)} فاتورة${season.note ? ` · ${esc(season.note)}` : ''}</p>
+      <dl>
+        ${carried ? `<div><dt>مرحّل إليه</dt><dd>${value(season.carried_in)}</dd></div>` : ''}
+        <div><dt>المبيعات</dt><dd>${value(season.sales)}</dd></div>
+        <div><dt>المرتجعات</dt><dd>${value(-Number(season.returns) || 0)}</dd></div>
+        <div><dt>المدفوع</dt><dd>${value(season.paid)}</dd></div>
+        <div class="finance-season-balance"><dt>${closed ? 'الرصيد عند الإقفال' : 'الرصيد'}</dt>
+          <dd>${esc(balanceLabel(moneyCents(closed ? season.closing_balance : season.balance), money))}</dd></div>
+      </dl>
+      ${closed ? `<p class="helper">رُحّل الباقي إلى ${esc(season.carried_to ? names.get(season.carried_to) || 'موسم آخر' : 'الرصيد العام')}</p>` : ''}
+      ${!closed && canWrite ? `<button type="button" class="secondary" data-close-season="${esc(season.id)}">إقفال الموسم</button>` : ''}
+    </article>`;
+  });
+  return `<div class="finance-season-general">
+      <span>الرصيد العام (خارج المواسم المفتوحة)</span><strong>${esc(balanceLabel(general, money))}</strong>
+      <span class="helper">الرصيد الافتتاحي، والدفعات غير الموزعة، والفواتير قبل أول موسم، وما رُحّل من المواسم المقفلة.</span>
+    </div>
+    ${cards.length ? `<div class="finance-season-grid">${cards.join('')}</div>` : '<p class="entry-panel">لا توجد مواسم لهذا العميل بعد.</p>'}`;
+}
+
+export function seasonForm(today, latestStart) {
+  return `<form method="dialog" class="finance-account-form" data-account-form="season" novalidate>
+    <h2 id="account-dialog-title">بدء موسم جديد</h2>
+    <p class="helper">تدخل الفواتير المعتمدة من تاريخ البداية في هذا الموسم تلقائيًا، ويمكن نقل أي فاتورة يدويًا.${latestStart ? ` يجب أن يبدأ بعد <bdi>${esc(latestStart)}</bdi>.` : ''}</p>
+    <div class="finance-form-grid">
+      <label>اسم الموسم<input type="text" name="name" maxlength="60" required placeholder="مثل: شتاء 2027"></label>
+      <label>تاريخ البداية<input type="date" name="date" value="${esc(today)}" required></label>
+      <label class="finance-form-wide">ملاحظة<input type="text" name="note" maxlength="300"></label>
+    </div>
+    <p class="stock-message" data-account-feedback role="status"></p>
+    <div class="finance-actions">
+      <button type="submit">بدء الموسم</button>
+      <button type="button" class="secondary" data-close-account>إلغاء</button>
+    </div>
+  </form>`;
+}
+
+export function closeSeasonForm(season, seasons, money) {
+  const others = seasons.filter((other) => other.id !== season.id);
+  return `<form method="dialog" class="finance-account-form" data-account-form="close-season" data-season="${esc(season.id)}" novalidate>
+    <h2 id="account-dialog-title">إقفال ${esc(season.name)}</h2>
+    <p>الرصيد الحالي للموسم: <strong>${esc(balanceLabel(moneyCents(season.balance), money))}</strong>.
+      بعد الإقفال تبقى فواتيره فيه ولا تنتقل، ولا تُوزَّع عليه دفعات جديدة.</p>
+    <label>ترحيل الرصيد الباقي إلى<select name="carry">${seasonOptions(others, '', 'الرصيد العام')}</select></label>
+    <p class="stock-message" data-account-feedback role="status"></p>
+    <div class="finance-actions">
+      <button type="submit">إقفال الموسم</button>
+      <button type="button" class="secondary" data-close-account>رجوع</button>
+    </div>
+  </form>`;
+}
+
+export function allocationForm(receipt, seasons, lines, money) {
+  const amounts = new Map(lines.map((line) => [line.season_id, line.amount]));
+  const open = sortSeasons(seasons).filter((season) => !season.closed_at);
+  return `<form method="dialog" class="finance-account-form" data-account-form="allocate" data-receipt="${esc(receipt.id)}" data-amount="${esc(receipt.amount)}" novalidate>
+    <h2 id="account-dialog-title">توزيع ${esc(receiptNumber(receipt.number))} على المواسم</h2>
+    <p>مبلغ السند ${esc(money(receipt.amount))}. ما لا يُوزَّع يبقى في الرصيد العام.</p>
+    <div class="finance-form-grid">${open
+      .map(
+        (season) =>
+          `<label>${esc(season.name)}<input type="text" inputmode="decimal" autocomplete="off" data-allocation="${esc(season.id)}" value="${amounts.has(season.id) ? esc(decimalAmount(moneyCents(amounts.get(season.id)))) : ''}"></label>`,
+      )
+      .join('')}</div>
+    <p class="helper">الرصيد العام: <strong data-allocation-rest></strong></p>
+    <p class="stock-message" data-account-feedback role="status"></p>
+    <div class="finance-actions">
+      <button type="submit">حفظ التوزيع</button>
+      <button type="button" class="secondary" data-close-account>إلغاء</button>
     </div>
   </form>`;
 }

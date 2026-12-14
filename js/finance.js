@@ -23,11 +23,18 @@ import {
   summarizeCustomer,
 } from './finance-customers-view.js';
 import {
+  allocationForm,
   balanceLabel,
   buildStatement,
+  closeSeasonForm,
+  defaultReceiptSeason,
+  generalBalance,
   openingForm,
   receiptForm,
   receiptsTable,
+  seasonForm,
+  seasonOptions,
+  seasonsPanel,
   statementTable,
   voidForm,
 } from './finance-account.js';
@@ -107,6 +114,10 @@ let customerSummaries = new Map();
 let balances = new Map();
 let ledger = [];
 let receipts = [];
+let seasons = [];
+let invoiceSeasons = new Map();
+let allocations = new Map();
+let seasonsReady = false;
 let directoryView = 'cards';
 let opened;
 let adjustmentTypes = [];
@@ -150,10 +161,17 @@ const errorMessages = {
   RECEIPT_REASON: 'اكتب سبب الإلغاء.',
   RECEIPT_ALREADY_VOIDED: 'هذا السند ملغى بالفعل. أعد تحميل الصفحة.',
   OPENING_INVALID: 'راجع المبلغ والتاريخ. يقبل المبلغ منزلتين عشريتين.',
+  SEASON_INVALID: 'اكتب اسم الموسم وتاريخ بدايته.',
+  SEASON_START: 'يجب أن يبدأ الموسم الجديد بعد بداية آخر موسم لهذا العميل.',
+  SEASON_CLOSED: 'هذا الموسم مقفل، فلا تُنقل فواتيره ولا تُعدّل دفعاته.',
+  ALLOCATION_INVALID: 'راجع مبالغ التوزيع. يقبل المبلغ منزلتين عشريتين.',
+  ALLOCATION_EXCEEDS: 'مجموع التوزيع أكبر من مبلغ السند.',
+  RECEIPT_SAVED_UNALLOCATED:
+    'حُفظ السند لكن تعذّر حسابه على الموسم، فبقي في الرصيد العام. وزّعه من تبويب سندات القبض.',
 };
 const errorText = (error) =>
   ({
-    23505: 'هذه القيمة مستخدمة من قبل. راجع رقم فاتورة المحاسب أو اسم النوع.',
+    23505: 'هذه القيمة مستخدمة من قبل. راجع رقم فاتورة المحاسب أو اسم النوع أو اسم الموسم.',
     22003: 'المبلغ أكبر من القيمة المسموح بها.',
     42501: 'هذا الحساب لا يملك صلاحية الحسابات.',
     '42P01': 'جداول الحسابات غير مفعّلة بعد.',
@@ -195,8 +213,49 @@ async function loadBalances() {
   }
 }
 
+async function loadSeasons() {
+  try {
+    const [summary, map, lines] = await Promise.all([
+      readAllRows(() =>
+        supabase
+          .from('finance_season_summary')
+          .select('*')
+          .eq('party_id', customerId)
+          .order('starts_on')
+          .order('id'),
+      ),
+      readAllRows(() =>
+        supabase
+          .from('finance_invoice_season_map')
+          .select('invoice_id,season_id,manual')
+          .eq('party_id', customerId)
+          .order('invoice_id'),
+      ),
+      readAllRows(() =>
+        supabase
+          .from('finance_receipt_allocations')
+          .select('id,receipt_id,season_id,amount,finance_receipts!inner(party_id)')
+          .eq('finance_receipts.party_id', customerId)
+          .order('id'),
+      ),
+    ]);
+    seasons = summary;
+    invoiceSeasons = new Map(map.map((row) => [row.invoice_id, row]));
+    allocations = new Map();
+    for (const line of lines) {
+      if (!allocations.has(line.receipt_id)) allocations.set(line.receipt_id, []);
+      allocations.get(line.receipt_id).push(line);
+    }
+    seasonsReady = true;
+  } catch (error) {
+    if (!missingTable(error)) throw error;
+    seasonsReady = false;
+  }
+}
+
 async function loadAccount() {
   try {
+    await loadSeasons();
     return await Promise.all([
       readAllRows(() =>
         supabase
@@ -319,7 +378,32 @@ function renderAccount(invalid = false) {
   statementTarget.innerHTML = invalid
     ? ''
     : statementTable(buildStatement(ledger, from, to), money);
-  content.querySelector('#finance-receipts').innerHTML = receiptsTable(receipts, money, canRecord);
+  content.querySelector('#finance-receipts').innerHTML = receiptsTable(
+    receipts,
+    money,
+    canRecord,
+    seasonsReady ? { seasons, allocations } : null,
+  );
+  const seasonTarget = content.querySelector('#finance-seasons');
+  seasonTarget.innerHTML = seasonsReady
+    ? seasonsPanel(seasons, generalBalance(overall.closing, seasons), money, canRecord)
+    : '<p class="entry-panel">المواسم غير مفعّلة بعد.</p>';
+  content.querySelector('[data-account-action="season"]')?.toggleAttribute('hidden', !seasonsReady);
+}
+
+function invoiceSeasonCell(row) {
+  if (!seasonsReady || !row.approved_at) return '—';
+  const entry = invoiceSeasons.get(row.id);
+  const current = seasons.find((season) => season.id === entry?.season_id);
+  const label = current ? current.name : 'رصيد عام';
+  if (!canRecord || current?.closed_at || !seasons.some((season) => !season.closed_at))
+    return esc(label);
+  const options = seasonOptions(
+    seasons,
+    entry?.manual ? entry.season_id : '',
+    entry?.manual ? 'تلقائي (حسب التاريخ)' : `تلقائي (${label})`,
+  );
+  return `<select class="finance-season-select" data-invoice-season="${esc(row.id)}" aria-label="موسم الفاتورة ${esc(row.accountant_number || '')}">${options}</select>`;
 }
 
 function applyPeriodPreset(preset) {
@@ -544,7 +628,7 @@ function renderInvoiceList() {
   }
   if (customerPage) {
     content.querySelector('#finance-results').innerHTML = table(
-      ['رقم فاتورة المحاسب', 'التاريخ', 'الحالة', 'الصافي', ''],
+      ['رقم فاتورة المحاسب', 'التاريخ', 'الحالة', 'الصافي', 'الموسم', ''],
       list
         .slice(0, visibleCount)
         .map((row) => [
@@ -552,6 +636,7 @@ function renderInvoiceList() {
           esc(row.issue_date),
           statusCell(row),
           amountCell(row),
+          invoiceSeasonCell(row),
           `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button>`,
         ]),
       'لا توجد فواتير مطابقة.',
@@ -655,6 +740,7 @@ function render() {
       <button type="button" class="secondary" data-profile-tab="invoices" aria-controls="finance-invoice-panel" aria-pressed="false">الفواتير</button>
       <button type="button" class="secondary" data-profile-tab="statement" aria-controls="finance-statement-panel" aria-pressed="false">كشف الحساب</button>
       <button type="button" class="secondary" data-profile-tab="receipts" aria-controls="finance-receipts-panel" aria-pressed="false">سندات القبض</button>
+      <button type="button" class="secondary" data-profile-tab="seasons" aria-controls="finance-seasons-panel" aria-pressed="false">المواسم</button>
     </nav>
     <div id="finance-overview" data-profile-panel="overview">
       <div class="review-stats finance-profile-stats">
@@ -684,6 +770,13 @@ function render() {
     <section class="entry-panel" id="finance-receipts-panel" data-profile-panel="receipts" hidden>
       <h2>سندات القبض</h2>
       <div id="finance-receipts"></div>
+    </section>
+    <section class="entry-panel" id="finance-seasons-panel" data-profile-panel="seasons" hidden>
+      <div class="finance-panel-heading">
+        <h2>مواسم العميل</h2>
+        ${canRecord ? '<button type="button" class="secondary" data-account-action="season">بدء موسم جديد</button>' : ''}
+      </div>
+      <div id="finance-seasons"></div>
     </section>`
         : ''
     }
@@ -1140,13 +1233,31 @@ async function openInvoice(id) {
 }
 
 content.addEventListener('input', ({ target }) => {
-  if (target.name === 'archive') return;
+  if (target.name === 'archive' || target.dataset.invoiceSeason) return;
   if (target.name === 'period-preset') applyPeriodPreset(target.value);
   if (target.name === 'period-from' || target.name === 'period-to') {
     content.querySelector('[name="period-preset"]').value = 'custom';
   }
   visibleCount = pageSize;
   refreshList();
+});
+content.addEventListener('change', async ({ target }) => {
+  if (!target.dataset.invoiceSeason) return;
+  target.disabled = true;
+  try {
+    await readResult(
+      supabase.rpc('set_finance_invoice_season', {
+        p_invoice: target.dataset.invoiceSeason,
+        p_season: target.value || null,
+      }),
+    );
+    await refreshAccount();
+    showStatus('تم نقل الفاتورة.');
+  } catch (error) {
+    showStatus(errorMessages[error.message] || errorText(error), true);
+  } finally {
+    refreshList();
+  }
 });
 content.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
@@ -1195,6 +1306,16 @@ content.addEventListener('click', async (event) => {
   }
   if (button.dataset.accountAction) {
     openAccountForm(button.dataset.accountAction);
+    return;
+  }
+  if (button.dataset.allocateReceipt) {
+    const receipt = receipts.find(({ id }) => id === button.dataset.allocateReceipt);
+    if (receipt) openAccountForm('allocate', receipt);
+    return;
+  }
+  if (button.dataset.closeSeason) {
+    const season = seasons.find(({ id }) => id === button.dataset.closeSeason);
+    if (season) openAccountForm('close-season', season);
     return;
   }
   if (button.dataset.voidReceipt) {
@@ -1458,16 +1579,22 @@ dialog.addEventListener('submit', async (event) => {
 let accountSaving = false;
 let pendingReceipt = null;
 
-function openAccountForm(kind, receipt) {
+function openAccountForm(kind, record) {
   if (accountDialog.open) return;
   const today = cairoDay();
   const opening = ledger.find((entry) => entry.kind === 'opening');
-  accountDialog.innerHTML =
-    kind === 'receipt'
-      ? receiptForm(today)
-      : kind === 'opening'
-        ? openingForm(opening, today)
-        : voidForm(receipt, money);
+  const open = seasons.filter((season) => !season.closed_at);
+  const forms = {
+    receipt: () =>
+      receiptForm(today, open.length ? seasonOptions(seasons, defaultReceiptSeason(seasons)) : ''),
+    opening: () => openingForm(opening, today),
+    void: () => voidForm(record, money),
+    season: () => seasonForm(today, seasons.at(-1)?.starts_on),
+    'close-season': () => closeSeasonForm(record, open, money),
+    allocate: () => allocationForm(record, seasons, allocations.get(record.id) || [], money),
+  };
+  accountDialog.innerHTML = forms[kind]();
+  if (kind === 'allocate') updateAllocationRest();
   // A new form is a new receipt; a retry of the same form reuses its id.
   pendingReceipt = kind === 'receipt' ? crypto.randomUUID() : null;
   accountDialog.showModal();
@@ -1482,6 +1609,31 @@ async function refreshAccount() {
 accountDialog?.addEventListener('click', (event) => {
   if (event.target.closest('[data-close-account]')) accountDialog.close();
 });
+function allocationTotal(form) {
+  let total = 0n;
+  for (const input of form.querySelectorAll('[data-allocation]')) {
+    const value = decimal(input.value);
+    if (value) total += BigInt(Math.round(value * 100));
+  }
+  return total;
+}
+
+function updateAllocationRest() {
+  const form = accountDialog.querySelector('[data-account-form="allocate"]');
+  if (!form) return;
+  let text;
+  try {
+    const rest = moneyCents(form.dataset.amount) - allocationTotal(form);
+    text = rest < 0n ? 'المجموع أكبر من مبلغ السند' : money(decimalAmount(rest));
+  } catch {
+    text = '—';
+  }
+  form.querySelector('[data-allocation-rest]').textContent = text;
+}
+
+accountDialog?.addEventListener('input', ({ target }) => {
+  if (target.dataset.allocation) updateAllocationRest();
+});
 accountDialog?.addEventListener('change', ({ target }) => {
   if (target.name !== 'method') return;
   for (const field of accountDialog.querySelectorAll('[data-cheque-only]')) {
@@ -1495,13 +1647,16 @@ accountDialog?.addEventListener('submit', async (event) => {
   const feedback = form.querySelector('[data-account-feedback]');
   if (accountSaving) return;
   const field = (name) => form.elements[name]?.value.trim() || '';
-  let request;
+  let run;
+  const kind = form.dataset.accountForm;
   try {
-    if (form.dataset.accountForm === 'receipt') {
+    if (kind === 'receipt') {
       const amount = decimal(field('amount'));
       if (!amount || !field('date')) throw new Error('RECEIPT_INVALID');
-      request = supabase.rpc('create_finance_receipt', {
-        p_id: pendingReceipt,
+      const id = pendingReceipt;
+      const season = field('season');
+      const create = supabase.rpc('create_finance_receipt', {
+        p_id: id,
         p_party: customerId,
         p_date: field('date'),
         p_method: field('method'),
@@ -1511,26 +1666,89 @@ accountDialog?.addEventListener('submit', async (event) => {
         p_due_date: field('due') || null,
         p_note: field('note') || null,
       });
-    } else if (form.dataset.accountForm === 'opening') {
+      run = async () => {
+        await readResult(create);
+        if (!season) return;
+        try {
+          await readResult(
+            supabase.rpc('set_finance_receipt_allocations', {
+              p_receipt: id,
+              p_allocations: [{ season, amount }],
+            }),
+          );
+        } catch {
+          throw new Error('RECEIPT_SAVED_UNALLOCATED');
+        }
+      };
+    } else if (kind === 'opening') {
       const amount = decimal(field('amount')) || 0;
       if (amount && !field('date')) throw new Error('OPENING_INVALID');
-      request = supabase.rpc('set_finance_opening_balance', {
-        p_party: customerId,
-        p_as_of: field('date') || null,
-        p_amount: field('side') === 'credit' ? -amount : amount,
-        p_note: field('note') || null,
-      });
+      run = () =>
+        readResult(
+          supabase.rpc('set_finance_opening_balance', {
+            p_party: customerId,
+            p_as_of: field('date') || null,
+            p_amount: field('side') === 'credit' ? -amount : amount,
+            p_note: field('note') || null,
+          }),
+        );
+    } else if (kind === 'season') {
+      if (!field('name') || !field('date')) throw new Error('SEASON_INVALID');
+      run = () =>
+        readResult(
+          supabase.rpc('create_finance_season', {
+            p_party: customerId,
+            p_name: field('name'),
+            p_starts_on: field('date'),
+            p_note: field('note') || null,
+          }),
+        );
+    } else if (kind === 'close-season') {
+      run = () =>
+        readResult(
+          supabase.rpc('close_finance_season', {
+            p_season: form.dataset.season,
+            p_carry_to: field('carry') || null,
+          }),
+        );
+    } else if (kind === 'allocate') {
+      const lines = [];
+      for (const input of form.querySelectorAll('[data-allocation]')) {
+        let value;
+        try {
+          value = decimal(input.value);
+        } catch {
+          throw new Error('ALLOCATION_INVALID');
+        }
+        if (value) lines.push({ season: input.dataset.allocation, amount: value });
+      }
+      if (allocationTotal(form) > moneyCents(form.dataset.amount))
+        throw new Error('ALLOCATION_EXCEEDS');
+      run = () =>
+        readResult(
+          supabase.rpc('set_finance_receipt_allocations', {
+            p_receipt: form.dataset.receipt,
+            p_allocations: lines,
+          }),
+        );
     } else {
       if (!field('reason')) throw new Error('RECEIPT_REASON');
-      request = supabase.rpc('void_finance_receipt', {
-        p_id: form.dataset.receipt,
-        p_reason: field('reason'),
-      });
+      run = () =>
+        readResult(
+          supabase.rpc('void_finance_receipt', {
+            p_id: form.dataset.receipt,
+            p_reason: field('reason'),
+          }),
+        );
     }
   } catch (error) {
     showStatus(
       errorMessages[
-        error.message === 'FINANCE_INVALID_VALUES' ? 'RECEIPT_INVALID' : error.message
+        error.message === 'FINANCE_INVALID_VALUES'
+          ? kind === 'allocate'
+            ? 'ALLOCATION_INVALID'
+            : 'RECEIPT_INVALID'
+          : error.message
       ] || errorText(error),
       true,
       feedback,
@@ -1544,7 +1762,7 @@ accountDialog?.addEventListener('submit', async (event) => {
   });
   showStatus('جارٍ الحفظ…', false, feedback);
   try {
-    await readResult(request);
+    await run();
     accountDialog.close();
     showStatus('تم الحفظ.');
     try {
@@ -1553,6 +1771,12 @@ accountDialog?.addEventListener('submit', async (event) => {
       showStatus('تم الحفظ. أعد تحميل الصفحة لتحديث الكشف.', true);
     }
   } catch (error) {
+    if (error.message === 'RECEIPT_SAVED_UNALLOCATED') {
+      accountDialog.close();
+      showStatus(errorMessages.RECEIPT_SAVED_UNALLOCATED, true);
+      await refreshAccount().catch(() => {});
+      return;
+    }
     showStatus(errorText(error), true, feedback);
   } finally {
     accountSaving = false;
