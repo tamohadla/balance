@@ -20,19 +20,33 @@ export function decimalAmount(cents) {
   return `${cents < 0n ? '-' : ''}${positive / 100n}.${String(positive % 100n).padStart(2, '0')}`;
 }
 
+// Saved prices count before approval: an approved total, else the current draft's priced lines.
+export function invoiceAmount(invoice) {
+  if (invoice.approved_at) return invoice.total ?? null;
+  return invoice.priced_total ?? invoice.total ?? null;
+}
+
 export function summarizeCustomer(invoices) {
   let sales = 0n;
   let returns = 0n;
+  let approved = 0n;
   let latest = null;
+  const quantities = { m: 0, kg: 0, rolls: 0 };
   const months = new Map();
   for (const invoice of invoices) {
     const date = invoice.issue_date;
     if (!date) continue;
     if (!invoice.is_return && (!latest || date > latest.issue_date)) latest = invoice;
-    if (!invoice.approved_at || invoice.total == null) continue;
+    const sign = invoice.is_return ? -1 : 1;
+    quantities.m += sign * Number(invoice.quantity_m || 0);
+    quantities.kg += sign * Number(invoice.quantity_kg || 0);
+    quantities.rolls += sign * Number(invoice.rolls || 0);
+    const value = invoiceAmount(invoice);
+    if (value == null) continue;
     const month = date.slice(0, 7);
     const point = months.get(month) || { sales: 0n, returns: 0n };
-    const amount = moneyCents(invoice.total);
+    const amount = moneyCents(value);
+    if (invoice.approved_at) approved += amount;
     if (invoice.is_return) {
       returns -= amount;
       point.returns -= amount;
@@ -42,23 +56,41 @@ export function summarizeCustomer(invoices) {
     }
     months.set(month, point);
   }
-  return { sales, returns, net: sales - returns, latest, months };
+  const net = sales - returns;
+  return { sales, returns, net, approved, drafts: net - approved, latest, months, quantities };
 }
 
-export function customerCards(records, customerLink, money) {
+/** "1,240 م · 95 كغ · 48 توب"; units without movement are left out. */
+export function quantitySummary({ m = 0, kg = 0, rolls = 0 } = {}, format) {
+  const parts = [
+    [m, 'م'],
+    [kg, 'كغ'],
+    [rolls, 'توب'],
+  ]
+    .filter(([value]) => Number(value))
+    .map(([value, unit]) => `${format(value)} ${unit}`);
+  return parts.length ? parts.join(' · ') : '—';
+}
+
+export function customerCards(records, customerLink, money, format) {
   return `<div class="finance-customer-grid">${records
     .map(
-      ({ contact, totals, latest }) => `<article class="finance-customer-card">
+      ({ contact, summary, latest }) => `<article class="finance-customer-card">
       <a class="finance-card-name" href="${customerLink(contact.id)}">${esc(contact.name)}</a>
       ${contact.brand_name ? `<div class="helper">${esc(contact.brand_name)}</div>` : ''}
       <dl>
-        <div><dt>صافي الاستجرار</dt><dd>${esc(money(totals.net ?? 0))}</dd></div>
-        <div><dt>المرتجعات</dt><dd>${esc(money(totals.returns ?? 0))}</dd></div>
+        <div><dt>إجمالي الاستجرار</dt><dd>${esc(money(decimalAmount(summary.net)))}${approvedNote(summary, money)}</dd></div>
+        <div><dt>كمية الاستجرار</dt><dd>${esc(quantitySummary(summary.quantities, format))}</dd></div>
         <div><dt>آخر فاتورة بيع</dt><dd><bdi>${esc(latest?.issue_date || '—')}</bdi></dd></div>
       </dl>
     </article>`,
     )
     .join('')}</div>`;
+}
+
+export function approvedNote(summary, money) {
+  if (summary.drafts === 0n) return '';
+  return `<span class="helper finance-approved-note">منها معتمد ${esc(money(decimalAmount(summary.approved)))}</span>`;
 }
 
 export function monthlySalesChart(months, money) {

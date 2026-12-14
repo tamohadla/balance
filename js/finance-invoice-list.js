@@ -58,7 +58,7 @@ export function updateInvoiceSummary(content, invoices, selected, count, view) {
     count == null ? '' : formatNumber(count) + ' فاتورة';
 }
 
-export function invoiceCards(rows, { customerName, serial, states, money, actionLabel }) {
+export function invoiceCards(rows, { customerName, serial, states, money, actionLabel, amount }) {
   if (!rows.length) return '<p class="invoice-list-empty">لا توجد فواتير مطابقة.</p>';
   return (
     '<div class="invoice-list-cards">' +
@@ -66,18 +66,13 @@ export function invoiceCards(rows, { customerName, serial, states, money, action
       .map((invoice) => {
         const financialState = invoice.needs_reprice ? 'reprice' : invoice.status;
         const state = financialState === 'approved' ? 'معتمدة ماليًا' : states[financialState];
-        const value =
-          invoice.status === 'pending'
-            ? 'لم يتم التسعير بعد'
-            : invoice.total == null
-              ? 'القيمة غير متاحة'
-              : money(invoice.total);
-        const valueLabel =
-          invoice.status === 'priced'
-            ? 'صافي المسودة'
-            : invoice.needs_reprice
-              ? 'الصافي المعتمد قبل إعادة التسعير'
-              : 'صافي الفاتورة';
+        const net = amount(invoice);
+        const value = net == null ? 'لم يتم التسعير بعد' : money(net);
+        const valueLabel = invoice.needs_reprice
+          ? 'الصافي المعتمد قبل إعادة التسعير'
+          : invoice.approved_at
+            ? 'صافي الفاتورة'
+            : 'صافي المسودة';
         return `<button type="button" class="invoice-list-card" data-invoice="${esc(invoice.id)}"
         data-financial-state="${esc(financialState)}" data-return="${Boolean(invoice.is_return)}"
         aria-label="${esc(actionLabel(invoice))}: ${esc(customerName(invoice))} · ${esc(invoice.accountant_number || serial(invoice.id))}">
@@ -85,7 +80,7 @@ export function invoiceCards(rows, { customerName, serial, states, money, action
         <bdi>${esc(invoice.accountant_number || 'بانتظار الرقم')}</bdi></span>
       <span class="invoice-card-meta"><bdi>${esc(invoice.issue_date || '—')}</bdi>
         <span>${esc(state || '—')}${invoice.is_return ? ' · مرتجع' : ''}</span></span>
-      <span class="invoice-card-footer"><span>${invoice.status === 'pending' ? '' : valueLabel}</span>
+      <span class="invoice-card-footer"><span>${net == null ? '' : valueLabel}</span>
         <strong><bdi>${esc(value)}</bdi></strong></span>
       <small class="invoice-card-reference"><bdi>${esc(serial(invoice.id))}</bdi></small>
     </button>`;

@@ -69,7 +69,7 @@ test('financial invoice cards keep counts independent of state and match the exi
   const amounts = await cards.locator('.invoice-card-footer strong').allTextContents();
   await page.locator('[data-invoice-view=table]').click();
   await expect(list.locator('tbody tr')).toHaveCount(2);
-  await expect(list.locator('tbody tr td:nth-child(6)')).toHaveText(amounts);
+  await expect(list.locator('tbody tr td:nth-child(7)')).toHaveText(amounts);
   expect(await page.evaluate(() => window.financeScopes)).toEqual(['active']);
 
   await page.locator('[name=status]').selectOption('');

@@ -25,8 +25,9 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
     },
   });
   await page.goto('/finance-invoices.html');
-  await expect(page.getByText('#ABCDEF12')).toBeVisible();
   await expect(page.getByText('معتمدة الكميات', { exact: true })).toBeVisible();
+  // The inventory reference moved from the list into the opened row.
+  await expect(page.getByText('#ABCDEF12')).toHaveCount(0);
   await page.evaluate(async () => {
     const { supabase } = await import('/js/supabase-client.js');
     supabase.rpc = (name, args) => {
@@ -69,6 +70,17 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
       return { data: null, error: null };
     };
   });
+  await page.getByRole('cell', { name: customer.name }).click();
+  const lines = page.locator('.finance-detail-row');
+  await expect(page.getByRole('button', { name: 'إخفاء البنود' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await expect(lines.getByText('#ABCDEF12')).toBeVisible();
+  await expect(lines.locator('tbody td:first-child')).toHaveCount(3);
+  await expect(lines.getByText('بلا سعر', { exact: true })).toHaveCount(3);
+  await page.getByRole('button', { name: 'إخفاء البنود' }).click();
+  await expect(lines).toHaveCount(0);
   await page.getByRole('button', { name: 'فتح التسعير' }).click();
   await expect(page.getByRole('button', { name: 'طباعة الفاتورة' })).toHaveCount(0);
   await expect(page.locator('#invoice-dialog tbody td:first-child')).toHaveText([
@@ -343,17 +355,28 @@ test('switches between cards and table and sorts customer accounts', async ({ pa
     tableRows: {
       business_contacts: [customer, other],
       finance_sales_register: [
-        invoice,
-        { ...invoice, id: 'other-sale', party_id: other.id, issue_date: '2026-11-27' },
-      ],
-      finance_customer_sales: [
-        { party_id: customer.id, net: 100 },
-        { party_id: other.id, net: 12 },
+        { ...invoice, approved_at: '2026-11-24', total: 100, quantity_m: 40, rolls: 2 },
+        {
+          ...invoice,
+          id: 'other-sale',
+          party_id: other.id,
+          issue_date: '2026-11-27',
+          priced_total: 12,
+          line_count: 2,
+          priced_lines: 1,
+        },
       ],
     },
   });
   await page.goto('/finance-customers.html');
   await expect(page.locator('.finance-customer-card')).toHaveCount(2);
+  await expect(
+    page.locator('.finance-customer-card').filter({ hasText: customer.name }),
+  ).toContainText('40 م · 2 توب');
+  // A draft's priced lines count toward the customer's total before approval.
+  await expect(
+    page.locator('.finance-customer-card').filter({ hasText: other.name }),
+  ).toContainText('12.00');
   await page.getByLabel('ترتيب العملاء').selectOption('net');
   await expect(page.locator('.finance-customer-card').first()).toContainText(customer.name);
   await page.getByLabel('ترتيب العملاء').selectOption('recent');

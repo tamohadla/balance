@@ -13,10 +13,12 @@ import {
   readAccountantNumber,
 } from './accountant-invoice-number.js';
 import {
+  approvedNote,
   customerCards,
   decimalAmount,
-  moneyCents,
+  invoiceAmount,
   monthlySalesChart,
+  quantitySummary,
   summarizeCustomer,
 } from './finance-customers-view.js';
 import { requireAccess } from './auth-guard.js';
@@ -86,13 +88,15 @@ const groupName = (invoice) => (invoice.is_return ? 'مرتجع مبيعات' : 
 const pageSize = 30;
 let invoices = [];
 let contacts = [];
-let customerTotals = [];
-let latestSales = new Map();
+let customerSummaries = new Map();
 let directoryView = 'cards';
 let opened;
 let opening = false;
 let saving = false;
 let visibleCount = pageSize;
+// Invoice rows opened in place, and their loaded lines (id → {lines} | {error}).
+const expanded = new Set();
+const invoiceDetails = new Map();
 
 function table(columns, rows, empty) {
   if (!rows.length) return `<p class="entry-panel">${esc(empty)}</p>`;
@@ -151,23 +155,23 @@ async function rowsFor(resource, columns, order, filter) {
 
 async function load() {
   if (customerPage && !customerId) {
-    const [directory, totals, sales] = await Promise.all([
+    const [directory, sales] = await Promise.all([
       rowsFor('finance_contact_directory', 'id,name,brand_name', 'name', (query) =>
         query.eq('kind', 'customers'),
       ),
-      rowsFor('finance_customer_sales', '*', 'net'),
-      rowsFor('finance_sales_register', 'id,party_id,issue_date', 'issue_date', (query) =>
-        query.eq('is_return', false).not('party_id', 'is', null),
+      rowsFor('finance_sales_register', '*', 'issue_date', (query) =>
+        query.not('party_id', 'is', null),
       ),
     ]);
     contacts = directory;
-    customerTotals = totals;
-    latestSales = new Map();
+    const byParty = new Map();
     for (const sale of sales) {
-      if (!sale.issue_date) continue;
-      const previous = latestSales.get(sale.party_id);
-      if (!previous || sale.issue_date >= previous.issue_date) latestSales.set(sale.party_id, sale);
+      if (!byParty.has(sale.party_id)) byParty.set(sale.party_id, []);
+      byParty.get(sale.party_id).push(sale);
     }
+    customerSummaries = new Map(
+      [...byParty].map(([party, rows]) => [party, summarizeCustomer(rows)]),
+    );
   } else if (customerPage) {
     [contacts, invoices] = await Promise.all([
       rowsFor('finance_contact_directory', 'id,name,brand_name', 'name', (query) =>
@@ -201,6 +205,12 @@ function renderPeriodTotals({ filtered, invalid }) {
   for (const target of content.querySelectorAll('[data-period-total]')) {
     target.textContent = money(invalid ? null : decimalAmount(summary[target.dataset.periodTotal]));
   }
+  content.querySelector('#finance-approved-share').innerHTML = invalid
+    ? ''
+    : approvedNote(summary, money);
+  content.querySelector('#finance-period-quantity').textContent = invalid
+    ? '—'
+    : quantitySummary(summary.quantities, quantity);
   content.querySelector('#finance-last-sale').textContent = summary.latest?.issue_date || '—';
   content.querySelector('#finance-last-sale-link').hidden = !summary.latest;
   content.querySelector('#finance-last-sale-link').dataset.invoice = summary.latest?.id || '';
@@ -229,6 +239,154 @@ function invoiceActionLabel(row) {
     : row.approved_at
       ? 'عرض الفاتورة'
       : 'فتح التسعير';
+}
+
+function statusCell(row) {
+  const state = row.needs_reprice
+    ? 'reprice'
+    : !row.approved_at && row.priced_total != null
+      ? 'priced'
+      : row.status;
+  return `<div class="finance-invoice-badges">${quantityBadge(row.quantity_review_state)}<span class="finance-invoice-state" data-state="${esc(state)}">${esc(states[state] || '—')}</span></div>${row.source_changed && !row.needs_reprice ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`;
+}
+
+function amountCell(row) {
+  const value = invoiceAmount(row);
+  if (value == null) return '<span class="helper">—</span>';
+  const missing = row.approved_at ? 0 : Number(row.line_count || 0) - Number(row.priced_lines || 0);
+  const note = row.approved_at
+    ? ''
+    : `<span class="helper">مسودة${missing > 0 ? ` · ${formatNumber(missing)} بلا سعر` : ''}</span>`;
+  return `<strong><bdi>${esc(money(value))}</bdi></strong>${note}`;
+}
+
+function invoiceQuantity(row) {
+  return quantitySummary({ m: row.quantity_m, kg: row.quantity_kg, rolls: row.rolls }, quantity);
+}
+
+function invoiceTable(rows) {
+  if (!rows.length) return '<p class="entry-panel">لا توجد فواتير مطابقة.</p>';
+  const head = ['', 'العميل', 'رقم المحاسب', 'التاريخ', 'الكمية', 'الحالة', 'الصافي', '']
+    .map(
+      (label) =>
+        `<th scope="col">${label ? esc(label) : '<span class="finance-sr">إجراءات</span>'}</th>`,
+    )
+    .join('');
+  const body = rows
+    .map((row) => {
+      const open = expanded.has(row.id);
+      const detailId = `invoice-lines-${row.id}`;
+      const customer = row.party_id
+        ? `<a href="${customerLink(row.party_id)}">${esc(customerName(row))}</a>`
+        : esc(customerName(row));
+      return `<tr class="finance-invoice-row" data-row-invoice="${esc(row.id)}"${open ? ' data-open' : ''}>
+        <td><button type="button" class="finance-row-toggle" data-toggle-invoice="${esc(row.id)}" aria-expanded="${open}" aria-controls="${esc(detailId)}" aria-label="${open ? 'إخفاء البنود' : 'عرض البنود'}"></button></td>
+        <td><div class="finance-row-customer"><strong>${customer}</strong>${row.is_return ? '<span class="pill return-badge">مرتجع</span>' : ''}${row.reference ? `<span class="helper">${esc(row.reference)}</span>` : ''}</div></td>
+        <td>${row.accountant_number ? `<bdi class="finance-row-number">${esc(row.accountant_number)}</bdi>` : '<span class="helper">بانتظار الرقم</span>'}</td>
+        <td><bdi>${esc(row.issue_date || '—')}</bdi></td>
+        <td>${esc(invoiceQuantity(row))}</td>
+        <td>${statusCell(row)}</td>
+        <td class="finance-row-amount">${amountCell(row)}</td>
+        <td><button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button></td>
+      </tr>${open ? `<tr class="finance-detail-row" id="${esc(detailId)}"><td colspan="8">${invoiceDetail(row)}</td></tr>` : ''}`;
+    })
+    .join('');
+  return `<div class="finance-table finance-invoice-table" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+function invoiceDetail(row) {
+  const detail = invoiceDetails.get(row.id);
+  if (!detail) return '<p class="helper" role="status">جارٍ تحميل البنود…</p>';
+  if (detail.error) return `<p class="stock-message error" role="status">${esc(detail.error)}</p>`;
+  const { lines } = detail;
+  const missing = lines.filter((line) => line.price == null).length;
+  const action = invoiceActionLabel(row);
+  const lineRows = lines.map((line) => [
+    `<strong>${esc(line.material || '—')}</strong> <span class="helper">${esc([line.color_code, line.color_name].filter(Boolean).join(' · '))}</span>`,
+    `${quantity(line.quantity)} ${esc(unitLabel(line.unit))}`,
+    quantity(line.rolls),
+    line.price == null
+      ? '<span class="finance-missing-price">بلا سعر</span>'
+      : esc(money(line.price)),
+    line.price == null ? '—' : esc(money(line.amount)),
+  ]);
+  return `<div class="finance-invoice-detail">
+    <div class="finance-detail-meta">
+      <span class="helper">مرجع الجرد <bdi>${esc(serial(row.id))}</bdi></span>
+      <a href="sales-review.html?group=${encodeURIComponent(row.id)}" target="_blank" rel="noopener">سجل المبيعات</a>
+    </div>
+    ${table(['الخامة واللون', 'الكمية', 'الأتواب', 'سعر الوحدة', 'قيمة البند'], lineRows, 'لا توجد بنود في هذه الفاتورة.')}
+    <div class="finance-detail-footer">
+      <span class="helper">${
+        row.approved_at
+          ? 'معتمدة ماليًا.'
+          : missing
+            ? `${formatNumber(missing)} من ${formatNumber(lines.length)} بنود بلا سعر.`
+            : lines.length && detail.priced
+              ? 'كل البنود مسعّرة في المسودة.'
+              : ''
+      }</span>
+      <button type="button" data-invoice="${esc(row.id)}">${action === 'فتح التسعير' && !row.approved_at && !missing && detail.priced && canApprove && row.quantity_review_state === 'approved' ? 'مراجعة واعتماد' : action}</button>
+    </div>
+  </div>`;
+}
+
+async function loadInvoiceDetail(row) {
+  try {
+    const saved = await readResult(
+      supabase
+        .from('finance_sales_invoices')
+        .select('source_revision,approved_at,lines')
+        .eq('id', row.id)
+        .maybeSingle(),
+    );
+    let lines;
+    let priced = false;
+    if (saved?.approved_at) {
+      lines = saved.lines;
+      priced = true;
+    } else {
+      const draft = new Map(
+        (saved && saved.source_revision === row.revision ? saved.lines : []).map((line) => [
+          line.id,
+          line,
+        ]),
+      );
+      priced = draft.size > 0;
+      lines = (await readResult(supabase.rpc('finance_invoice_lines', { p_group: row.id }))).map(
+        (line) => {
+          const price = draft.get(line.id)?.price ?? null;
+          return {
+            ...line,
+            price,
+            amount: price == null ? null : Number(lineCents(line.quantity, Number(price))) / 100,
+          };
+        },
+      );
+    }
+    lines = [...lines].sort(
+      (a, b) =>
+        String(a.material || '').localeCompare(String(b.material || ''), 'ar') ||
+        String(a.color_code || '').localeCompare(String(b.color_code || ''), 'ar', {
+          numeric: true,
+        }),
+    );
+    invoiceDetails.set(row.id, { lines, priced });
+  } catch (error) {
+    invoiceDetails.set(row.id, { error: errorText(error) });
+  }
+  if (expanded.has(row.id)) refreshList();
+}
+
+function toggleInvoice(id) {
+  if (expanded.has(id)) expanded.delete(id);
+  else {
+    expanded.add(id);
+    const row = invoices.find((invoice) => invoice.id === id);
+    if (row && !invoiceDetails.has(row.id)) loadInvoiceDetail(row);
+  }
+  refreshList();
+  content.querySelector(`[data-toggle-invoice="${CSS.escape(id)}"]`)?.focus();
 }
 
 function renderInvoiceList() {
@@ -260,49 +418,50 @@ function renderInvoiceList() {
         states,
         money,
         actionLabel: invoiceActionLabel,
+        amount: invoiceAmount,
       });
       more.hidden = list.length <= visibleCount;
       return;
     }
   }
-  content.querySelector('#finance-results').innerHTML = table(
-    ['مرجع الجرد', 'رقم فاتورة المحاسب', 'التاريخ', 'العميل', 'الحالة', 'الصافي', ''],
-    list.slice(0, visibleCount).map((row) => [
-      `<bdi>${esc(serial(row.id))}</bdi>${row.is_return ? ' <span class="pill return-badge">مرتجع</span>' : ''}
-        ${row.reference ? `<div class="helper">${esc(row.reference)}</div>` : ''}`,
-      `<bdi>${esc(row.accountant_number || '—')}</bdi>`,
-      esc(row.issue_date),
-      row.party_id
-        ? `<a href="${customerLink(row.party_id)}">${esc(customerName(row))}</a>`
-        : esc(customerName(row)),
-      `<div class="finance-invoice-badges"><span>${row.needs_reprice ? states.reprice : states[row.status]}</span>${quantityBadge(row.quantity_review_state)}</div>${row.source_changed && !row.needs_reprice ? '<div class="finance-warning">تغيّر المصدر</div>' : ''}`,
-      esc(row.status === 'pending' ? '—' : money(row.total)),
-      `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button>`,
-    ]),
-    'لا توجد فواتير مطابقة.',
-  );
+  if (customerPage) {
+    content.querySelector('#finance-results').innerHTML = table(
+      ['رقم فاتورة المحاسب', 'التاريخ', 'الحالة', 'الصافي', ''],
+      list
+        .slice(0, visibleCount)
+        .map((row) => [
+          `<bdi>${esc(row.accountant_number || '—')}</bdi>${row.is_return ? ' <span class="pill return-badge">مرتجع</span>' : ''}`,
+          esc(row.issue_date),
+          statusCell(row),
+          amountCell(row),
+          `<button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button>`,
+        ]),
+      'لا توجد فواتير مطابقة.',
+    );
+  } else {
+    content.querySelector('#finance-results').innerHTML = invoiceTable(list.slice(0, visibleCount));
+  }
   content.querySelector('#finance-more').hidden = list.length <= visibleCount;
 }
 
 function renderCustomerList() {
   const search = invoiceQuery(content.querySelector('[name="search"]').value).trim().toLowerCase();
   const order = content.querySelector('[name="customer-sort"]').value;
-  const totals = new Map(customerTotals.map((row) => [row.party_id, row]));
+  const empty = summarizeCustomer([]);
   const list = contacts
     .filter((contact) =>
       `${contact.name} ${contact.brand_name || ''}`.toLowerCase().includes(search),
     )
-    .map((contact) => ({
-      contact,
-      totals: totals.get(contact.id) || {},
-      latest: latestSales.get(contact.id),
-    }));
+    .map((contact) => {
+      const summary = customerSummaries.get(contact.id) || empty;
+      return { contact, summary, latest: summary.latest };
+    });
   list.sort((a, b) => {
     const byName = () => a.contact.name.localeCompare(b.contact.name, 'ar');
     if (order === 'recent')
       return (b.latest?.issue_date || '').localeCompare(a.latest?.issue_date || '') || byName();
     if (order === 'net') {
-      const difference = moneyCents(b.totals.net) - moneyCents(a.totals.net);
+      const difference = b.summary.net - a.summary.net;
       return (difference === 0n ? 0 : difference > 0n ? 1 : -1) || byName();
     }
     return byName();
@@ -311,12 +470,13 @@ function renderCustomerList() {
   const emptyMessage = 'لا يوجد عملاء مطابقون.';
   content.querySelector('#finance-results').innerHTML =
     directoryView === 'cards' && visible.length
-      ? customerCards(visible, customerLink, money)
+      ? customerCards(visible, customerLink, money, quantity)
       : table(
-          ['العميل', 'الاستجرار المعتمد', 'المرتجعات', 'صافي الاستجرار', 'آخر فاتورة بيع'],
-          visible.map(({ contact, totals, latest }) => [
+          ['العميل', 'كمية الاستجرار', 'إجمالي الاستجرار', 'آخر فاتورة بيع'],
+          visible.map(({ contact, summary, latest }) => [
             `<a href="${customerLink(contact.id)}">${esc(contact.name)}</a><div class="helper">${esc(contact.brand_name || '')}</div>`,
-            ...['sales', 'returns', 'net'].map((key) => esc(money(totals[key] ?? 0))),
+            esc(quantitySummary(summary.quantities, quantity)),
+            `<strong>${esc(money(decimalAmount(summary.net)))}</strong>${approvedNote(summary, money)}`,
             `<bdi>${esc(latest?.issue_date || '—')}</bdi>`,
           ]),
           emptyMessage,
@@ -364,9 +524,10 @@ function render() {
     </nav>
     <div id="finance-overview">
       <div class="review-stats finance-profile-stats">
-        <div><span class="helper">الاستجرار المعتمد</span><strong data-period-total="sales"></strong></div>
+        <div><span class="helper">إجمالي الاستجرار</span><strong data-period-total="net"></strong>
+          <span id="finance-approved-share"></span></div>
+        <div><span class="helper">كمية الاستجرار</span><strong id="finance-period-quantity"></strong></div>
         <div><span class="helper">المرتجعات</span><strong data-period-total="returns"></strong></div>
-        <div><span class="helper">صافي الاستجرار</span><strong data-period-total="net"></strong></div>
         <div><span class="helper">آخر فاتورة بيع</span><strong id="finance-last-sale" dir="ltr"></strong>
           <button type="button" class="secondary" id="finance-last-sale-link" hidden>عرض آخر فاتورة</button></div>
       </div>
@@ -385,7 +546,7 @@ function render() {
             ? `
           <label>ترتيب العملاء<select name="customer-sort">
             <option value="name">اسم العميل</option>
-            <option value="net">الأعلى صافي استجرار</option>
+            <option value="net">الأعلى إجمالي استجرار</option>
             <option value="recent">أحدث فاتورة بيع</option>
           </select></label>
           <div class="finance-view-switch" role="group" aria-label="طريقة عرض العملاء">
@@ -701,7 +862,16 @@ content.addEventListener('input', ({ target }) => {
 });
 content.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
+  const row = event.target.closest('[data-row-invoice]');
+  if (row && !event.target.closest('a, button')) {
+    toggleInvoice(row.dataset.rowInvoice);
+    return;
+  }
   if (!button) return;
+  if (button.dataset.toggleInvoice) {
+    toggleInvoice(button.dataset.toggleInvoice);
+    return;
+  }
   if (button.hasAttribute('data-invoice-status')) {
     content.querySelector('[name="status"]').value = button.dataset.invoiceStatus;
     visibleCount = pageSize;
@@ -946,6 +1116,7 @@ dialog.addEventListener('submit', async (event) => {
       }),
     );
     dialog.close();
+    invoiceDetails.delete(opened.id);
     try {
       await load();
       refreshList();
