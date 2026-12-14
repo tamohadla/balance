@@ -431,7 +431,7 @@ test('records receipts and shows the customer statement with a running balance',
 
   await page.getByRole('button', { name: 'سندات القبض' }).click();
   await expect(page.locator('#finance-receipts tbody tr')).toHaveCount(2);
-  await expect(page.locator('#finance-receipts')).toContainText('ق-00004');
+  await expect(page.locator('#finance-receipts')).toContainText('RV-00004');
   await expect(page.locator('#finance-receipts')).toContainText('استحقاق 2026-12-20');
   await expect(page.locator('[data-void-receipt]')).toHaveCount(1);
 

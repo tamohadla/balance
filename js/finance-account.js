@@ -20,7 +20,7 @@ const kindLabels = {
 };
 const kindOrder = { opening: 0, invoice: 1, return: 2, receipt: 3 };
 
-export const receiptNumber = (number) => `ق-${String(number).padStart(5, '0')}`;
+export const receiptNumber = (number) => `RV-${String(number).padStart(5, '0')}`;
 
 function compareEntries(a, b) {
   return (
@@ -61,7 +61,7 @@ export function buildStatement(entries, from = '', to = '') {
 function entryTitle(row) {
   if (row.kind === 'receipt') {
     const method = receiptMethods[row.method] || '';
-    return `${kindLabels.receipt} ${receiptNumber(row.number)}${method ? ` · ${method}` : ''}`;
+    return `${kindLabels.receipt} <bdi>${receiptNumber(row.number)}</bdi>${method ? ` · ${method}` : ''}`;
   }
   if (row.kind === 'opening') return kindLabels.opening;
   return `${kindLabels[row.kind]} <bdi>${esc(row.number || '—')}</bdi>`;
