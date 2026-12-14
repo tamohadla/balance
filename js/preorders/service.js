@@ -42,5 +42,32 @@ export function createCatalogService(supabase) {
     ]);
     return catalogFromSummaries(materials, pending);
   }
-  return { loadCatalog };
+  /** The order being edited and its current lines; null when it does not exist. */
+  async function loadOrderForEdit(id) {
+    const [order, lines] = await Promise.all([
+      supabase
+        .from('customer_orders')
+        .select('id, status, customer_name, customer_id, note')
+        .eq('id', id)
+        .maybeSingle(),
+      supabase.from('customer_order_lines').select('item_id, qty_rolls').eq('order_id', id),
+    ]);
+    if (order.error) throw order.error;
+    if (lines.error) throw lines.error;
+    if (!order.data) return null;
+    return {
+      order: order.data,
+      lines: lines.data.map((l) => ({ item_id: l.item_id, qty_rolls: Number(l.qty_rolls) })),
+    };
+  }
+  /** Replaces the order's lines; the server refuses if they no longer match expected. */
+  async function saveOrderLines(orderId, expected, lines) {
+    const { error } = await supabase.rpc('update_order_lines', {
+      p_order_id: orderId,
+      p_expected: expected,
+      p_lines: lines,
+    });
+    if (error) throw error;
+  }
+  return { loadCatalog, loadOrderForEdit, saveOrderLines };
 }

@@ -591,6 +591,22 @@
   background: #fff2d9;
   color: #856323;
 }
+.edit-order-bar {
+  background: var(--ui-accent-soft);
+  color: var(--shop-ink);
+  justify-content: space-between;
+}
+.edit-order-bar .shop-button {
+  text-decoration: none;
+}
+/* Groups the customer controls so editing an existing order can hide them, without
+   changing the form's layout. */
+#customerFields {
+  display: contents;
+}
+#customerFields[hidden] {
+  display: none;
+}
 .shop-page dialog {
   border: 0;
   color: var(--shop-ink);
