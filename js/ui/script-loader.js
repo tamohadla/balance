@@ -18,6 +18,7 @@ export function createScriptLoader({
     globalName,
     timeoutMs = 15000,
     integrity,
+    label = 'أداة الصور',
     validate = (value) => value != null,
   }) {
     if (!src || !globalName || !Number.isFinite(timeoutMs) || timeoutMs <= 0) {
@@ -64,9 +65,9 @@ export function createScriptLoader({
         }
       };
       script.onerror = () =>
-        finish(new Error('تعذر تحميل أداة الصور. تحقق من الاتصال وأعد المحاولة.'));
+        finish(new Error(`تعذر تحميل ${label}. تحقق من الاتصال وأعد المحاولة.`));
       const timer = setTimeout(
-        () => finish(new Error('انتهت مهلة تحميل أداة الصور. أعد المحاولة.')),
+        () => finish(new Error(`انتهت مهلة تحميل ${label}. أعد المحاولة.`)),
         timeoutMs,
       );
       try {

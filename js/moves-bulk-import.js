@@ -1,3 +1,4 @@
+import { loadXlsx } from './ui/xlsx-loader.js';
 import { cairoDay } from './core/format.js';
 import { toISODate as parseImportDate } from './import-review/normalize.js';
 import { saveEntry, entryError, allRows } from './stock-entries.js';
@@ -142,9 +143,12 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
   btnClose.addEventListener('click', closeModal);
   btnCancel.addEventListener('click', closeModal);
 
-  btnDownloadTemplate.addEventListener('click', () => {
-    if (!window.XLSX) {
-      setMsg(msgEl, 'تعذر إنشاء القالب: مكتبة Excel غير متاحة', false);
+  btnDownloadTemplate.addEventListener('click', async () => {
+    let xlsx;
+    try {
+      xlsx = await loadXlsx();
+    } catch (error) {
+      setMsg(msgEl, `تعذر إنشاء القالب: ${error.message}`, false);
       return;
     }
 
@@ -153,10 +157,10 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
       ['2026-04-11', 'اسم المادة كما هو بالنظام', '101', 12.5, 3, 'ملاحظة اختيارية'],
     ];
 
-    const wb = window.XLSX.utils.book_new();
-    const ws = window.XLSX.utils.aoa_to_sheet(sample);
-    window.XLSX.utils.book_append_sheet(wb, ws, 'template');
-    window.XLSX.writeFile(wb, `bulk-${moveType}-template.xlsx`);
+    const wb = xlsx.utils.book_new();
+    const ws = xlsx.utils.aoa_to_sheet(sample);
+    xlsx.utils.book_append_sheet(wb, ws, 'template');
+    xlsx.writeFile(wb, `bulk-${moveType}-template.xlsx`);
   });
 
   btnBulkImport.addEventListener('click', () => {
@@ -218,8 +222,12 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
     if (!file) return;
     sourceFile = file.name;
 
-    if (!window.XLSX) {
-      setMsg(msgEl, 'تعذر قراءة الملف: مكتبة Excel غير متاحة', false);
+    let xlsx;
+    try {
+      setMsg(msgEl, 'جارٍ تحميل أداة Excel...', true);
+      xlsx = await loadXlsx();
+    } catch (error) {
+      setMsg(msgEl, `تعذر قراءة الملف: ${error.message}`, false);
       bulkFileInput.value = '';
       return;
     }
@@ -228,9 +236,9 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
       setMsg(msgEl, 'جارٍ قراءة ملف الإكسل والتحقق من المواد...', true);
 
       const buffer = await file.arrayBuffer();
-      const wb = window.XLSX.read(buffer, { type: 'array' });
+      const wb = xlsx.read(buffer, { type: 'array' });
       const ws = wb.Sheets[wb.SheetNames[0]];
-      const rows = window.XLSX.utils.sheet_to_json(ws, {
+      const rows = xlsx.utils.sheet_to_json(ws, {
         header: 1,
         raw: true,
         defval: '',

@@ -167,7 +167,7 @@ export function buildHeader(access, logout) {
     });
     nav.append(details);
   }
-  // Same condition as the sidebar layout in css/layout.css and css/common.css.
+  // Same condition as the sidebar layout in css/layout.css and the pages' desktop.css link.
   const sidebarLayout = matchMedia('screen and (min-width: 1200px)');
   const closeMenus = ({ keepSidebarGroups = false } = {}) => {
     if (!actions.hidden) {
