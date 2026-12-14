@@ -1,5 +1,5 @@
 .stock-page {
-  font-size: 14px;
+  font-size: var(--ui-font-md);
   line-height: 1.6;
 }
 .stock-page * {
@@ -11,12 +11,12 @@
   padding: 32px 24px 70px;
 }
 .stock-page h1 {
-  font-size: 28px;
+  font-size: var(--ui-font-5xl);
   line-height: 1.4;
   margin: 5px 0;
 }
 .stock-page h2 {
-  font-size: 18px;
+  font-size: var(--ui-font-2xl);
   margin: 6px 0 14px;
 }
 .stock-heading,
@@ -33,7 +33,7 @@
 }
 .stock-page .eyebrow {
   color: var(--ui-accent);
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   font-weight: 750;
   letter-spacing: 0.5px;
 }
@@ -42,7 +42,7 @@
   width: auto;
   min-height: 42px;
   font: 600 13px system-ui;
-  border-radius: 9px;
+  border-radius: var(--ui-radius-md);
   padding: 10px 16px;
   cursor: pointer;
   box-shadow: none;
@@ -99,7 +99,7 @@
 .entry-panel {
   background: var(--ui-surface);
   border: 1px solid var(--ui-line);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-3xl);
   padding: 24px;
   margin-bottom: 20px;
 }
@@ -117,7 +117,7 @@
 }
 .stock-page label {
   display: block;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--ui-ink-soft);
   font-weight: 600;
 }
@@ -130,7 +130,7 @@
   padding: 10px 12px;
   background: var(--ui-surface);
   border: 1px solid #cfdce1;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   color: var(--ui-heading);
 }
 .stock-page input:focus {
@@ -140,13 +140,13 @@
 .stock-page .pill {
   background: var(--ui-accent-soft);
   color: #17796e;
-  border-radius: 20px;
+  border-radius: var(--ui-radius-4xl);
   padding: 5px 10px;
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   white-space: nowrap;
 }
 .stock-page .helper {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--ui-muted);
   line-height: 1.8;
 }
@@ -154,7 +154,7 @@
   position: relative;
   background: var(--ui-gray-100);
   border: 1px solid var(--ui-line);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-xl);
   padding: 16px;
   margin: 0 0 14px;
 }
@@ -167,20 +167,20 @@
   width: 128px;
   height: 128px;
   flex: 0 0 128px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   object-fit: cover;
   background: var(--ui-surface-muted);
   display: grid;
   place-items: center;
   color: #85959d;
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
 }
 .entry-row-main {
   flex: 1;
   min-width: 0;
 }
 .row-number {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   color: var(--ui-muted);
 }
 .item-picker {
@@ -195,7 +195,7 @@
   overflow: auto;
   background: var(--ui-surface);
   border: 1px solid #cfdce1;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   box-shadow: 0 10px 25px #18333c20;
 }
 .stock-page .item-results button {
@@ -249,7 +249,7 @@
   border-bottom: 1px solid var(--ui-surface-muted);
 }
 .summary-line strong {
-  font-size: 18px;
+  font-size: var(--ui-font-2xl);
   font-variant-numeric: tabular-nums;
 }
 .summary-panel {
@@ -260,7 +260,7 @@
 }
 .import-panel a {
   display: block;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--ui-accent);
   margin-top: 12px;
 }
@@ -269,7 +269,7 @@
 }
 .stock-message {
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   background: var(--ui-accent-soft);
   overflow-wrap: anywhere;
 }
@@ -284,7 +284,7 @@
 .stock-page .notice {
   background: #fff7df;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   margin-bottom: 16px;
 }
 .review-filters {
@@ -303,7 +303,7 @@
   border: 1px solid var(--ui-line);
   background: var(--ui-surface);
   color: var(--ui-ink-soft);
-  border-radius: 24px;
+  border-radius: var(--ui-radius-5xl);
   padding: 8px 16px;
   min-height: 38px;
 }
@@ -324,16 +324,16 @@
   background: var(--ui-surface);
   border: 1px solid var(--ui-line);
   padding: 16px 20px;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-xl);
 }
 .review-stats strong {
-  font-size: 23px;
+  font-size: var(--ui-font-4xl);
   display: block;
 }
 .group-card {
   background: var(--ui-surface);
   border: 1px solid var(--ui-line);
-  border-radius: 13px;
+  border-radius: var(--ui-radius-xl);
   margin: 12px 0;
   padding: 20px;
   display: grid;
@@ -342,18 +342,18 @@
   gap: 20px;
 }
 .group-card h3 {
-  font-size: 15px;
+  font-size: var(--ui-font-lg);
   margin: 7px 0;
   overflow-wrap: anywhere;
 }
 .group-meta {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--ui-muted);
   overflow-wrap: anywhere;
 }
 .group-totals {
   font-variant-numeric: tabular-nums;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   line-height: 2;
 }
 .stock-page .pagination {
@@ -367,7 +367,7 @@
   width: min(1040px, 95vw);
   max-height: 90dvh;
   border: 1px solid var(--ui-line);
-  border-radius: 16px;
+  border-radius: var(--ui-radius-3xl);
   padding: 24px;
   color: var(--ui-heading);
   overflow: auto;
@@ -391,7 +391,7 @@
   border-collapse: collapse;
   margin-top: 20px;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 .entry-dialog th,
 .entry-dialog td {
@@ -403,7 +403,7 @@
 .entry-dialog th {
   background: var(--ui-bg);
   color: var(--ui-muted);
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
 }
 .entry-dialog td:first-child {
   min-width: 180px;
@@ -411,7 +411,7 @@
 .entry-dialog td button {
   padding: 7px 10px;
   min-height: 36px;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   margin: 3px;
 }
 .lines-table {
@@ -428,7 +428,7 @@
   padding: 50px 20px;
   background: var(--ui-surface);
   border: 1px dashed #c9d8df;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-xl);
   color: var(--ui-muted);
 }
 .stock-page .modal-overlay {
@@ -441,7 +441,7 @@
 .stock-page [hidden] {
   display: none !important;
 }
-@media (max-width: 850px) {
+@media (max-width: 900px) {
   .entry-layout {
     grid-template-columns: 1fr;
   }
@@ -466,12 +466,12 @@
     grid-row: 1/3;
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .stock-shell {
     padding: 22px 14px 40px;
   }
   .stock-page h1 {
-    font-size: 23px;
+    font-size: var(--ui-font-4xl);
   }
   .stock-heading {
     align-items: flex-start;
@@ -479,11 +479,11 @@
     gap: 14px;
   }
   .stock-heading p {
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
   }
   .entry-panel {
     padding: 16px;
-    border-radius: 12px;
+    border-radius: var(--ui-radius-xl);
   }
   .entry-meta {
     grid-template-columns: 1fr;
@@ -492,14 +492,14 @@
     display: block;
   }
   .stock-page h2 {
-    font-size: 16px;
+    font-size: var(--ui-font-xl);
   }
   .stock-page .section-heading {
     gap: 10px;
   }
   .stock-page .section-heading button {
     padding: 8px 10px;
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
   }
   .entry-row {
     padding: 12px;
@@ -509,7 +509,7 @@
     align-items: flex-start;
   }
   .entry-row-main input {
-    font-size: 16px;
+    font-size: var(--ui-font-xl);
   }
   .row-fields {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -519,7 +519,7 @@
     grid-column: 1/-1;
   }
   .stock-page input {
-    font-size: 16px;
+    font-size: var(--ui-font-xl);
   }
   .entry-image {
     width: 128px;
@@ -535,7 +535,7 @@
     flex: 1;
   }
   .stock-page .pill {
-    font-size: 10px;
+    font-size: var(--ui-font-2xs);
   }
   .group-card {
     padding: 16px;
@@ -543,7 +543,7 @@
   }
   .group-card > button {
     padding: 8px 10px;
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
   }
   .review-stats {
     gap: 8px;
@@ -553,13 +553,13 @@
     min-width: 90px;
   }
   .review-stats strong {
-    font-size: 20px;
+    font-size: var(--ui-font-3xl);
   }
   .entry-dialog {
     padding: 16px;
   }
   .stock-tabs {
-    font-size: 13px;
+    font-size: var(--ui-font-base);
   }
   .review-filters {
     gap: 10px;
@@ -575,7 +575,7 @@
   min-width: 0;
 }
 .selected-item {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   line-height: 1.6;
   margin: 8px 0 0;
   overflow-wrap: anywhere;
@@ -589,14 +589,14 @@
   margin-top: 6px;
   padding: 10px;
   border: 1px solid #cfdce1;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   font: 14px system-ui;
   background: var(--ui-surface);
   color: var(--ui-heading);
 }
-@media (max-width: 520px) {
+@media (max-width: 480px) {
   .stock-page select {
-    font-size: 16px;
+    font-size: var(--ui-font-xl);
   }
 }
 
@@ -620,7 +620,7 @@
 .review-photo img {
   width: 56px !important;
   height: 56px !important;
-  border-radius: 7px;
+  border-radius: var(--ui-radius-sm);
   object-fit: cover;
 }
 @media print {
@@ -689,7 +689,7 @@
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
 }
-@media (max-width: 850px) {
+@media (max-width: 900px) {
   .entry-layout > aside {
     display: block;
   }

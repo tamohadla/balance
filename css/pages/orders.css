@@ -32,21 +32,21 @@
   margin-bottom: 26px;
 }
 .eyebrow {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   font-weight: 700;
   letter-spacing: 1px;
   color: var(--o-muted);
   margin: 0 0 8px;
 }
 .orders-heading h1 {
-  font-size: 32px;
+  font-size: var(--ui-font-6xl);
   margin: 0 0 8px;
   line-height: 1.2;
   letter-spacing: -0.5px;
 }
 .subtle {
   color: var(--o-muted);
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   line-height: 1.8;
   margin: 0;
 }
@@ -64,10 +64,10 @@
   min-height: 42px;
   padding: 10px 15px;
   border: 1px solid var(--ui-line);
-  border-radius: 9px;
+  border-radius: var(--ui-radius-md);
   background: white;
   color: var(--o-ink);
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -105,11 +105,11 @@
 .order-stats > div {
   background: var(--ui-surface);
   border: 1px solid var(--o-line);
-  border-radius: 13px;
+  border-radius: var(--ui-radius-xl);
   padding: 18px 20px;
 }
 .order-stats span {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--ui-muted);
   display: flex;
   gap: 7px;
@@ -117,14 +117,14 @@
 }
 .order-stats strong {
   display: block;
-  font-size: 29px;
+  font-size: var(--ui-font-5xl);
   line-height: 1.2;
   margin: 12px 0 6px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 .order-stats small {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   color: var(--o-muted);
 }
 .dot {
@@ -145,7 +145,7 @@
 .orders-controls {
   background: white;
   border: 1px solid var(--o-line);
-  border-radius: 13px;
+  border-radius: var(--ui-radius-xl);
   overflow: hidden;
 }
 .status-tabs {
@@ -161,7 +161,7 @@
   border-radius: 0;
   background: none;
   color: var(--o-muted);
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   font-weight: 600;
   padding: 17px 0 14px;
   white-space: nowrap;
@@ -172,10 +172,10 @@
   border-bottom-color: var(--o-green);
 }
 .status-tabs span {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   background: var(--ui-bg);
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--ui-radius-xs);
   margin-inline-start: 5px;
 }
 .status-tabs button[aria-pressed='true'] span {
@@ -191,13 +191,13 @@
 }
 .orders-filters label {
   color: var(--o-muted);
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   margin-bottom: 5px;
 }
 .orders-filters input,
 .orders-filters select {
   min-height: 44px;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   border-color: var(--o-line);
   background: var(--ui-gray-100);
 }
@@ -208,7 +208,7 @@
   position: absolute;
   top: 9px;
   right: 13px;
-  font-size: 24px;
+  font-size: var(--ui-font-4xl);
   line-height: 1;
   color: #7c929b;
 }
@@ -224,7 +224,7 @@
 }
 .results-bar p {
   color: var(--o-muted);
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   margin: 0;
 }
 .orders-page .text-button {
@@ -233,7 +233,7 @@
   color: var(--o-green);
   padding: 9px 4px;
   min-height: 40px;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   font-weight: 600;
 }
 .orders-page .danger-text {
@@ -249,7 +249,7 @@
   flex-direction: column;
   background: var(--ui-surface);
   border: 1px solid var(--o-line);
-  border-radius: 13px;
+  border-radius: var(--ui-radius-xl);
   overflow: hidden;
   transition:
     box-shadow 0.15s,
@@ -269,7 +269,7 @@
   background: var(--ui-surface);
 }
 .order-reference {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   letter-spacing: 0.5px;
   color: #70818b;
   direction: ltr;
@@ -279,8 +279,8 @@
   align-items: center;
   gap: 6px;
   padding: 5px 9px;
-  border-radius: 6px;
-  font-size: 11px;
+  border-radius: var(--ui-radius-sm);
+  font-size: var(--ui-font-xs);
   white-space: nowrap;
   font-weight: 600;
 }
@@ -317,7 +317,7 @@
   border-radius: 50%;
   background: var(--ui-surface-muted);
   color: #487a79;
-  font-size: 15px;
+  font-size: var(--ui-font-lg);
   flex-shrink: 0;
 }
 .customer-row > div:last-child {
@@ -325,18 +325,18 @@
   flex: 1;
 }
 .customer-row h2 {
-  font-size: 15px;
+  font-size: var(--ui-font-lg);
   line-height: 1.55;
   margin: 0;
   overflow-wrap: anywhere;
 }
 .customer-row p {
   margin: 3px 0 0;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--o-muted);
 }
 .order-card-date {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   color: var(--o-muted);
   margin: 14px 0 10px;
 }
@@ -353,7 +353,7 @@
   width: 60px;
   height: 60px;
   border: 1px solid var(--o-line);
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   object-fit: cover;
   background: var(--ui-bg);
 }
@@ -362,10 +362,10 @@
   display: grid;
   place-items: center;
   color: #8ca1a9;
-  font-size: 17px;
+  font-size: var(--ui-font-2xl);
 }
 .preview-more {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: #4d6871;
 }
 .order-totals {
@@ -373,15 +373,15 @@
   align-items: center;
   gap: 16px;
   color: var(--o-muted);
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
 }
 .order-totals strong {
-  font-size: 15px;
+  font-size: var(--ui-font-lg);
   color: var(--o-ink);
   margin-inline-end: 4px;
 }
 .order-note {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   line-height: 1.6;
   color: var(--o-muted);
   margin: 10px 0 0;
@@ -411,33 +411,33 @@
   margin-top: 28px;
 }
 .orders-pagination span {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--o-muted);
 }
 .empty-state {
   text-align: center;
   background: white;
   border: 1px dashed #cddcde;
-  border-radius: 14px;
+  border-radius: var(--ui-radius-2xl);
   padding: 50px 20px;
 }
 .empty-state > span {
-  font-size: 40px;
+  font-size: var(--ui-font-7xl);
   color: #8fb3af;
 }
 .empty-state h2 {
-  font-size: 18px;
+  font-size: var(--ui-font-2xl);
 }
 .empty-state p {
   color: var(--o-muted);
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 .order-message {
   padding: 12px 14px;
   background: var(--ui-accent-soft);
   color: #226950;
-  border-radius: 8px;
-  font-size: 13px;
+  border-radius: var(--ui-radius-md);
+  font-size: var(--ui-font-base);
   line-height: 1.7;
   overflow-wrap: anywhere;
 }
@@ -460,7 +460,7 @@
   width: min(780px, 100vw);
   max-width: 100vw;
   height: 100dvh;
-  border-radius: 16px 0 0 16px;
+  border-radius: var(--ui-radius-3xl) 0 0 var(--ui-radius-3xl);
   overflow: hidden;
 }
 .order-dialog[open] {
@@ -477,7 +477,7 @@
   flex-shrink: 0;
 }
 .drawer-head h2 {
-  font-size: 20px;
+  font-size: var(--ui-font-3xl);
   line-height: 1.4;
   margin: 0;
   overflow-wrap: anywhere;
@@ -487,7 +487,7 @@
   min-width: 42px;
   height: 42px;
   padding: 0;
-  font-size: 25px;
+  font-size: var(--ui-font-4xl);
   font-weight: 400;
 }
 .drawer-body {
@@ -526,27 +526,27 @@
   margin-bottom: 18px;
 }
 .detail-meta time {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--o-muted);
 }
 .detail-customer {
   padding: 16px;
   border: 1px solid var(--o-line);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   background: var(--ui-gray-100);
   margin-bottom: 20px;
 }
 .detail-customer h3 {
-  font-size: 16px;
+  font-size: var(--ui-font-xl);
   margin: 0 0 6px;
 }
 .detail-customer a {
   color: var(--o-green);
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   text-decoration: none;
 }
 .detail-customer p {
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   line-height: 1.8;
   margin: 10px 0 0;
   white-space: pre-wrap;
@@ -558,10 +558,10 @@
   justify-content: space-between;
   gap: 10px;
   margin: 0 0 12px;
-  font-size: 14px;
+  font-size: var(--ui-font-md);
 }
 .detail-section-title span {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   font-weight: 400;
   color: var(--o-muted);
 }
@@ -578,7 +578,7 @@
   height: 128px;
   padding: 0;
   border: 1px solid var(--o-line);
-  border-radius: 9px;
+  border-radius: var(--ui-radius-md);
   background: var(--ui-bg);
   overflow: hidden;
 }
@@ -592,16 +592,16 @@
   display: grid;
   place-items: center;
   color: #81939d;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
 }
 .line-product h4 {
-  font-size: 14px;
+  font-size: var(--ui-font-md);
   line-height: 1.6;
   margin: 0 0 7px;
   overflow-wrap: anywhere;
 }
 .line-product p {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--o-muted);
   margin: 0;
   line-height: 1.7;
@@ -612,11 +612,11 @@
   min-width: 45px;
 }
 .line-quantity strong {
-  font-size: 21px;
+  font-size: var(--ui-font-3xl);
   display: block;
 }
 .line-quantity span {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   color: var(--o-muted);
 }
 .detail-total {
@@ -626,21 +626,21 @@
   margin-top: 18px;
   padding: 16px;
   background: var(--ui-accent-soft);
-  border-radius: 9px;
-  font-size: 13px;
+  border-radius: var(--ui-radius-md);
+  font-size: var(--ui-font-base);
 }
 .detail-total strong {
-  font-size: 20px;
+  font-size: var(--ui-font-3xl);
   color: #16756a;
 }
 .workflow-note {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   line-height: 1.8;
   color: var(--o-muted);
   margin-top: 16px;
 }
 .snapshot-brand {
-  font-size: 11px;
+  font-size: var(--ui-font-xs);
   letter-spacing: 2px;
   font-weight: 700;
   color: var(--o-green);
@@ -648,7 +648,7 @@
 }
 .action-dialog {
   width: min(460px, calc(100vw - 28px));
-  border-radius: 15px;
+  border-radius: var(--ui-radius-2xl);
   margin: auto;
   box-shadow: 0 20px 70px #172d3b33;
 }
@@ -656,7 +656,7 @@
   padding: 24px;
 }
 .action-dialog h2 {
-  font-size: 19px;
+  font-size: var(--ui-font-3xl);
   margin: 0 0 12px;
 }
 .action-dialog .action-buttons {
@@ -665,15 +665,15 @@
 }
 .action-dialog label {
   margin-top: 14px;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
 }
 .action-dialog input,
 .action-dialog textarea {
-  font-size: 16px;
+  font-size: var(--ui-font-xl);
 }
 .photo-dialog {
   margin: auto;
-  border-radius: 12px;
+  border-radius: var(--ui-radius-xl);
   background: var(--ui-surface);
   max-width: 94vw;
   width: auto;
@@ -709,7 +709,7 @@
     var(--ui-surface-muted) 70%
   );
   background-size: 200% 100%;
-  border-radius: 13px;
+  border-radius: var(--ui-radius-xl);
   animation: shimmer 1.5s infinite;
 }
 @keyframes shimmer {
@@ -725,7 +725,7 @@ body.orders-modal-open {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-@media (max-width: 1050px) {
+@media (max-width: 1100px) {
   .orders-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -740,20 +740,20 @@ body.orders-modal-open {
     margin-bottom: 20px;
   }
   .orders-heading h1 {
-    font-size: 26px;
+    font-size: var(--ui-font-5xl);
   }
   .orders-heading .subtle {
-    font-size: 11px;
+    font-size: var(--ui-font-xs);
   }
   .orders-heading .eyebrow {
-    font-size: 9px;
+    font-size: var(--ui-font-3xs);
   }
   .heading-actions {
     flex-direction: column-reverse;
     align-items: stretch;
   }
   .heading-actions .o-button {
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
     min-height: 38px;
     padding: 8px 10px;
   }
@@ -764,24 +764,24 @@ body.orders-modal-open {
   }
   .order-stats > div {
     padding: 13px 14px;
-    border-radius: 10px;
+    border-radius: var(--ui-radius-lg);
   }
   .order-stats strong {
-    font-size: 25px;
+    font-size: var(--ui-font-4xl);
     margin: 8px 0 4px;
   }
   .order-stats small {
-    font-size: 10px;
+    font-size: var(--ui-font-2xs);
   }
   .order-stats span {
-    font-size: 11px;
+    font-size: var(--ui-font-xs);
   }
   .status-tabs {
     padding: 0 12px;
     gap: 18px;
   }
   .status-tabs button {
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
   }
   .orders-filters {
     grid-template-columns: 1fr 1fr;
@@ -793,7 +793,7 @@ body.orders-modal-open {
   }
   .orders-filters input,
   .orders-filters select {
-    font-size: 16px;
+    font-size: var(--ui-font-xl);
   }
   .orders-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -807,7 +807,7 @@ body.orders-modal-open {
     padding: 12px 15px;
   }
   .customer-row h2 {
-    font-size: 15px;
+    font-size: var(--ui-font-lg);
   }
   .order-preview img,
   .preview-placeholder,
@@ -823,7 +823,7 @@ body.orders-modal-open {
     padding: 16px;
   }
   .drawer-head h2 {
-    font-size: 17px;
+    font-size: var(--ui-font-2xl);
   }
   .drawer-body {
     padding: 16px;
@@ -833,7 +833,7 @@ body.orders-modal-open {
   }
   .drawer-tools .o-button {
     padding: 8px 10px;
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
   }
   .drawer-tools {
     gap: 6px;
@@ -851,31 +851,31 @@ body.orders-modal-open {
     margin-top: -7px;
   }
   .line-quantity strong {
-    font-size: 18px;
+    font-size: var(--ui-font-2xl);
   }
   .line-product .product-photo {
     grid-row: 1 / 3;
   }
   .line-product h4 {
-    font-size: 13px;
+    font-size: var(--ui-font-base);
   }
   .line-product p {
-    font-size: 11px;
+    font-size: var(--ui-font-xs);
   }
   .detail-meta {
     flex-wrap: wrap;
   }
   .detail-total strong {
-    font-size: 18px;
+    font-size: var(--ui-font-2xl);
   }
   .orders-page .drawer-main-actions .o-button {
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
   }
   .action-dialog form {
     padding: 20px;
   }
   .order-message {
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -906,9 +906,9 @@ body.orders-modal-open {
   min-width: 0;
 }
 .editable-order-line label {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
 }
-@media (max-width: 540px) {
+@media (max-width: 480px) {
   .editable-order-line {
     grid-template-columns: 1fr 70px;
   }

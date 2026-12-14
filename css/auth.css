@@ -22,7 +22,7 @@ html[data-auth-pending] #authGate {
   padding: 12px 16px;
   background: var(--ui-surface);
   border: 1px solid var(--ui-gray-300);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-xl);
 }
 .session-bar button {
   width: auto;
@@ -46,16 +46,16 @@ html[data-auth-pending] #authGate {
   padding: 32px;
   background: var(--ui-surface);
   border: 1px solid var(--ui-info-soft);
-  border-radius: 20px;
+  border-radius: var(--ui-radius-4xl);
   box-shadow: 0 14px 45px #1725540c;
 }
 .login-brand {
   color: var(--ui-link-strong);
-  font-size: 14px;
+  font-size: var(--ui-font-md);
   font-weight: 700;
 }
 .login-card h1 {
-  font-size: 28px;
+  font-size: var(--ui-font-5xl);
   margin: 12px 0;
 }
 .login-card p {
@@ -72,7 +72,7 @@ html[data-auth-pending] #authGate {
   width: 100%;
   padding: 12px;
   border: 1px solid var(--ui-line-strong);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   font: inherit;
 }
 .login-card input:focus {
@@ -83,7 +83,7 @@ html[data-auth-pending] #authGate {
   font: inherit;
   cursor: pointer;
   padding: 12px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
 }
 .login-primary {
   width: 100%;
@@ -109,13 +109,13 @@ html[data-auth-pending] #authGate {
 }
 #authMessage {
   min-height: 1.8em;
-  font-size: 14px;
+  font-size: var(--ui-font-md);
 }
 #authMessage[data-error] {
   color: var(--ui-danger);
 }
 .login-note {
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   border-top: 1px solid var(--ui-info-soft);
   padding-top: 16px;
 }
@@ -123,7 +123,7 @@ html[data-auth-pending] #authGate {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 14px;
+  font-size: var(--ui-font-md);
 }
 .login-card .remember-choice input {
   width: 18px;
@@ -131,7 +131,7 @@ html[data-auth-pending] #authGate {
   margin: 0;
 }
 .login-card .remember-note {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   line-height: 1.7;
 }
 @media (max-width: 480px) {
