@@ -17,6 +17,11 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   await mockBackend(page, {
     tableRows: {
       finance_sales_register: [invoice],
+      finance_adjustment_types: [
+        { id: 'type-stencil', name: 'شبلونة', kind: 'charge', active: true },
+        { id: 'type-pipes', name: 'خصم مواسير', kind: 'discount', active: true },
+        { id: 'type-old', name: 'نوع متوقف', kind: 'charge', active: false },
+      ],
       items: [
         { id: 'item-1', main_category: 'محلي', sub_category: 'أقمشة قطنية' },
         { id: 'item-2', main_category: 'محلي', sub_category: 'أقمشة قطنية' },
@@ -108,6 +113,29 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   await expect(page.locator('#invoice-gross')).toContainText('254.95');
   await expect(page.locator('#invoice-discount')).toContainText('4.73');
   await expect(page.locator('#invoice-total')).toContainText('250.22');
+  // Charges and discounts are named lines with their own amounts.
+  await page.getByRole('button', { name: 'إضافة بند' }).click();
+  const adjustment = page.locator('[data-adjustment]').last();
+  await expect(adjustment.locator('option')).toHaveText([
+    'اختر النوع',
+    'شبلونة · إضافة',
+    'خصم مواسير · خصم',
+  ]);
+  await adjustment.getByLabel('المبلغ').fill('50');
+  await page.getByRole('button', { name: 'اعتماد مالي' }).click();
+  await expect(page.locator('#invoice-status')).toContainText('اختر نوع ومبلغ كل بند');
+  await adjustment.getByLabel('النوع').selectOption('type-stencil');
+  await adjustment.getByLabel('ملاحظة').fill('لونين');
+  await page.getByRole('button', { name: 'إضافة بند' }).click();
+  const discountLine = page.locator('[data-adjustment]').last();
+  await discountLine.getByLabel('النوع').selectOption('type-pipes');
+  await discountLine.getByLabel('المبلغ').fill('10.50');
+  await expect(page.locator('#invoice-charges')).toContainText('50.00');
+  await expect(page.locator('#invoice-discount')).toContainText('15.23');
+  await expect(page.locator('#invoice-total')).toContainText('289.72');
+  await page.getByRole('button', { name: 'إضافة بند' }).click();
+  await page.locator('[data-adjustment]').last().getByRole('button', { name: 'حذف' }).click();
+  await expect(page.locator('[data-adjustment]')).toHaveCount(2);
   await page.getByRole('button', { name: 'اعتماد مالي' }).click();
   await expect(page.getByText('تم اعتماد الفاتورة.')).toBeVisible();
   expect(await page.evaluate(() => window.financeRequest)).toEqual({
@@ -120,6 +148,10 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
       p_prices: { line1: 20.22, line2: 20.22, line3: 30 },
       p_discount: 4.73,
       p_approve: true,
+      p_adjustments: [
+        { type: 'type-stencil', amount: 50, note: 'لونين' },
+        { type: 'type-pipes', amount: 10.5, note: null },
+      ],
     },
   });
 });
@@ -166,6 +198,10 @@ test('prints the sorted approved snapshot without interface controls', async ({
           accountant_number: '001-A',
           discount: 5,
           total: 95,
+          adjustments: [
+            { type: 't1', name: 'شبلونة', kind: 'charge', amount: 10, note: 'لونين' },
+            { type: 't2', name: 'خصم مواسير', kind: 'discount', amount: 10, note: null },
+          ],
           lines: [
             {
               ...baseLine,
@@ -220,6 +256,11 @@ test('prints the sorted approved snapshot without interface controls', async ({
   await expect(sheet).toContainText('25.00');
   await expect(sheet).toContainText('50.00');
   await expect(sheet).toContainText('إجمالي الكمية: 4 كغ · 2 توب');
+  await expect(sheet.locator('.finance-adjustment-list li')).toHaveText([
+    /شبلونة.*لونين.*\+ 10\.00/,
+    /خصم مواسير.*− 10\.00/,
+  ]);
+  await expect(sheet.locator('#invoice-discount, .finance-totals')).toContainText('15.00');
   await expect(sheet.getByRole('columnheader', { name: 'تاريخ الحركة' })).toBeVisible();
   expect(
     await sheet.evaluate(

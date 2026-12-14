@@ -57,7 +57,24 @@ begin
     raise exception 'duplicate accountant number accepted';
   exception when unique_violation then null; end;
   perform public.quantity_review_action(returned,public.quantity_review_detail(returned)->>'token','approve','002R',null,null);
-  perform public.save_finance_sales_invoice(returned,rev,0,'002R',prices,0,true);
+  -- Charges and discounts are named lines; the net flips sign on a return.
+  perform public.save_finance_sales_invoice(returned,rev,0,'002R',prices,0,false,jsonb_build_array(
+    jsonb_build_object('type',(select id from public.finance_adjustment_types where name='شبلونة'),'amount',10,'note','2 colours'),
+    jsonb_build_object('type',(select id from public.finance_adjustment_types where name='خصم مواسير'),'amount',5.44)));
+  if not exists (select 1 from public.finance_sales_register where id=returned and priced_total=-45.00)
+    or (select adjustments->0->>'name' from public.finance_sales_invoices where id=returned) is distinct from 'شبلونة'
+  then raise exception 'adjustments missing from draft total'; end if;
+  begin
+    perform public.save_finance_sales_invoice(returned,rev,1,'002R',prices,0,false,jsonb_build_array(
+      jsonb_build_object('type',(select id from public.finance_adjustment_types where name='خصم مواسير'),'amount',41)));
+    raise exception 'negative net accepted';
+  exception when others then if sqlerrm<>'FINANCE_INVALID_VALUES' then raise; end if; end;
+  begin
+    perform public.save_finance_sales_invoice(returned,rev,1,'002R',prices,0,false,jsonb_build_array(
+      jsonb_build_object('type',gen_random_uuid(),'amount',1)));
+    raise exception 'unknown adjustment type accepted';
+  exception when others then if sqlerrm<>'FINANCE_INVALID_VALUES' then raise; end if; end;
+  perform public.save_finance_sales_invoice(returned,rev,1,'002R',prices,0,true);
   if not exists (select 1 from public.finance_customer_sales
     where party_id=customer and sales=200 and returns=40.44 and net=159.56)
   then raise exception 'incorrect customer sales/return aggregates'; end if;
@@ -66,7 +83,7 @@ begin
   if not exists (select 1 from public.finance_sales_register
     where id=sale and source_changed and reference='Warehouse reference' and total=200)
   then raise exception 'approved snapshot changed'; end if;
-  if (select count(*) from public.operation_events where entity='finance_sales_invoices')<>3
+  if (select count(*) from public.operation_events where entity='finance_sales_invoices')<>4
   then raise exception 'missing finance audit events'; end if;
 end $test$;
 
@@ -84,6 +101,12 @@ begin
   begin
     delete from public.finance_sales_invoices;
     raise exception 'viewer can delete finance';
+  exception when insufficient_privilege then null; end;
+  if exists (select 1 from public.finance_adjustment_types)
+  then raise exception 'viewer can read adjustment types'; end if;
+  begin
+    insert into public.finance_adjustment_types(name,kind) values('x','charge');
+    raise exception 'viewer can add adjustment types';
   exception when insufficient_privilege then null; end;
 end $test$;
 rollback;
