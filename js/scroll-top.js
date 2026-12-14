@@ -8,7 +8,7 @@ function ensureButton() {
   btn = document.createElement('button');
   btn.type = 'button';
   btn.id = BTN_ID;
-  btn.className = 'scrollTopBtn';
+  btn.className = 'scroll-top-btn';
   btn.setAttribute('aria-label', 'العودة إلى الأعلى');
   btn.title = 'العودة إلى الأعلى';
   btn.textContent = '↑';

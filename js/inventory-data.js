@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { allRows } from './stock-entries.js';
 export async function readStock() {
   const [items, lines] = await Promise.all([

@@ -8,7 +8,7 @@ import {
   reconciliationError,
 } from './reconciliation-service.js';
 import { allRows as readAllRows } from './stock-entries.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import {
   $,
   escapeHtml,
@@ -21,7 +21,7 @@ import {
   testSupabaseConnection,
   explainSupabaseError,
 } from './shared.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
 
 const access = await requireAccess();
 const canWrite = canManagePage(access.member, 'reconciliation.html');
@@ -35,7 +35,7 @@ const refreshReconciliationRecovery = mountReconciliationRecovery(reconciliation
 if (keysLookUnchanged(SUPABASE_URL, SUPABASE_ANON_KEY)) {
   setMsg(
     msg,
-    'مفاتيح Supabase غير مُعدلة بعد. افتح js/supabaseClient.js وضع Project URL و Publishable Key.',
+    'مفاتيح Supabase غير مُعدلة بعد. افتح js/supabase-client.js وضع Project URL و Publishable Key.',
     false,
   );
 }
@@ -323,11 +323,11 @@ $('btnSave').addEventListener('click', async () => {
 for (const id of ['reconSearch', 'reconMain', 'reconSub'])
   $(id).addEventListener('input', () => render($('scope').value));
 $('recon_date').addEventListener('change', persistDraft);
-$('clearReconFilters').onclick = () => {
+$('clearReconFilters').addEventListener('click', () => {
   for (const id of ['reconSearch', 'reconMain', 'reconSub']) $(id).value = '';
   render($('scope').value);
-};
-$('discardReconDraft').onclick = () => {
+});
+$('discardReconDraft').addEventListener('click', () => {
   if (reconBusy || !confirm('مسح جميع الكميات الفعلية المدخلة؟')) return;
   for (const r of stateRows) {
     r.actualMain = null;
@@ -335,4 +335,4 @@ $('discardReconDraft').onclick = () => {
   }
   persistDraft();
   render($('scope').value);
-};
+});

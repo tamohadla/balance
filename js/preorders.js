@@ -11,7 +11,7 @@ import {
 import { createCatalogService } from './preorders/service.js';
 import { openImageViewer } from './image-viewer.js';
 
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import {
   $,

@@ -12,7 +12,7 @@ import {
 } from './orders/views.js';
 import { canAccessPage, canManagePage, allowed } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { $, explainSupabaseError, getThumbnailImageUrl } from './shared.js';
 import { statusOf, filterOrders, transferOrder, SALES_PREFILL_KEY } from './orders-model.js';

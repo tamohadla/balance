@@ -67,6 +67,16 @@ if (versions.size > 1)
       [...versions.keys()].join(', ') +
       '. Run node scripts/asset-version.mjs <version>.',
   );
+// Naming: script files and CSS class names are kebab-case.
+for (const file of await walk(resolve(root, 'js'))) {
+  if (/\.js$/.test(file) && !/^[a-z0-9]+(-[a-z0-9]+)*\.js$/.test(file.split('/').pop()))
+    errors.push(`${relative(root, file)} is not a kebab-case file name`);
+}
+for (const file of await walk(resolve(root, 'css'))) {
+  const css = (await readFile(file, 'utf8')).replace(/\/\*[\s\S]*?\*\//g, '');
+  for (const [name] of css.matchAll(/\.[a-z][a-z0-9]*[A-Z][\w-]*/g))
+    errors.push(`${relative(root, file)} uses the camelCase class ${name}`);
+}
 const vendor = await readFile(resolve(root, 'vendor/xlsx-0.20.3.min.js'));
 if (
   createHash('sha256').update(vendor).digest('hex') !==

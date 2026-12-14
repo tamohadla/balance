@@ -1,5 +1,5 @@
 import { ROLE_LABELS } from './permissions.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
 const $ = (id) => document.getElementById(id);

@@ -37,8 +37,8 @@ test('all report links are protected by the existing shared session', () => {
 
 test('report data uses the shared guarded Supabase client, not a second sign-in flow', () => {
   const source = readFileSync(new URL('../js/reports-preview.js', import.meta.url), 'utf8');
-  assert.ok(source.includes("from './supabaseClient.js'"));
+  assert.ok(source.includes("from './supabase-client.js'"));
   assert.ok(!source.includes('signInWithPassword'));
   assert.ok(!source.includes('buildHeader('));
-  assert.ok(!source.includes("from './supabaseRaw.js'"));
+  assert.ok(!source.includes("from './supabase-raw.js'"));
 });

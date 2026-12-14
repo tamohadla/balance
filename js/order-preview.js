@@ -2,7 +2,7 @@ import { requireAccess } from './auth-guard.js';
 import { createOrderService } from './orders/service.js';
 import { orderDetails, sortOrderLines } from './orders/views.js';
 import { getThumbnailImageUrl } from './shared.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 
 await requireAccess();
 

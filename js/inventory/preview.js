@@ -29,7 +29,7 @@ export function inventoryPreviewHtml(sourceTable) {
     @media print {
       @page { margin: 10mm; }
       body { margin: 0; }
-      .inventory-table.tableWrap { overflow: visible; max-height: none; }
+      .inventory-table.table-wrap { overflow: visible; max-height: none; }
       thead { display: table-header-group; }
       tr { break-inside: avoid; }
     }
@@ -40,7 +40,7 @@ export function inventoryPreviewHtml(sourceTable) {
   <main class="container">
     <h1 class="stock-preview-heading">جرد المخزون · ADLATEX</h1>
     <div class="card inventory-list-card">
-      <div class="tableWrap inventory-table">${table.outerHTML}</div>
+      <div class="table-wrap inventory-table">${table.outerHTML}</div>
     </div>
   </main>
 </body>

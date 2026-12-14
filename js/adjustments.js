@@ -1,5 +1,5 @@
 import { allRows as readAllRows } from './stock-entries.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import {
   $,
   escapeHtml,
@@ -10,13 +10,13 @@ import {
   testSupabaseConnection,
   explainSupabaseError,
 } from './shared.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
 
 const msg = $('msg');
 if (keysLookUnchanged(SUPABASE_URL, SUPABASE_ANON_KEY)) {
   setMsg(
     msg,
-    'مفاتيح Supabase غير مُعدلة بعد. افتح js/supabaseClient.js وضع Project URL و Publishable Key.',
+    'مفاتيح Supabase غير مُعدلة بعد. افتح js/supabase-client.js وضع Project URL و Publishable Key.',
     false,
   );
 }

@@ -1,5 +1,5 @@
 import { DATE_LOCALE, cairoDay, formatNumber, formatTime } from './core/format.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { canAccessPage, canManage } from './permissions.js';
 import { readStock } from './inventory-data.js';
@@ -164,25 +164,25 @@ function markControls() {
     for (const button of $(id).querySelectorAll('button'))
       button.setAttribute('aria-pressed', String(button.dataset.value === String(value)));
 }
-$('period').onclick = (event) => {
+$('period').addEventListener('click', (event) => {
   if (!event.target.dataset.value) return;
   days = Number(event.target.dataset.value);
   markControls();
   void loadMovement();
-};
-$('units').onclick = (event) => {
+});
+$('units').addEventListener('click', (event) => {
   if (!event.target.dataset.value) return;
   unit = event.target.dataset.value;
   markControls();
   renderMovement();
-};
-$('chart').onclick = (event) => {
+});
+$('chart').addEventListener('click', (event) => {
   const button = event.target.closest('[data-day]');
   if (!button) return;
   selectedDay = button.dataset.day;
   renderMovement();
   $('chart').querySelector(`[data-day="${selectedDay}"]`)?.focus();
-};
+});
 markControls();
 
 async function loadOrders() {
@@ -345,5 +345,5 @@ async function refresh() {
   $('updatedAt').textContent = (results.every(Boolean) ? 'آخر تحديث ' : 'آخر محاولة تحديث ') + time;
   $('refreshDashboard').disabled = false;
 }
-$('refreshDashboard').onclick = refresh;
+$('refreshDashboard').addEventListener('click', refresh);
 await refresh();

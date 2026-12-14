@@ -128,7 +128,7 @@ test('restore retains partial field strings and linked order prefill', () => {
   };
   const { controller, main, ids, storage, current, restored } = fixture({ saved });
   controller.mount();
-  main.children[0].children[1].onclick();
+  main.children[0].children[1].listeners.get('click')();
   assert.equal(main.children[0].hidden, true);
   assert.equal(ids.entryFields.disabled, false);
   assert.equal(ids.move_date.value, saved.date);
@@ -143,7 +143,7 @@ test('restore retains partial field strings and linked order prefill', () => {
 test('discard unlocks form and removes a previous draft', () => {
   const { controller, main, ids, storage } = fixture({ mode: 'saved' });
   controller.mount();
-  main.children[0].children[2].onclick();
+  main.children[0].children[2].listeners.get('click')();
   assert.equal(main.children[0].hidden, true);
   assert.equal(ids.entryFields.disabled, false);
   assert.equal(storage.getItem('test'), null);

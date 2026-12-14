@@ -1,3 +1,4 @@
+/* eslint-disable no-restricted-syntax -- a script element gets one onload/onerror pair, cleared once it settles. */
 export const HTML2CANVAS_URL =
   'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
 export const HTML2CANVAS_INTEGRITY =

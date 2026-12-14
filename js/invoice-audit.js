@@ -7,7 +7,7 @@ import {
   readAccountantNumber,
 } from './accountant-invoice-number.js';
 import { requireAccess } from './auth-guard.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
 import { $, escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';

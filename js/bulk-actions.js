@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { $, setMsg, explainSupabaseError } from './shared.js';
 import { allRows } from './stock-entries.js';
 import {
@@ -7,7 +7,7 @@ import {
   parseBulkLines,
   renderBulkPreview,
   sheetRowsToBulkText,
-} from './import-review/bulkItems.js';
+} from './import-review/bulk-items.js';
 
 const bulkModal = $('bulkModal'),
   bulkTbody = $('bulkTbody'),

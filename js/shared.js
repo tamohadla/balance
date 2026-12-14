@@ -19,7 +19,7 @@ export {
 import './image-thumbnails.js';
 import { thumbnailPath } from './image-variants.js';
 import { imageUrlWithRevision } from './image-cache.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 
 export const APP_VERSION = 'v7';
 
@@ -82,7 +82,7 @@ export function explainSupabaseError(error) {
   return parts.join(' | ');
 }
 
-// اتصال سريع + تشخيص صلاحيات anon
+// Quick connection check and anon permission diagnosis.
 export async function testSupabaseConnection(msgEl) {
   try {
     const { error } = await supabase

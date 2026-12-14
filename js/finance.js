@@ -20,7 +20,7 @@ import {
   summarizeCustomer,
 } from './finance-customers-view.js';
 import { requireAccess } from './auth-guard.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { waitForImages, downloadBlob } from './ui/image-export.js';
 import { sortInventoryRows } from './inventory/model.js';
 import { readAllRows } from './core/pagination.js';

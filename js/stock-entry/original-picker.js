@@ -1,5 +1,5 @@
 import { formatDate } from '../core/format.js';
-import { supabase } from '../supabaseClient.js';
+import { supabase } from '../supabase-client.js';
 
 export function bindOriginalPicker(container, type, getParty, choose) {
   const input = container.querySelector('input');
@@ -12,7 +12,7 @@ export function bindOriginalPicker(container, type, getParty, choose) {
     status.textContent = '';
     results.replaceChildren();
   }
-  container.querySelector('button').onclick = async () => {
+  container.querySelector('button').addEventListener('click', async () => {
     const party = getParty();
     const query = input.value.trim();
     const attempt = ++version;
@@ -44,14 +44,14 @@ export function bindOriginalPicker(container, type, getParty, choose) {
       ]
         .filter(Boolean)
         .join(' · ');
-      button.onclick = () => choose(row.id);
+      button.addEventListener('click', () => choose(row.id));
       results.append(button);
     }
-  };
-  input.oninput = () => {
+  });
+  input.addEventListener('input', () => {
     version++;
     results.replaceChildren();
     status.textContent = '';
-  };
+  });
   return clear;
 }

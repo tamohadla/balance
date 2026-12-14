@@ -79,7 +79,7 @@ test('every business page has a gate and the shared client waits for authorizati
     }
     assert.match(html, /id="authGate"/);
   }
-  const clientSource = readFileSync(new URL('../js/supabaseClient.js', import.meta.url), 'utf8');
+  const clientSource = readFileSync(new URL('../js/supabase-client.js', import.meta.url), 'utf8');
   assert.match(clientSource, /await requireAccess\(\)/);
   const pages = readdirSync(new URL('../', import.meta.url)).filter(
     (p) => p.endsWith('.html') && p !== 'login.html',
