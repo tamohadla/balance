@@ -557,3 +557,63 @@ html[data-auth-pending] body > :not(#authGate) {
 #finance-period-quantity {
   font-size: var(--ui-font-2xl);
 }
+
+/* Charges and discounts on an invoice. */
+.finance-adjustments {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem 0;
+}
+.finance-adjustments-title {
+  margin: 0;
+  font-weight: 600;
+}
+.finance-adjustments .helper,
+.finance-adjustments .finance-actions {
+  margin: 0;
+}
+.finance-adjustment,
+.finance-new-type {
+  display: grid;
+  grid-template-columns: minmax(10rem, 2fr) minmax(6rem, 1fr) minmax(8rem, 2fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.finance-adjustment label,
+.finance-new-type label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.finance-new-type {
+  grid-template-columns: minmax(10rem, 2fr) minmax(10rem, 2fr) auto;
+  padding: 0.75rem;
+  border: 1px dashed var(--ui-line-strong);
+  border-radius: var(--ui-radius-md);
+}
+.finance-new-type[hidden] {
+  display: none;
+}
+.finance-adjustment-list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finance-adjustment-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.4rem 0.65rem;
+  border-bottom: 1px solid var(--ui-info-soft);
+}
+.finance-negative {
+  color: var(--ui-danger);
+}
+@media (max-width: 640px) {
+  .finance-adjustment,
+  .finance-new-type {
+    grid-template-columns: 1fr 1fr;
+  }
+}

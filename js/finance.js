@@ -91,6 +91,8 @@ let contacts = [];
 let customerSummaries = new Map();
 let directoryView = 'cards';
 let opened;
+let adjustmentTypes = [];
+let adjustmentTypesLoaded = false;
 let opening = false;
 let saving = false;
 let visibleCount = pageSize;
@@ -119,14 +121,16 @@ const errorMessages = {
   FINANCE_SOURCE_CHANGED: 'تغيّرت مجموعة المبيعات. أعد فتح الفاتورة لمراجعة البنود.',
   FINANCE_DRAFT_CHANGED: 'عُدلت المسودة في جلسة أخرى. أعد فتحها.',
   FINANCE_ALREADY_APPROVED: 'هذه الفاتورة معتمدة بالفعل.',
-  FINANCE_INVALID_VALUES: 'راجع الأسعار والخصم. يقبل السعر منزلتين عشريتين.',
+  FINANCE_INVALID_VALUES:
+    'راجع الأسعار والإضافات والخصومات. يقبل المبلغ منزلتين عشريتين، ولا يكون الصافي سالبًا.',
+  ADJUSTMENT_INCOMPLETE: 'اختر نوع ومبلغ كل بند إضافة أو خصم، أو احذف البند الفارغ.',
   FINANCE_QUANTITIES_NOT_APPROVED:
     'اعتماد الكميات مطلوب أولًا. أعد فتح التسعير بعد اكتمال التدقيق.',
   FINANCE_INCOMPLETE: 'أدخل رقم المحاسب، وأكمل التسعير وتأكد من ربط العميل قبل الاعتماد.',
 };
 const errorText = (error) =>
   ({
-    23505: 'رقم فاتورة المحاسب مستخدم في فاتورة أخرى.',
+    23505: 'هذه القيمة مستخدمة من قبل. راجع رقم فاتورة المحاسب أو اسم النوع.',
     22003: 'المبلغ أكبر من القيمة المسموح بها.',
     42501: 'هذا الحساب لا يملك صلاحية الحسابات.',
     '42P01': 'جداول الحسابات غير مفعّلة بعد.',
@@ -316,6 +320,16 @@ function invoiceDetail(row) {
       <a href="sales-review.html?group=${encodeURIComponent(row.id)}" target="_blank" rel="noopener">سجل المبيعات</a>
     </div>
     ${table(['الخامة واللون', 'الكمية', 'الأتواب', 'سعر الوحدة', 'قيمة البند'], lineRows, 'لا توجد بنود في هذه الفاتورة.')}
+    ${
+      detail.adjustments.length
+        ? `<ul class="finance-adjustment-list">${detail.adjustments
+            .map(
+              (adjustment) =>
+                `<li><span>${esc(adjustment.name)}${adjustment.note ? ` <span class="helper">${esc(adjustment.note)}</span>` : ''}</span><strong><bdi>${adjustment.kind === 'charge' ? '+' : '−'} ${esc(money(adjustment.amount))}</bdi></strong></li>`,
+            )
+            .join('')}</ul>`
+        : ''
+    }
     <div class="finance-detail-footer">
       <span class="helper">${
         row.approved_at
@@ -336,7 +350,7 @@ async function loadInvoiceDetail(row) {
     const saved = await readResult(
       supabase
         .from('finance_sales_invoices')
-        .select('source_revision,approved_at,lines')
+        .select('source_revision,approved_at,lines,adjustments,discount')
         .eq('id', row.id)
         .maybeSingle(),
     );
@@ -371,7 +385,12 @@ async function loadInvoiceDetail(row) {
           numeric: true,
         }),
     );
-    invoiceDetails.set(row.id, { lines, priced });
+    const current = saved?.approved_at || (saved && saved.source_revision === row.revision);
+    const adjustments = current ? [...(saved.adjustments || [])] : [];
+    if (current && Number(saved.discount)) {
+      adjustments.push({ name: 'خصم الفاتورة', kind: 'discount', amount: saved.discount });
+    }
+    invoiceDetails.set(row.id, { lines, priced, adjustments });
   } catch (error) {
     invoiceDetails.set(row.id, { error: errorText(error) });
   }
@@ -601,10 +620,36 @@ function priceInputs() {
   return [...dialog.querySelectorAll('[data-price]')];
 }
 
+// Adjustment lines from the dialog: [{type, amount, note, kind}], skipping empty rows.
+function readAdjustments() {
+  return [...dialog.querySelectorAll('[data-adjustment]')].flatMap((row) => {
+    const select = row.querySelector('[name="adjustment-type"]');
+    const amount = decimal(row.querySelector('[name="adjustment-amount"]').value);
+    const note = row.querySelector('[name="adjustment-note"]').value.trim();
+    if (!select.value && amount == null && !note) return [];
+    if (!select.value || !amount) throw new Error('ADJUSTMENT_INCOMPLETE');
+    const kind = select.selectedOptions[0]?.dataset.kind;
+    return [{ type: select.value, amount, note: note || null, kind }];
+  });
+}
+
+const cents = (value) => BigInt(Math.round(Number(value || 0) * 100));
+
+function adjustmentTotals(adjustments) {
+  let charges = 0n;
+  let discounts = 0n;
+  for (const adjustment of adjustments) {
+    if (adjustment.kind === 'charge') charges += cents(adjustment.amount);
+    else discounts += cents(adjustment.amount);
+  }
+  return { charges, discounts };
+}
+
 function preview() {
   if (!priceInputs().length) return;
   const total = dialog.querySelector('#invoice-total');
   const grossCard = dialog.querySelector('#invoice-gross');
+  const chargesCard = dialog.querySelector('#invoice-charges');
   const discountCard = dialog.querySelector('#invoice-discount');
   try {
     let gross = 0n;
@@ -616,17 +661,75 @@ function preview() {
         price == null ? null : Number(cents) / 100,
       );
     }
-    const discount = decimal(dialog.querySelector('[name="discount"]').value) ?? 0;
+    const discount = cents(decimal(dialog.querySelector('[name="discount"]').value) ?? 0);
+    const { charges, discounts } = adjustmentTotals(readAdjustments());
+    const net = gross + charges - discounts - discount;
     grossCard.textContent = money(Number(gross) / 100);
-    discountCard.textContent = money(discount);
-    total.textContent = money((Number(gross) / 100 - discount) * (opened.is_return ? -1 : 1));
+    chargesCard.textContent = money(Number(charges) / 100);
+    discountCard.textContent = money(Number(discounts + discount) / 100);
+    total.textContent = money((Number(net) / 100) * (opened.is_return ? -1 : 1));
+    total.classList.toggle('finance-negative', net < 0n);
   } catch {
-    grossCard.textContent = discountCard.textContent = total.textContent = '—';
+    grossCard.textContent =
+      chargesCard.textContent =
+      discountCard.textContent =
+      total.textContent =
+        '—';
   }
+}
+
+function adjustmentOptions(selected) {
+  return adjustmentTypes
+    .filter((type) => type.active || type.id === selected)
+    .map(
+      (type) =>
+        `<option value="${esc(type.id)}" data-kind="${esc(type.kind)}"${type.id === selected ? ' selected' : ''}>${esc(type.name)} · ${type.kind === 'charge' ? 'إضافة' : 'خصم'}</option>`,
+    )
+    .join('');
+}
+
+function adjustmentRow(adjustment = {}) {
+  return `<div class="finance-adjustment" data-adjustment>
+    <label>النوع<select name="adjustment-type"><option value="">اختر النوع</option>${adjustmentOptions(adjustment.type)}</select></label>
+    <label>المبلغ<input name="adjustment-amount" inputmode="decimal" dir="ltr" autocomplete="off" value="${esc(adjustment.amount ?? '')}"></label>
+    <label>ملاحظة<input name="adjustment-note" maxlength="120" autocomplete="off" value="${esc(adjustment.note ?? '')}"></label>
+    <button type="button" class="secondary" data-remove-adjustment>حذف</button>
+  </div>`;
+}
+
+function adjustmentSection(locked, adjustments) {
+  if (locked) {
+    if (!adjustments.length) return '';
+    return `<section class="finance-adjustments" aria-label="الإضافات والخصومات">
+      <p class="finance-adjustments-title">الإضافات والخصومات</p>
+      <ul class="finance-adjustment-list">${adjustments
+        .map(
+          (adjustment) =>
+            `<li><span>${esc(adjustment.name)}${adjustment.note ? ` <span class="helper">${esc(adjustment.note)}</span>` : ''}</span><strong><bdi>${adjustment.kind === 'charge' ? '+' : '−'} ${esc(money(adjustment.amount))}</bdi></strong></li>`,
+        )
+        .join('')}</ul>
+    </section>`;
+  }
+  return `<section class="finance-adjustments" aria-label="الإضافات والخصومات" data-screen-only>
+    <p class="finance-adjustments-title">الإضافات والخصومات</p>
+    <p class="helper">مثل الشبلونة والمصاريف، أو خصم الشبلونة وخصم المواسير.</p>
+    <div data-adjustment-rows>${adjustments.map((adjustment) => adjustmentRow(adjustment)).join('')}</div>
+    <div class="finance-actions">
+      <button type="button" class="secondary" data-add-adjustment>إضافة بند</button>
+      <button type="button" class="secondary" data-new-type aria-expanded="false" aria-controls="finance-new-type">نوع جديد</button>
+    </div>
+    <div class="finance-new-type" id="finance-new-type" hidden>
+      <label>اسم النوع<input name="new-type-name" maxlength="60" autocomplete="off"></label>
+      <label>يُحسب<select name="new-type-kind"><option value="charge">إضافة على الفاتورة</option><option value="discount">خصم من الفاتورة</option></select></label>
+      <button type="button" data-save-type>حفظ النوع</button>
+    </div>
+  </section>`;
 }
 
 function renderInvoice(invoice, saved, lines) {
   const locked = Boolean(saved?.approved_at) && !invoice.repricing;
+  const savedAdjustments = saved?.adjustments || [];
+  const savedTotals = adjustmentTotals(savedAdjustments);
   const quantitiesApproved = invoice.quantity_review_state === 'approved';
   const prices = new Map(
     (saved && (saved.source_revision === invoice.revision || invoice.paper_date)
@@ -699,9 +802,11 @@ function renderInvoice(invoice, saved, lines) {
       }),
       'لا توجد بنود في هذه الفاتورة.',
     )}
+    ${adjustmentSection(locked, savedAdjustments)}
     <div class="review-stats finance-totals">
       <div><span class="helper">إجمالي البنود</span><strong id="invoice-gross">${esc(money(locked ? lines.reduce((sum, line) => sum + Math.round(Number(line.amount) * 100), 0) / 100 : null))}</strong></div>
-      <div><span class="helper">الخصم</span><strong id="invoice-discount">${esc(money(saved?.discount ?? 0))}</strong></div>
+      <div><span class="helper">الإضافات</span><strong id="invoice-charges">${esc(money(Number(savedTotals.charges) / 100))}</strong></div>
+      <div><span class="helper">الخصومات</span><strong id="invoice-discount">${esc(money(Number(savedTotals.discounts + cents(saved?.discount)) / 100))}</strong></div>
       <div><span class="helper">صافي الفاتورة</span><strong id="invoice-total">${esc(money(saved?.total))}</strong></div>
     </div>
     <div class="finance-actions finance-source-links" data-screen-only>
@@ -732,7 +837,7 @@ function renderInvoice(invoice, saved, lines) {
   if (!writable || invoice.is_archived)
     dialog
       .querySelectorAll(
-        'input, select, button[type=submit], [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price]',
+        'input, select, button[type=submit], [data-apply-group], [data-fill-last], [data-suggestion], [data-copy-price], [data-add-adjustment], [data-remove-adjustment], [data-new-type], [data-save-type]',
       )
       .forEach((control) => (control.disabled = true));
 }
@@ -771,7 +876,57 @@ function pricingGroups(lines, items) {
   return [...groups.values()];
 }
 
+async function loadAdjustmentTypes() {
+  if (adjustmentTypesLoaded) return;
+  const { data, error } = await supabase
+    .from('finance_adjustment_types')
+    .select('id,name,kind,active')
+    .order('name');
+  // Invoices stay usable without the list; saved lines still show their own names.
+  if (error) return;
+  adjustmentTypes = data || [];
+  adjustmentTypesLoaded = true;
+}
+
+async function saveAdjustmentType(button) {
+  const form = button.form;
+  const feedback = form.querySelector('#invoice-status');
+  const name = form.elements['new-type-name'].value.trim();
+  const kind = form.elements['new-type-kind'].value;
+  if (!name) {
+    showStatus('اكتب اسم النوع.', true, feedback);
+    return;
+  }
+  button.disabled = true;
+  try {
+    const type = await readResult(
+      supabase
+        .from('finance_adjustment_types')
+        .insert({ name, kind })
+        .select('id,name,kind,active')
+        .single(),
+    );
+    adjustmentTypes = [...adjustmentTypes, type].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    for (const select of form.querySelectorAll('[name="adjustment-type"]')) {
+      const value = select.value;
+      select.innerHTML = `<option value="">اختر النوع</option>${adjustmentOptions(value)}`;
+    }
+    const rows = form.querySelector('[data-adjustment-rows]');
+    rows.insertAdjacentHTML('beforeend', adjustmentRow({ type: type.id }));
+    rows.lastElementChild.querySelector('[name="adjustment-amount"]').focus();
+    form.elements['new-type-name'].value = '';
+    form.querySelector('#finance-new-type').hidden = true;
+    form.querySelector('[data-new-type]').setAttribute('aria-expanded', 'false');
+    showStatus(`أُضيف النوع «${type.name}».`, false, feedback);
+  } catch (error) {
+    showStatus(errorText(error), true, feedback);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function openInvoice(id) {
+  await loadAdjustmentTypes();
   const invoice = customerPage
     ? invoices.find((item) => item.id === id)
     : await readResult(
@@ -781,7 +936,9 @@ async function openInvoice(id) {
   const saved = await readResult(
     supabase
       .from('finance_sales_invoices')
-      .select('source_revision,version,accountant_number,approved_at,discount,total,lines')
+      .select(
+        'source_revision,version,accountant_number,approved_at,discount,total,lines,adjustments',
+      )
       .eq('id', id)
       .maybeSingle(),
   );
@@ -1031,6 +1188,22 @@ dialog.addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;
   if (button.hasAttribute('data-close')) dialog.close();
+  if (button.hasAttribute('data-add-adjustment')) {
+    const rows = dialog.querySelector('[data-adjustment-rows]');
+    rows.insertAdjacentHTML('beforeend', adjustmentRow());
+    rows.lastElementChild.querySelector('select').focus();
+  }
+  if (button.hasAttribute('data-remove-adjustment')) {
+    button.closest('[data-adjustment]').remove();
+    preview();
+  }
+  if (button.hasAttribute('data-new-type')) {
+    const panel = dialog.querySelector('#finance-new-type');
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) panel.querySelector('input').focus();
+  }
+  if (button.hasAttribute('data-save-type')) saveAdjustmentType(button);
   if (button.hasAttribute('data-print') && allowed(member, 'action_export')) printInvoice(button);
   if (button.hasAttribute('data-download-pdf') && allowed(member, 'action_export'))
     printInvoice(button, true);
@@ -1112,6 +1285,7 @@ dialog.addEventListener('submit', async (event) => {
           priceInputs().map((field) => [field.dataset.id, decimal(field.value)]),
         ),
         p_discount: decimal(form.elements.discount.value) ?? 0,
+        p_adjustments: readAdjustments().map(({ type, amount, note }) => ({ type, amount, note })),
         p_approve: approve,
       }),
     );
