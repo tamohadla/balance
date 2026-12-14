@@ -1,3 +1,4 @@
+import { formatDateTime, formatNumber, formatTime } from './core/format.js';
 import { openReportPreview } from './report-print-preview.js';
 import { renderReportCards, renderReportCardDetail } from './report-cards.js';
 import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
@@ -34,7 +35,7 @@ const canExport = allowed(member, 'action_export');
 let compactReady = false;
 let summaryKind = 'net';
 let summaryTotals;
-const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const fmt = (n) => formatNumber(n);
 const z2 = (n) => String(n).padStart(2, '0');
 const localDay = (d) => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
 const safe = (s) => esc(String(s ?? ''));
@@ -91,7 +92,7 @@ function dateStamp(s) {
   if (!s) return 'غير مسجل';
   const d = new Date(s);
   return Number.isFinite(d.valueOf())
-    ? d.toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' })
+    ? formatDateTime(d, { dateStyle: 'short', timeStyle: 'short' })
     : 'غير مسجل';
 }
 function getMain(m) {
@@ -267,10 +268,7 @@ async function load() {
     resetReportView();
     compactReady = true;
     render();
-    status(
-      'آخر تحديث: ' +
-        new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-    );
+    status('آخر تحديث: ' + formatTime(new Date(), { hour: '2-digit', minute: '2-digit' }));
   } catch (e) {
     if (version !== reportVersion) return;
     if (compact) invalidateCompactReport();
@@ -320,8 +318,8 @@ function fillOptions() {
   );
   const partyValues = [...partyLabels.keys()];
   const partyNames = [...partyLabels.values()];
-  const missingLabel = type === 'sale' ? 'بدون زبون (فواتير قديمة)' : 'بدون مورد (فواتير قديمة)';
-  const everyLabel = type === 'sale' ? 'جميع الزبائن' : 'جميع الموردين';
+  const missingLabel = type === 'sale' ? 'بدون عميل (فواتير قديمة)' : 'بدون مورد (فواتير قديمة)';
+  const everyLabel = type === 'sale' ? 'جميع العملاء' : 'جميع الموردين';
   const hasMissingParty = usedGroups.some((g) => !reportPartyName(g));
   $('partyFilter').innerHTML =
     '<option value="">' +
@@ -465,7 +463,7 @@ function renderStats() {
       ['الإجمالي قبل المرتجعات', summary.ordinary],
       ['المرتجعات', summary.returns],
       ['الصافي', summary.net],
-    ].map(([label, amount]) => [label, unitText(amount) + ' · ' + fmt(amount.rolls), 'ثوب']),
+    ].map(([label, amount]) => [label, unitText(amount) + ' · ' + fmt(amount.rolls), 'توب']),
   ];
   $('stats').innerHTML = stat
     .map(
@@ -538,7 +536,7 @@ function buildRows() {
         const sub = m.items?.sub_category || 'غير محددة';
         return {
           key: byParty ? reportPartyValue(group) : JSON.stringify([main, sub]),
-          name: byParty ? party || (type === 'sale' ? 'بدون زبون' : 'بدون مورد') : sub,
+          name: byParty ? party || (type === 'sale' ? 'بدون عميل' : 'بدون مورد') : sub,
           subtitle: byParty ? '' : main,
           quantity: getMain(m),
           rolls: getRolls(m),
@@ -555,7 +553,7 @@ function buildRows() {
 }
 function groupDetail(lines) {
   return (
-    '<table class="mini-table"><thead><tr><th>الصنف واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأثواب</th><th>ملاحظة</th></tr></thead><tbody>' +
+    '<table class="mini-table"><thead><tr><th>الصنف واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأتواب</th><th>ملاحظة</th></tr></thead><tbody>' +
     sortReportInvoiceLines(lines)
       .map(
         (m) =>
@@ -582,7 +580,7 @@ const itemReportLines = (lines) =>
 
 function itemDetail(lines) {
   return (
-    '<table class="mini-table"><thead><tr><th>تاريخ الحركة</th><th>المجموعة / المرجع</th><th>الموظف</th><th>الكمية</th><th>الأثواب</th></tr></thead><tbody>' +
+    '<table class="mini-table"><thead><tr><th>تاريخ الحركة</th><th>المجموعة / المرجع</th><th>الموظف</th><th>الكمية</th><th>الأتواب</th></tr></thead><tbody>' +
     itemReportLines(lines)
       .map((m) => {
         const g = groupIndex.get(m.entry_group_id);
@@ -622,7 +620,7 @@ function groupSource(g) {
 
 function renderGroups(rows) {
   return (
-    '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>المجموعة / المرجع</th><th>تاريخ العملية</th><th>الموظف</th><th>المصدر</th><th class="num">الأصناف</th><th class="num">الكميات</th><th class="num">الأثواب</th><th></th></tr></thead><tbody>' +
+    '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>المجموعة / المرجع</th><th>تاريخ العملية</th><th>الموظف</th><th>المصدر</th><th class="num">الأصناف</th><th class="num">الكميات</th><th class="num">الأتواب</th><th></th></tr></thead><tbody>' +
     rows
       .map((g) => {
         const lines = filteredGroupMoves.get(g.id) || [];
@@ -663,7 +661,7 @@ function renderGroups(rows) {
 }
 function renderItems(rows) {
   return (
-    '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>المادة واللون</th><th>المجموعة</th><th>آخر حركة</th><th class="num">الحركات</th><th class="num">الكمية</th><th class="num">الأثواب</th><th></th></tr></thead><tbody>' +
+    '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>المادة واللون</th><th>المجموعة</th><th>آخر حركة</th><th class="num">الحركات</th><th class="num">الكمية</th><th class="num">الأتواب</th><th></th></tr></thead><tbody>' +
     rows
       .map((r) => {
         const m = r.m,
@@ -784,7 +782,7 @@ function paintResults() {
     {
       groups: 'مجموعة',
       items: 'صنف',
-      parties: type === 'sale' ? 'زبون' : 'مورد',
+      parties: type === 'sale' ? 'عميل' : 'مورد',
       subcategories: 'مجموعة فرعية',
     }[mode] +
     ' · ' +
@@ -814,7 +812,7 @@ function downloadCsv() {
         'اسم اللون',
         'الوحدة',
         'الكمية',
-        'الأثواب',
+        'الأتواب',
         'ملاحظة البند',
       ],
     ];
@@ -846,7 +844,7 @@ function downloadCsv() {
         'المجموعة الفرعية',
         'الوحدة',
         'إجمالي الكمية',
-        'إجمالي الأثواب',
+        'إجمالي الأتواب',
         'عدد الحركات',
         'آخر حركة',
       ],
@@ -868,14 +866,14 @@ function downloadCsv() {
     const byParty = mode === 'parties';
     data = [
       [
-        byParty ? (type === 'sale' ? 'الزبون' : 'المورد') : 'المجموعة الفرعية',
+        byParty ? (type === 'sale' ? 'العميل' : 'المورد') : 'المجموعة الفرعية',
         'المجموعة الرئيسية',
         'عدد الفواتير',
         'عدد الأصناف',
         'الإجمالي قبل المرتجعات',
         'المرتجعات',
         'الصافي',
-        'صافي الأثواب',
+        'صافي الأتواب',
         'آخر حركة',
       ],
     ];

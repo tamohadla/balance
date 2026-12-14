@@ -1,3 +1,4 @@
+import { formatNumber } from './core/format.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabaseClient.js';
 import { escapeHtml as esc } from './shared.js';
@@ -25,7 +26,7 @@ let filters = {},
   proof = null,
   version = 0,
   busy = false;
-const fmt = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const fmt = (n) => formatNumber(n);
 const summary = (s) =>
   `${s.groups} فاتورة كاملة · ${s.lines} بند · ${fmt(s.kg)} كغ · ${fmt(s.metres)} متر · ${fmt(s.rolls)} توب`;
 async function rpc(name, args) {

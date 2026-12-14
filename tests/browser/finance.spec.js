@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { test, expect } from '@playwright/test';
 import { item, mockBackend } from './fixture.js';
 
-const customer = { id: 'account-1', name: 'زبون تجريبي', brand_name: 'مصنع تجريبي' };
+const customer = { id: 'account-1', name: 'عميل تجريبي', brand_name: 'مصنع تجريبي' };
 const invoice = {
   id: 'abcdef12-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   party_id: customer.id,
@@ -93,9 +93,9 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
     'sales-review.html?group=' + invoice.id,
   );
   await page.getByLabel('خصم الفاتورة').fill('٤٫٧٣');
-  await expect(page.locator('#invoice-gross')).toContainText('٢٥٤٫٩٥');
-  await expect(page.locator('#invoice-discount')).toContainText('٤٫٧٣');
-  await expect(page.locator('#invoice-total')).toContainText('٢٥٠٫٢٢');
+  await expect(page.locator('#invoice-gross')).toContainText('254.95');
+  await expect(page.locator('#invoice-discount')).toContainText('4.73');
+  await expect(page.locator('#invoice-total')).toContainText('250.22');
   await page.getByRole('button', { name: 'اعتماد مالي' }).click();
   await expect(page.getByText('تم اعتماد الفاتورة.')).toBeVisible();
   expect(await page.evaluate(() => window.financeRequest)).toEqual({
@@ -204,10 +204,10 @@ test('prints the sorted approved snapshot without interface controls', async ({
   await expect(sheet.locator('tbody td:first-child')).toHaveText(['خامة أ', 'خامة ب']);
   await expect(sheet.getByRole('heading')).toHaveText('فاتورة بيع : 001-A');
   await expect(sheet).not.toContainText('#ABCDEF12');
-  await expect(sheet).toContainText('٩٥٫٠٠');
-  await expect(sheet).toContainText('٢٥٫٠٠');
-  await expect(sheet).toContainText('٥٠٫٠٠');
-  await expect(sheet).toContainText('إجمالي الكمية: ٤ كغ · ٢ توب');
+  await expect(sheet).toContainText('95.00');
+  await expect(sheet).toContainText('25.00');
+  await expect(sheet).toContainText('50.00');
+  await expect(sheet).toContainText('إجمالي الكمية: 4 كغ · 2 توب');
   await expect(sheet.getByRole('columnheader', { name: 'تاريخ الحركة' })).toBeVisible();
   expect(
     await sheet.evaluate(
@@ -268,7 +268,7 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
   await page.goto('/finance-customers.html');
   await page.getByRole('link', { name: customer.name }).click();
   await expect(page.getByRole('heading', { name: customer.name })).toBeVisible();
-  await expect(page.locator('.review-stats')).toContainText('١٥٩٫٥٦');
+  await expect(page.locator('.review-stats')).toContainText('159.56');
   await expect(page.locator('#finance-months meter')).toHaveCount(2);
   await expect(page.locator('#finance-last-sale')).toHaveText('2026-11-24');
   await page.getByRole('button', { name: 'الفواتير', exact: true }).click();
@@ -278,14 +278,14 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
   await expect(page.getByText('001-A')).toBeHidden();
   await expect(page.getByText('RETURN-1', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'نظرة عامة', exact: true }).click();
-  await expect(page.locator('[data-period-total="returns"]')).toContainText('٤٠٫٤٤');
-  await expect(page.locator('[data-period-total="net"]')).toContainText('-٤٠٫٤٤');
+  await expect(page.locator('[data-period-total="returns"]')).toContainText('40.44');
+  await expect(page.locator('[data-period-total="net"]')).toContainText('-40.44');
   const preset = page.locator('[name="period-preset"]');
   await preset.selectOption('current');
   await expect(page.getByLabel('من تاريخ')).toHaveValue('2026-11-01');
   await expect(page.getByLabel('إلى تاريخ')).toHaveValue('2026-11-30');
   await preset.selectOption('all');
-  await expect(page.locator('[data-period-total="net"]')).toContainText('١٥٩٫٥٦');
+  await expect(page.locator('[data-period-total="net"]')).toContainText('159.56');
   await page.getByRole('button', { name: 'الفواتير', exact: true }).click();
   await expect(page.getByText('001-A')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -354,9 +354,9 @@ test('switches between cards and table and sorts customer accounts', async ({ pa
   });
   await page.goto('/finance-customers.html');
   await expect(page.locator('.finance-customer-card')).toHaveCount(2);
-  await page.getByLabel('ترتيب الزبائن').selectOption('net');
+  await page.getByLabel('ترتيب العملاء').selectOption('net');
   await expect(page.locator('.finance-customer-card').first()).toContainText(customer.name);
-  await page.getByLabel('ترتيب الزبائن').selectOption('recent');
+  await page.getByLabel('ترتيب العملاء').selectOption('recent');
   await expect(page.locator('.finance-customer-card').first()).toContainText(other.name);
   await page.getByRole('button', { name: 'جدول', exact: true }).click();
   await expect(page.getByRole('table')).toBeVisible();

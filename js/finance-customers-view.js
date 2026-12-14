@@ -1,6 +1,7 @@
+import { DATE_LOCALE } from './core/format.js';
 import { escapeHtml as esc } from './shared.js';
 
-const monthLabel = new Intl.DateTimeFormat('ar-EG', {
+const monthLabel = new Intl.DateTimeFormat(DATE_LOCALE, {
   month: 'long',
   year: 'numeric',
   timeZone: 'UTC',

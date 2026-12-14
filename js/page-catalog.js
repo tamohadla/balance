@@ -84,7 +84,7 @@ export const PAGE_GROUPS = [
       ],
       [
         'finance-customers.html',
-        'حسابات الزبائن',
+        'حسابات العملاء',
         'page_finance_customers',
         'finance_customers',
         true,
@@ -101,11 +101,11 @@ export const PAGE_GROUPS = [
     ],
   ],
   [
-    'الزبائن والموردون',
+    'العملاء والموردون',
     'group',
     [
-      ['customer-entry.html', 'إدخال الزبائن', 'page_customer_entry', null, true, false],
-      ['customers.html', 'إدارة الزبائن', 'page_customers', 'customers', true, false],
+      ['customer-entry.html', 'إدخال العملاء', 'page_customer_entry', null, true, false],
+      ['customers.html', 'إدارة العملاء', 'page_customers', 'customers', true, false],
       ['suppliers.html', 'الموردون', 'page_suppliers', 'suppliers', true, false],
     ],
   ],
@@ -147,7 +147,7 @@ export const PAGE_OPTIONS = PAGE_GROUPS.flatMap(([, , pages]) => pages).filter((
 export const SENSITIVE_ACTIONS = [
   ['action_quantity_approve', 'اعتماد كميات الفواتير'],
   ['finance_approval', 'الاعتماد المالي للفواتير'],
-  ['customer_approval', 'اعتماد طلبات إضافة الزبائن'],
+  ['customer_approval', 'اعتماد طلبات إضافة العملاء'],
   ['action_invoice_edit', 'تعديل الفواتير السابقة'],
   ['action_invoice_delete', 'حذف الفواتير السابقة'],
   ['action_order_execute', 'تنفيذ الطلبات وتحويلها إلى مبيعات'],

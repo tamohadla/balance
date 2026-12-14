@@ -1,3 +1,4 @@
+import { formatDate } from './core/format.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import { readAllRows } from './core/pagination.js';
@@ -18,7 +19,7 @@ const fields = ['name', 'brand_name', 'phone', 'address'];
 const labels = {
   pending: 'بانتظار المراجعة',
   approved: 'معتمد',
-  linked: 'مرتبط بزبون موجود',
+  linked: 'مرتبط بعميل موجود',
   returned: 'معاد للتصحيح',
 };
 let busy = false;
@@ -57,7 +58,7 @@ async function refresh() {
     const table = document.createElement('table');
     const header = table.createTHead().insertRow();
     for (const title of [
-      'اسم الزبون',
+      'اسم العميل',
       'المصنع أو البراند',
       'التاريخ',
       'الحالة',
@@ -75,7 +76,7 @@ async function refresh() {
       for (const value of [
         request.name,
         request.brand_name,
-        new Date(request.created_at).toLocaleDateString('ar-EG'),
+        formatDate(request.created_at),
         labels[request.status],
         request.review_note,
       ])
@@ -162,7 +163,7 @@ async function openReview(request) {
   fill(review, { ...request, customer_category: 'regular' }, [...fields, 'customer_category']);
   customers = [];
   renderMatches();
-  byId('reviewStatus').textContent = 'جارٍ البحث عن زبائن مطابقين…';
+  byId('reviewStatus').textContent = 'جارٍ البحث عن عملاء مطابقين…';
   dialog.showModal();
   try {
     customers = await readAllRows(() =>
@@ -176,7 +177,7 @@ async function openReview(request) {
     renderMatches();
     byId('reviewStatus').textContent = '';
   } catch {
-    byId('reviewStatus').textContent = 'تعذر جلب الزبائن للمطابقة. أغلق النافذة وحاول مجددًا.';
+    byId('reviewStatus').textContent = 'تعذر جلب العملاء للمطابقة. أغلق النافذة وحاول مجددًا.';
   } finally {
     busy = false;
   }

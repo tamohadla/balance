@@ -22,7 +22,7 @@ const materialRows = [
   material('ثيتا', 7, 5, { is_active: false }),
   material('كابا', 0, 5, { is_active: false }),
 ];
-const order = { id: 'order-1', status: 'confirmed', customer_name: 'زبون اختبار' };
+const order = { id: 'order-1', status: 'confirmed', customer_name: 'عميل اختبار' };
 const tableRows = {
   customer_order_lines: [
     { id: 'line-1', order_id: order.id, item_id: 'الفا', qty_rolls: 4, customer_orders: order },

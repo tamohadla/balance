@@ -1,3 +1,4 @@
+import { cairoDay, formatMoney, formatNumber } from './core/format.js';
 import {
   invoiceCards,
   invoiceWorkspace,
@@ -58,12 +59,8 @@ const invoiceLayout = () =>
 const params = new URLSearchParams(location.search);
 const customerId = params.get('customer');
 const linkedInvoice = customerPage ? null : params.get('invoice');
-const formatter = new Intl.NumberFormat('ar-EG', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-const quantityFormat = new Intl.NumberFormat('ar-EG', { maximumFractionDigits: 6 });
-const money = (value) => (value == null ? '—' : `${formatter.format(value)} ج.م`);
+const quantity = (value) => formatNumber(value, 6);
+const money = formatMoney;
 const states = {
   reprice: 'تحتاج إعادة تسعير واعتماد',
   pricing: 'تحتاج تسعيرًا أو إعادة تسعير',
@@ -84,7 +81,7 @@ function quantityBadge(state) {
 const serial = (id) => (id ? `#${id.slice(0, 8).toUpperCase()}` : '—');
 const customerLink = (id) => `finance-customers.html?customer=${encodeURIComponent(id)}`;
 const customerName = (invoice) =>
-  invoice.party_name || (invoice.cash_customer ? 'زبون نقدي' : 'زبون غير محدد');
+  invoice.party_name || (invoice.cash_customer ? 'عميل نقدي' : 'عميل غير محدد');
 const groupName = (invoice) => (invoice.is_return ? 'مرتجع مبيعات' : 'فاتورة بيع');
 const pageSize = 30;
 let invoices = [];
@@ -121,7 +118,7 @@ const errorMessages = {
   FINANCE_INVALID_VALUES: 'راجع الأسعار والخصم. يقبل السعر منزلتين عشريتين.',
   FINANCE_QUANTITIES_NOT_APPROVED:
     'اعتماد الكميات مطلوب أولًا. أعد فتح التسعير بعد اكتمال التدقيق.',
-  FINANCE_INCOMPLETE: 'أدخل رقم المحاسب، وأكمل التسعير وتأكد من ربط الزبون قبل الاعتماد.',
+  FINANCE_INCOMPLETE: 'أدخل رقم المحاسب، وأكمل التسعير وتأكد من ربط العميل قبل الاعتماد.',
 };
 const errorText = (error) =>
   ({
@@ -219,10 +216,7 @@ function applyPeriodPreset(preset) {
     from.value = '';
     to.value = '';
   } else if (preset === 'current' || preset === 'previous') {
-    const [year, month] = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo' })
-      .format(new Date())
-      .split('-')
-      .map(Number);
+    const [year, month] = cairoDay().split('-').map(Number);
     const index = month - (preset === 'current' ? 1 : 2);
     from.value = new Date(Date.UTC(year, index, 1)).toISOString().slice(0, 10);
     to.value = new Date(Date.UTC(year, index + 1, 0)).toISOString().slice(0, 10);
@@ -272,7 +266,7 @@ function renderInvoiceList() {
     }
   }
   content.querySelector('#finance-results').innerHTML = table(
-    ['مرجع الجرد', 'رقم فاتورة المحاسب', 'التاريخ', 'الزبون', 'الحالة', 'الصافي', ''],
+    ['مرجع الجرد', 'رقم فاتورة المحاسب', 'التاريخ', 'العميل', 'الحالة', 'الصافي', ''],
     list.slice(0, visibleCount).map((row) => [
       `<bdi>${esc(serial(row.id))}</bdi>${row.is_return ? ' <span class="pill return-badge">مرتجع</span>' : ''}
         ${row.reference ? `<div class="helper">${esc(row.reference)}</div>` : ''}`,
@@ -314,12 +308,12 @@ function renderCustomerList() {
     return byName();
   });
   const visible = list.slice(0, visibleCount);
-  const emptyMessage = 'لا يوجد زبائن مطابقون.';
+  const emptyMessage = 'لا يوجد عملاء مطابقون.';
   content.querySelector('#finance-results').innerHTML =
     directoryView === 'cards' && visible.length
       ? customerCards(visible, customerLink, money)
       : table(
-          ['الزبون', 'الاستجرار المعتمد', 'المرتجعات', 'صافي الاستجرار', 'آخر فاتورة بيع'],
+          ['العميل', 'الاستجرار المعتمد', 'المرتجعات', 'صافي الاستجرار', 'آخر فاتورة بيع'],
           visible.map(({ contact, totals, latest }) => [
             `<a href="${customerLink(contact.id)}">${esc(contact.name)}</a><div class="helper">${esc(contact.brand_name || '')}</div>`,
             ...['sales', 'returns', 'net'].map((key) => esc(money(totals[key] ?? 0))),
@@ -341,7 +335,7 @@ function render() {
   const directory = customerPage && !customerId;
   const contact = contacts[0];
   if (customerPage && customerId && !contact) {
-    content.innerHTML = '<p>الزبون غير موجود. <a href="finance-customers.html">كل الزبائن</a></p>';
+    content.innerHTML = '<p>العميل غير موجود. <a href="finance-customers.html">كل العملاء</a></p>';
     return;
   }
   if (contact && customerId) document.getElementById('page-title').textContent = contact.name;
@@ -351,7 +345,7 @@ function render() {
       profile
         ? `<div class="finance-profile-heading">
       ${contact.brand_name ? `<span class="helper">${esc(contact.brand_name)}</span>` : ''}
-      <a href="finance-customers.html" class="secondary">كل الزبائن</a>
+      <a href="finance-customers.html" class="secondary">كل العملاء</a>
     </div>
     <section class="entry-panel finance-profile-period">
       <div class="finance-filters">
@@ -364,7 +358,7 @@ function render() {
       </div>
       <p id="finance-period-error" class="stock-message error" role="status" hidden>تاريخ البداية يجب أن يسبق أو يساوي تاريخ النهاية.</p>
     </section>
-    <nav class="stock-tabs finance-profile-tabs" aria-label="ملف الزبون">
+    <nav class="stock-tabs finance-profile-tabs" aria-label="ملف العميل">
       <button type="button" class="secondary" data-profile-tab="overview" aria-controls="finance-overview" aria-pressed="true">نظرة عامة</button>
       <button type="button" class="secondary" data-profile-tab="invoices" aria-controls="finance-invoice-panel" aria-pressed="false">الفواتير</button>
     </nav>
@@ -385,16 +379,16 @@ function render() {
     }
     <section class="entry-panel" id="finance-invoice-panel" ${profile ? 'hidden' : ''}>
       <div class="finance-filters">
-        <label>بحث<input type="search" name="search" placeholder="${directory ? 'اسم الزبون أو المصنع' : 'رقم الفاتورة أو الزبون أو المرجع'}"></label>
+        <label>بحث<input type="search" name="search" placeholder="${directory ? 'اسم العميل أو المصنع' : 'رقم الفاتورة أو العميل أو المرجع'}"></label>
         ${
           directory
             ? `
-          <label>ترتيب الزبائن<select name="customer-sort">
-            <option value="name">اسم الزبون</option>
+          <label>ترتيب العملاء<select name="customer-sort">
+            <option value="name">اسم العميل</option>
             <option value="net">الأعلى صافي استجرار</option>
             <option value="recent">أحدث فاتورة بيع</option>
           </select></label>
-          <div class="finance-view-switch" role="group" aria-label="طريقة عرض الزبائن">
+          <div class="finance-view-switch" role="group" aria-label="طريقة عرض العملاء">
             <button type="button" class="secondary" data-customer-view="cards" aria-pressed="true">بطاقات</button>
             <button type="button" class="secondary" data-customer-view="table" aria-pressed="false">جدول</button>
           </div>`
@@ -494,7 +488,7 @@ function renderInvoice(invoice, saved, lines) {
     ${invoice.is_return && invoice.original_group_id ? `<p class="helper">مرجع البيع الأصلي ${esc(invoice.originalNumber || 'بانتظار رقم المحاسب')}</p>` : ''}
     ${invoice.needs_reprice ? `<p class="finance-warning" data-screen-only>الصافي المعتمد حاليًا ${esc(money(saved.total))}. ${invoice.repricing ? 'راجع كل الأسعار والخصم. يحلّ الصافي الجديد محل السابق عند الاعتماد.' : 'تُعرض النسخة المعتمدة السابقة لحين اعتماد التسليم الإضافي.'}</p>` : invoice.source_changed ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد بعد الاعتماد. تُعرض النسخة المعتمدة.</p>' : ''}
     ${!locked && !invoice.repricing && saved && saved.source_revision !== invoice.revision ? '<p class="finance-warning" data-screen-only>تغيّرت بيانات الجرد منذ المسودة. أعد تسعير البنود.</p>' : ''}
-    ${!locked && !invoice.party_id && !invoice.cash_customer ? '<p class="finance-warning" data-screen-only>اربط الزبون من تعديل المجموعة في سجل المبيعات قبل الاعتماد.</p>' : ''}
+    ${!locked && !invoice.party_id && !invoice.cash_customer ? '<p class="finance-warning" data-screen-only>اربط العميل من تعديل المجموعة في سجل المبيعات قبل الاعتماد.</p>' : ''}
     <div class="finance-fields">
       <label>رقم فاتورة المحاسب ${
         locked
@@ -531,8 +525,8 @@ function renderInvoice(invoice, saved, lines) {
         const price = locked ? line.price : prices.get(line.id);
         return [
           `<div class="finance-line-item">${url ? `<img src="${esc(url)}" width="48" height="48" alt="" loading="lazy">` : ''}<div><strong>${esc(line.material)}</strong><span class="helper">${esc([line.color_code, line.color_name].filter(Boolean).join(' · '))}</span></div></div>`,
-          `${quantityFormat.format(line.quantity)} ${esc(unitLabel(line.unit))}`,
-          quantityFormat.format(line.rolls),
+          `${quantity(line.quantity)} ${esc(unitLabel(line.unit))}`,
+          quantity(line.rolls),
           locked
             ? esc(money(price))
             : `<input data-price data-id="${esc(line.id)}" data-index="${index}" data-quantity="${esc(line.quantity)}"
@@ -779,10 +773,8 @@ function addPrintDetails(copy, lines) {
 
   const summary = document.createElement('p');
   summary.className = 'finance-print-quantities';
-  const totals = [...quantities].map(
-    ([unit, value]) => `${quantityFormat.format(value)} ${unitLabel(unit)}`,
-  );
-  summary.textContent = `إجمالي الكمية: ${totals.join(' · ')} · ${quantityFormat.format(rolls)} توب`;
+  const totals = [...quantities].map(([unit, value]) => `${quantity(value)} ${unitLabel(unit)}`);
+  summary.textContent = `إجمالي الكمية: ${totals.join(' · ')} · ${quantity(rolls)} توب`;
   table.parentElement.after(summary);
 }
 

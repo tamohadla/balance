@@ -1,11 +1,11 @@
+import { DATE_LOCALE, formatNumber } from '../core/format.js';
 import { escapeHtml as esc, materialLabel } from '../core/text-utils.js';
 import { STATUS, statusOf, totalRolls } from '../orders-model.js';
-const dateFormat = new Intl.DateTimeFormat('ar-EG', {
+const dateFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 });
-const number = new Intl.NumberFormat('en-US');
 export function orderReference(id) {
   return String(id).slice(0, 8).toUpperCase();
 }
@@ -18,7 +18,7 @@ function date(ts) {
 }
 function badge(order) {
   if (order.customer_request_id && !order.customer_id)
-    return '<span class="order-status draft">بانتظار اعتماد الزبون</span>';
+    return '<span class="order-status draft">بانتظار اعتماد العميل</span>';
   const state = statusOf(order);
   return `<span class="order-status ${STATUS[state] ? state : 'unknown'}">${esc(STATUS[state] || 'حالة أخرى')}</span>`;
 }
@@ -49,7 +49,7 @@ export function orderCards(visible, itemCache, getThumbnailImageUrl) {
   return visible
     .map((o) => {
       const lines = o.customer_order_lines || [];
-      return `<article class="order-card"><div class="order-card-top"><span class="order-reference">#${esc(reference(o.id))}</span>${badge(o)}</div><div class="order-card-body"><div class="customer-row"><span class="customer-avatar" aria-hidden="true">${esc((o.customer_name || 'ع').trim().slice(0, 1))}</span><div><h2>${esc(o.customer_name || 'عميل بدون اسم')}</h2><p><bdi>${esc(o.customer_phone || 'لا يوجد رقم هاتف')}</bdi></p></div></div><p class="order-card-date">${esc(date(o.created_at))}</p><div class="order-preview" data-preview="${esc(o.id)}" aria-label="صور خامات الطلب">${orderPreview(lines, itemCache, getThumbnailImageUrl)}</div><div class="order-totals"><span><strong>${number.format(lines.length)}</strong> صنف</span><span><strong>${number.format(totalRolls(lines))}</strong> ثوب</span></div>${o.note ? `<p class="order-note" title="${esc(o.note)}">${esc(o.note)}</p>` : ''}</div><footer class="order-card-footer"><button class="o-button" data-open="${esc(o.id)}" aria-label="عرض طلب ${esc(o.customer_name || 'العميل')}">عرض الطلب <span aria-hidden="true">←</span></button></footer></article>`;
+      return `<article class="order-card"><div class="order-card-top"><span class="order-reference">#${esc(reference(o.id))}</span>${badge(o)}</div><div class="order-card-body"><div class="customer-row"><span class="customer-avatar" aria-hidden="true">${esc((o.customer_name || 'ع').trim().slice(0, 1))}</span><div><h2>${esc(o.customer_name || 'عميل بدون اسم')}</h2><p><bdi>${esc(o.customer_phone || 'لا يوجد رقم هاتف')}</bdi></p></div></div><p class="order-card-date">${esc(date(o.created_at))}</p><div class="order-preview" data-preview="${esc(o.id)}" aria-label="صور خامات الطلب">${orderPreview(lines, itemCache, getThumbnailImageUrl)}</div><div class="order-totals"><span><strong>${formatNumber(lines.length)}</strong> صنف</span><span><strong>${formatNumber(totalRolls(lines))}</strong> توب</span></div>${o.note ? `<p class="order-note" title="${esc(o.note)}">${esc(o.note)}</p>` : ''}</div><footer class="order-card-footer"><button class="o-button" data-open="${esc(o.id)}" aria-label="عرض طلب ${esc(o.customer_name || 'العميل')}">عرض الطلب <span aria-hidden="true">←</span></button></footer></article>`;
     })
     .join('');
 }
@@ -93,10 +93,10 @@ export function orderDetails(
             ? `<div class="product-photo">${image}</div>`
             : `<button class="product-photo" data-photo="${esc(url)}" aria-label="تكبير صورة ${esc(it.item_name || 'الخامة')}">${image}</button>`;
         }
-        return `<div class="line-product">${photo}<div><h4>${esc(it ? materialLabel(it) : 'مادة غير متاحة')}</h4><p>كود اللون: <bdi>${esc(it?.color_code || '—')}</bdi><br>${esc(it?.color_name || '')}</p></div><div class="line-quantity"><strong>${number.format(Number(line.qty_rolls) || 0)}</strong><span>ثوب</span></div></div>`;
+        return `<div class="line-product">${photo}<div><h4>${esc(it ? materialLabel(it) : 'مادة غير متاحة')}</h4><p>كود اللون: <bdi>${esc(it?.color_code || '—')}</bdi><br>${esc(it?.color_name || '')}</p></div><div class="line-quantity"><strong>${formatNumber(Number(line.qty_rolls) || 0)}</strong><span>توب</span></div></div>`;
       })
       .join('') || '<p class="subtle">لا توجد أصناف في هذا الطلب.</p>'
-  }<div class="detail-total"><span>إجمالي الأثواب المطلوبة</span><strong>${number.format(totalRolls(currentLines))} ثوب</strong></div></div>`;
+  }<div class="detail-total"><span>إجمالي الأتواب المطلوبة</span><strong>${formatNumber(totalRolls(currentLines))} توب</strong></div></div>`;
   if (customerView) return snapshot;
   return `${snapshot}<p class="workflow-note">${order.sales_group_id ? `<a href="./sales-review.html?group=${encodeURIComponent(order.sales_group_id)}" target="_blank" rel="noopener">عرض المبيعات المرتبطة بالطلب ←</a><br>` : ''}${statusOf(order) === 'executed' ? 'الطلبات القديمة قد تكون محوّلة فقط. راجع سجل المبيعات للتحقق من الكميات المسجلة.' : 'يبقى حجز الطلب قائمًا حتى حفظ الكميات الفعلية في المبيعات.'}</p>`;
 }

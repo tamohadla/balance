@@ -1,3 +1,4 @@
+import { formatDateTime } from './core/format.js';
 import { ROLE_LABELS, pageEditorValues, encodePagePermissions } from './permissions.js';
 import { PAGE_GROUPS, SENSITIVE_ACTIONS } from './page-catalog.js';
 import { supabase } from './supabaseClient.js';
@@ -29,9 +30,7 @@ let hasMoreUsers = false,
   hasMoreEvents = false;
 const names = new Map();
 const date = (value) =>
-  value
-    ? new Date(value).toLocaleString('ar', { dateStyle: 'medium', timeStyle: 'short' })
-    : 'لم يدخل بعد';
+  value ? formatDateTime(value, { dateStyle: 'medium', timeStyle: 'short' }) : 'لم يدخل بعد';
 function message(text, error = false, id = 'pageMessage') {
   $(id).textContent = text;
   $(id).toggleAttribute('data-error', error);
@@ -154,8 +153,7 @@ async function showActivity(user) {
       for (const entry of entries.slice(shown, shown + count)) {
         const li = document.createElement('li');
         li.textContent =
-          new Date(entry.time).toLocaleString('ar-EG', {
-            timeZone: 'Africa/Cairo',
+          formatDateTime(entry.time, {
             dateStyle: 'medium',
             timeStyle: 'short',
           }) +

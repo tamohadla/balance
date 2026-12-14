@@ -250,11 +250,11 @@ $('btnSave').addEventListener('click', async () => {
     const hasAny = r.actualMain !== null || r.actualRolls !== null;
     if (!hasAny) continue;
     if (r.actualMain === null || r.actualRolls === null)
-      return setMsg(msg, 'يجب إدخال الفعلي (رئيسية + أثواب) معاً لأي مادة', false);
+      return setMsg(msg, 'يجب إدخال الفعلي (رئيسية + أتواب) معاً لأي مادة', false);
     if (!Number.isFinite(r.actualMain) || r.actualMain < 0 || r.actualRolls < 0)
       return setMsg(msg, 'أدخل كميات فعلية صحيحة وغير سالبة', false);
     if (!Number.isInteger(r.actualRolls))
-      return setMsg(msg, 'الأثواب الفعلية يجب أن تكون عدد صحيح', false);
+      return setMsg(msg, 'الأتواب الفعلية يجب أن تكون عدد صحيح', false);
 
     const diffMain = r.actualMain - r.balMain;
     const diffRolls = r.actualRolls - r.balRolls;

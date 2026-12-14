@@ -6,7 +6,7 @@ export function reconciliationError(error) {
     return 'تغيّر الرصيد منذ تحميل الجرد. حدّث الأرصدة وراجع الكميات الفعلية ثم أعد الاعتماد.';
   if (message.includes('RECON_REQUEST_CONFLICT'))
     return 'تعارضت محاولة الحفظ. راجع سجل التسويات قبل المحاولة مجددًا.';
-  if (message.includes('INVALID_RECON')) return 'راجع الكميات: الفعلي غير سالب، والأثواب عدد صحيح.';
+  if (message.includes('INVALID_RECON')) return 'راجع الكميات: الفعلي غير سالب، والأتواب عدد صحيح.';
   if (message.includes('RECON_ACCESS_DENIED')) return 'لا تملك صلاحية اعتماد التسويات.';
   return message || 'لم نتأكد من الحفظ. استخدم استكمال التسوية للتحقق دون تكرار.';
 }

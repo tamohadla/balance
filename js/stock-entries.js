@@ -43,7 +43,7 @@ export function entryError(error) {
     return 'عدّل مستخدم آخر هذه المجموعة. أعد تحميلها وراجع أحدث البيانات قبل المحاولة.';
   if (m.includes('ENTRY_REQUEST_CONFLICT'))
     return 'تعذرت إعادة استخدام طلب الحفظ. راجع السجل للتأكد من نتيجة المحاولة السابقة.';
-  if (m.includes('INVALID_ENTRY_PARTY')) return 'اختر زبونًا أو موردًا صالحًا من نتائج البحث.';
+  if (m.includes('INVALID_ENTRY_PARTY')) return 'اختر عميلًا أو موردًا صالحًا من نتائج البحث.';
   if (m.includes('INVALID_ENTRY'))
     return 'تحقق من المواد والتواريخ والكميات. لم تُحفظ أي بنود من هذه المحاولة.';
   if (m.includes('ACCESS_DENIED') || m.includes('row-level security'))

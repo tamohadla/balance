@@ -20,7 +20,7 @@ test('account editor matches navigation order and has explicit page and action c
     'المبيعات',
     'الحسابات',
     'الطلبات',
-    'الزبائن والموردون',
+    'العملاء والموردون',
     'التسويات',
     'أدوات واستيراد',
     'العمليات الحساسة',

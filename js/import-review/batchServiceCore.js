@@ -50,7 +50,7 @@ function prepareLines(lines, batchId) {
       (String(row.raw_qty_primary ?? '').trim() && quantity === null) ||
       (String(row.raw_date ?? '').trim() && date === null)
     ) {
-      throw new Error(`السطر ${index + 1}: تحقق من التاريخ والكمية وعدد الأثواب الصحيح.`);
+      throw new Error(`السطر ${index + 1}: تحقق من التاريخ والكمية وعدد الأتواب الصحيح.`);
     }
     return {
       batch_id: batchId,

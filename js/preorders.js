@@ -1,3 +1,4 @@
+import { formatNumber } from './core/format.js';
 import { canCreateOrder, allowed } from './permissions.js';
 import { exportElementToPng } from './ui/image-export.js';
 import {
@@ -23,7 +24,6 @@ import { quantity, cleanCart, cartTotals, filterCatalog, stockIssues } from './p
 const access = await requireAccess();
 const canWrite = canCreateOrder(access.member);
 const KEY = `adlatex_order_cart_v2:${access.user.id}`;
-const num = new Intl.NumberFormat('en-US');
 let state = {
   cart: {},
   customer: { name: '', phone: '', note: '' },
@@ -56,10 +56,10 @@ function msg(text = '', error = false, target = 'shopMsg') {
 function errorText(error) {
   const messages = {
     ORDER_ACCESS_DENIED: 'حسابك لا يملك صلاحية إنشاء طلب. تواصل مع المدير.',
-    INVALID_CUSTOMER: 'راجع بيانات الزبون.',
+    INVALID_CUSTOMER: 'راجع بيانات العميل.',
     INVALID_CUSTOMER_REQUEST:
-      'طلب إضافة الزبون لم يعد صالحًا. اختر زبونًا آخر أو أرسل طلبًا جديدًا.',
-    INVALID_LINES: 'راجع الكميات: من 1 إلى 100,000 ثوب لكل صنف، وبحد أقصى 500 صنف.',
+      'طلب إضافة العميل لم يعد صالحًا. اختر عميلًا آخر أو أرسل طلبًا جديدًا.',
+    INVALID_LINES: 'راجع الكميات: من 1 إلى 100,000 توب لكل صنف، وبحد أقصى 500 صنف.',
     ITEM_UNAVAILABLE: 'إحدى الخامات أصبحت موقوفة أو غير متاحة. حدّث الخامات وراجع السلة.',
     ORDER_REQUEST_CONFLICT: 'تعارض في محاولة الحفظ. لا تكرر الطلب؛ تواصل مع المدير برقم المحاولة.',
   };
@@ -123,7 +123,7 @@ function categories() {
     subs.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
   $('filterSub').value = filters.sub;
   $('catalogTotal').textContent =
-    `${num.format(items.filter((i) => i.is_active).length)} خامة ولون`;
+    `${formatNumber(items.filter((i) => i.is_active).length)} خامة ولون`;
 }
 function renderCatalog() {
   if (!loaded) return;
@@ -131,7 +131,7 @@ function renderCatalog() {
     visible = rows.slice(0, limit);
   $('productGrid').innerHTML = productCards(visible, state.cart, locked(), getThumbnailImageUrl);
   $('productGrid').setAttribute('aria-busy', 'false');
-  $('resultCount').textContent = `عرض ${visible.length} من ${num.format(rows.length)} خامة ولون`;
+  $('resultCount').textContent = `عرض ${visible.length} من ${formatNumber(rows.length)} خامة ولون`;
   $('loadMore').hidden = visible.length >= rows.length;
   $('emptyCatalog').hidden = !!rows.length;
   const active =
@@ -149,8 +149,8 @@ function refreshCart() {
   const total = cartTotals(state.cart);
   $('basketCount').textContent = total.items;
   $('selectedCount').textContent = total.items;
-  $('basketRolls').textContent = num.format(total.rolls);
-  $('mobileTotal').textContent = `${num.format(total.rolls)} ثوب`;
+  $('basketRolls').textContent = formatNumber(total.rolls);
+  $('mobileTotal').textContent = `${formatNumber(total.rolls)} توب`;
   $('mobileCount').textContent = total.items ? `${total.items} صنف في سلتك` : 'السلة فارغة';
   $('reviewOrder').disabled = !loaded || !total.items || locked();
   $('mobileReview').disabled = !loaded || !total.items || locked();
@@ -173,7 +173,7 @@ function setQuantity(id, value) {
   if (locked()) return;
   const qty = quantity(value);
   if (qty === null) {
-    msg('أدخل عدد أثواب صحيحًا من 0 إلى 100,000.', true);
+    msg('أدخل عدد أتواب صحيحًا من 0 إلى 100,000.', true);
     renderCatalog();
     return;
   }
@@ -236,7 +236,7 @@ function renderCheckoutLines() {
     totals = cartTotals(state.cart);
   $('checkoutLines').innerHTML = checkoutLines(entries, itemMap, locked(), getThumbnailImageUrl);
   $('checkoutCount').textContent = `${totals.items} صنف`;
-  $('checkoutRolls').textContent = `${num.format(totals.rolls)} ثوب`;
+  $('checkoutRolls').textContent = `${formatNumber(totals.rolls)} توب`;
   const issues = stockIssues(state.cart, itemMap),
     unavailable = issues.some((l) => !l.item?.is_active);
   $('stockWarning').hidden = !issues.length;
@@ -317,7 +317,7 @@ async function saveRequest() {
       throw new Error('LOCAL_STORAGE');
     checkout.close();
     $('successText').textContent =
-      `${saved.customer.name} · ${saved.lines.length} صنف · ${num.format(saved.lines.reduce((n, l) => n + l.qty_rolls, 0))} ثوب`;
+      `${saved.customer.name} · ${saved.lines.length} صنف · ${formatNumber(saved.lines.reduce((n, l) => n + l.qty_rolls, 0))} توب`;
     $('viewSavedOrder').href = `./orders.html?id=${encodeURIComponent(saved.id)}`;
     msg('', false, 'exportMsg');
     $('successDialog').showModal();
@@ -351,7 +351,7 @@ async function submit(event) {
   if (locked()) return;
   const customer = { ...state.customer, note: $('customerNote').value.trim() };
   if (!customer.id && !customer.requestId && !customer.cash) {
-    msg('اختر زبونًا من نتائج البحث أو اضغط «زبون نقدي».', true, 'checkoutMsg');
+    msg('اختر عميلًا من نتائج البحث أو اضغط «عميل نقدي».', true, 'checkoutMsg');
     return;
   }
   const lines = Object.entries(state.cart).map(([item_id, qty_rolls]) => ({ item_id, qty_rolls }));
@@ -515,7 +515,7 @@ function showCustomerSelection() {
   $('customerResults').replaceChildren();
   const { id, requestId, cash, name } = state.customer;
   $('customerSelection').textContent =
-    id || requestId || cash ? name + (requestId ? ' · بانتظار اعتماد الزبون' : '') : '';
+    id || requestId || cash ? name + (requestId ? ' · بانتظار اعتماد العميل' : '') : '';
 }
 
 async function refreshPendingCustomers() {
@@ -532,7 +532,7 @@ async function refreshPendingCustomers() {
 $('cashCustomer').addEventListener('click', () => {
   if (locked()) return;
   clearTimeout(customerSearchTimer);
-  const customer = { cash: true, name: 'زبون نقدي', phone: '', note: $('customerNote').value };
+  const customer = { cash: true, name: 'عميل نقدي', phone: '', note: $('customerNote').value };
   if (persist({ ...state, customer })) {
     $('customerName').value = '';
     showCustomerSelection();
@@ -553,7 +553,7 @@ async function loadCustomerOptions(pending) {
         .limit(30)
     : await supabase.rpc('search_order_customers', { p_search: $('customerName').value.trim() });
   if (version !== customerSearchVersion || !checkout.open || locked()) return;
-  results.textContent = error ? 'تعذر البحث عن الزبائن.' : '';
+  results.textContent = error ? 'تعذر البحث عن العملاء.' : '';
   if (error) return;
   if (!data.length) results.textContent = 'لا توجد نتائج.';
   for (const customer of data) {

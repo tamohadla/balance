@@ -33,7 +33,7 @@ function color(line, view) {
 }
 
 function measures(amount, view, count) {
-  const values = [['ثوب', amount.rolls]];
+  const values = [['توب', amount.rolls]];
   if (count) values.unshift(count);
   for (const [unit, value] of amount.u) values.push([view.unitLabel(unit) || 'وحدة', value]);
   return `<dl class="report-card-measures">${values
@@ -42,7 +42,7 @@ function measures(amount, view, count) {
 }
 
 function movementAmount(line, view) {
-  return `<span><bdi>${view.fmt(view.getRolls(line))}</bdi> ثوب · <bdi>${view.fmt(view.getMain(line))}</bdi> ${view.unitLabel(view.unit(line)) || 'وحدة'}</span>`;
+  return `<span><bdi>${view.fmt(view.getRolls(line))}</bdi> توب · <bdi>${view.fmt(view.getMain(line))}</bdi> ${view.unitLabel(view.unit(line)) || 'وحدة'}</span>`;
 }
 
 function card(row, index, view, info) {
@@ -136,7 +136,7 @@ function aggregateDetails(row, view) {
         .map(([, value]) => `<span><bdi>${view.fmt(value)}</bdi> وحدة</span>`)
         .join('');
       return `<div${style}><strong>${label}</strong>
-      <span><bdi>${view.fmt(rolls)}</bdi> ثوب</span>
+      <span><bdi>${view.fmt(rolls)}</bdi> توب</span>
       <span><bdi>${view.fmt(units.get('kg'))}</bdi> كغ</span>
       <span><bdi>${view.fmt(units.get('m'))}</bdi> متر</span>${extra}
     </div>`;

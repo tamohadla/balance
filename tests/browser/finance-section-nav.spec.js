@@ -7,7 +7,7 @@ test('finance tabs keep their RTL order and mark the current route', async ({ pa
   await page.goto('/finance-invoices.html');
   const nav = page.getByRole('navigation', { name: 'صفحات الحسابات' });
   const links = nav.getByRole('link');
-  const labels = ['تدقيق الفواتير', 'حسابات الزبائن', 'الفواتير المالية'];
+  const labels = ['تدقيق الفواتير', 'حسابات العملاء', 'الفواتير المالية'];
   const navPosition = () =>
     nav.evaluate((element) => ({
       belowTitle: element.previousElementSibling.matches('.stock-heading'),

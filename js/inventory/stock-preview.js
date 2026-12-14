@@ -10,7 +10,7 @@ export function inventoryPreviewHtml(
       const orders = preordersByItem.get(String(row.id));
       const orderCount = Number(orders?.count || 0);
       const reserved = Number(orders?.totalRolls || 0);
-      const orderText = orderCount ? `${orderCount} طلب · ${reserved} ثوب محجوز` : 'لا توجد طلبات';
+      const orderText = orderCount ? `${orderCount} طلب · ${reserved} توب محجوز` : 'لا توجد طلبات';
       const color = [row.color_code, row.color_name].filter(Boolean).join(' · ') || '—';
       return `<article>
       ${image ? `<img src="${esc(image)}" alt="">` : '<div class="photo-placeholder">بدون صورة</div>'}
@@ -20,8 +20,8 @@ export function inventoryPreviewHtml(
       </div>
       <div class="metrics">
         <div><span class="metric-label">الكمية</span><bdi>${Number(row.balance_main || 0).toFixed(3)}</bdi><small>${esc(unitLabel(row.unit_type))}</small></div>
-        <div><span class="metric-label">الرصيد</span><bdi>${Number(row.balance_rolls || 0)}</bdi><small>ثوب</small></div>
-        <div class="orders"><span class="metric-label">الطلبات</span><span>${orderText}</span><small>المتبقي بعد الطلبات <bdi>${Number(row.balance_after_orders ?? row.balance_rolls ?? 0)}</bdi> ثوب</small></div>
+        <div><span class="metric-label">الرصيد</span><bdi>${Number(row.balance_rolls || 0)}</bdi><small>توب</small></div>
+        <div class="orders"><span class="metric-label">الطلبات</span><span>${orderText}</span><small>المتبقي بعد الطلبات <bdi>${Number(row.balance_after_orders ?? row.balance_rolls ?? 0)}</bdi> توب</small></div>
       </div>
     </article>`;
     })

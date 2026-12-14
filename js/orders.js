@@ -1,3 +1,4 @@
+import { formatNumber } from './core/format.js';
 import { saleLabel } from './sale-reference.js';
 import { exportElementToPng } from './ui/image-export.js';
 import { mountOrderLineEditor } from './orders/line-editor.js';
@@ -36,7 +37,6 @@ let current = null,
   loaded = false;
 const service = createOrderService(supabase);
 const { itemCache, itemsByIds, fetchAllOrders, fetchLines, freshOrder, mutate } = service;
-const number = new Intl.NumberFormat('en-US');
 function message(text = '', error = false, target = 'msg') {
   const el = $(target);
   el.textContent = text;
@@ -67,8 +67,8 @@ function updateStats() {
     ['pending_sale', 'PendingSale'],
     ['executed', 'Executed'],
   ]) {
-    $('stat' + key).textContent = number.format(counts[state]);
-    $('count' + key).textContent = number.format(counts[state]);
+    $('stat' + key).textContent = formatNumber(counts[state]);
+    $('count' + key).textContent = formatNumber(counts[state]);
   }
 }
 function render() {
@@ -78,7 +78,7 @@ function render() {
   page = Math.min(page, pages);
   const visible = rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   $('resultCount').textContent = rows.length
-    ? `عرض ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, rows.length)} من ${number.format(rows.length)} طلب`
+    ? `عرض ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, rows.length)} من ${formatNumber(rows.length)} طلب`
     : 'لا توجد طلبات للعرض';
   $('pageInfo').textContent = `${page} / ${pages}`;
   $('prevPage').disabled = page <= 1;

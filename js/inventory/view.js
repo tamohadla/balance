@@ -1,3 +1,4 @@
+import { formatDate, formatDateTime, formatNumber } from '../core/format.js';
 import { saleLink } from '../sale-reference.js';
 import { stockTotals } from '../inventory-model.js';
 
@@ -34,7 +35,7 @@ export function createInventoryView({
 
     const parts = [];
     parts.push(`إجمالي المواد: ${totalItems}`);
-    parts.push(`إجمالي عدد الأثواب: ${parseInt(totalRolls || 0, 10)}`);
+    parts.push(`إجمالي عدد الأتواب: ${parseInt(totalRolls || 0, 10)}`);
 
     if (Math.abs(totalKg) > 1e-9)
       parts.push(`إجمالي الكمية: ${Number(totalKg || 0).toFixed(3)} كغ`);
@@ -52,10 +53,10 @@ export function createInventoryView({
     return parts.join(' | ');
   }
 
-  function formatDate(ts) {
+  function formatStamp(ts) {
     if (!ts) return '-';
     try {
-      return new Date(ts).toLocaleString('ar-EG');
+      return formatDateTime(ts);
     } catch {
       return ts;
     }
@@ -74,8 +75,8 @@ export function createInventoryView({
 
     return `
     <div class="orders-cell">
-      <div>رصيد بعد الطلبات : <strong>${row.balance_after_orders}</strong> توب</div>
-      <div>إجمالي الطلبات : <strong>${info.totalRolls}</strong> توب / <strong>${info.count}</strong> طلبات</div>
+      <div>رصيد بعد الطلبات: <strong>${row.balance_after_orders}</strong> توب</div>
+      <div>إجمالي الطلبات: <strong>${info.totalRolls}</strong> توب / <strong>${info.count}</strong> طلبات</div>
     </div>
   `;
   }
@@ -145,14 +146,14 @@ export function createInventoryView({
     const totals = stockTotals(rows);
     return [
       ['المواد المعروضة', totals.items],
-      ['رصيد الأثواب', totals.rolls],
-      ['طلبات قائمة / أثواب', totals.reserved],
+      ['رصيد الأتواب', totals.rolls],
+      ['طلبات قائمة / أتواب', totals.reserved],
       ['الرصيد بالكيلو', totals.kg],
       ['الرصيد بالمتر', totals.m],
     ]
       .map(
         ([label, value]) =>
-          `<div><span>${label}</span><strong>${Number(value).toLocaleString('en-US', { maximumFractionDigits: 3 })}</strong></div>`,
+          `<div><span>${label}</span><strong>${formatNumber(value)}</strong></div>`,
       )
       .join('');
   }
@@ -171,7 +172,7 @@ export function createInventoryView({
       const deltaRolls = Number(m.qty_rolls_in || 0) - Number(m.qty_rolls_out || 0);
       const html = `
         <tr>
-          <td>${escapeHtml(m.move_date ? new Date(m.move_date).toLocaleDateString('ar-EG', { timeZone: 'UTC' }) : '—')}</td>
+          <td>${escapeHtml(m.move_date ? formatDate(m.move_date, { timeZone: 'UTC' }) : '—')}</td>
           <td>${m.entry_group_id ? `<a href="${m.type === 'purchase' ? 'purchases' : 'sales'}-review.html?group=${encodeURIComponent(m.entry_group_id)}">${escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))} ←</a>` : escapeHtml((m.qty_main_in < 0 || m.qty_main_out < 0) && m.type !== 'adjustment' ? (m.type === 'sale' ? 'مرتجع مبيعات' : 'مرتجع مشتريات') : moveTypeLabel(m.type))}</td>
           <td>${escapeHtml(m.stock_entry_groups?.party_name || '—')}${m.stock_entry_groups?.sale_document ? '<div>' + saleLink(m.stock_entry_groups, canOpenSale, escapeHtml) + '</div>' : ''}</td>
           <td>${deltaMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))}</td>
@@ -195,7 +196,7 @@ export function createInventoryView({
       .map(
         (d) => `
     <tr>
-      <td>${escapeHtml(formatDate(d.created_at))}</td>
+      <td>${escapeHtml(formatStamp(d.created_at))}</td>
       <td>${escapeHtml(d.customer_name || '-')}</td>
       <td>${parseInt(d.qty_rolls || 0, 10)}</td>
       <td>${d.status === 'pending_sale' ? 'بانتظار المبيعات' : d.status === 'confirmed' ? 'مؤكد' : 'مسودة'}</td>

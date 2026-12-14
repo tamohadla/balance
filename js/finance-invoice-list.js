@@ -1,3 +1,4 @@
+import { formatNumber } from './core/format.js';
 import { escapeHtml as esc } from './shared.js';
 
 const summaries = [
@@ -20,7 +21,7 @@ export function invoiceWorkspace(states) {
     <div class="invoice-list-summary" role="group" aria-label="ملخص حالات الفواتير">
       ${summaries.map(([key, label]) => `<button type="button" data-invoice-status="${key}" aria-pressed="false"><strong>—</strong><span>${label}</span></button>`).join('')}
     </div>
-    <input type="search" name="search" aria-label="بحث في الفواتير" placeholder="رقم الفاتورة أو الزبون أو المرجع">
+    <input type="search" name="search" aria-label="بحث في الفواتير" placeholder="رقم الفاتورة أو العميل أو المرجع">
     <div class="invoice-list-filters">
       <label>الأرشيف<select id="financeArchiveScope" name="archive">
         <option value="active">النشطة</option><option value="archived">المؤرشفة</option><option value="all">الكل</option>
@@ -48,15 +49,13 @@ export function updateInvoiceSummary(content, invoices, selected, count, view) {
     const key = button.dataset.invoiceStatus;
     button.setAttribute('aria-pressed', String(key === selected));
     button.querySelector('strong').textContent = invoices
-      ? invoices
-          .filter((invoice) => matchesInvoiceStatus(invoice, key))
-          .length.toLocaleString('ar-EG')
+      ? formatNumber(invoices.filter((invoice) => matchesInvoiceStatus(invoice, key)).length)
       : '—';
   }
   for (const button of content.querySelectorAll('[data-invoice-view]'))
     button.setAttribute('aria-pressed', String(button.dataset.invoiceView === view));
   content.querySelector('#invoice-result-count').textContent =
-    count == null ? '' : count.toLocaleString('ar-EG') + ' فاتورة';
+    count == null ? '' : formatNumber(count) + ' فاتورة';
 }
 
 export function invoiceCards(rows, { customerName, serial, states, money, actionLabel }) {

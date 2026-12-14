@@ -1,3 +1,4 @@
+import { formatDate } from '../core/format.js';
 import { supabase } from '../supabaseClient.js';
 
 export function bindOriginalPicker(container, type, getParty, choose) {
@@ -39,7 +40,7 @@ export function bindOriginalPicker(container, type, getParty, choose) {
       button.textContent = [
         row.sale_document?.number || row.id.slice(0, 8),
         row.note,
-        row.sale_document?.day || new Date(row.created_at).toLocaleDateString('ar-EG'),
+        row.sale_document?.day || formatDate(row.created_at),
       ]
         .filter(Boolean)
         .join(' · ');

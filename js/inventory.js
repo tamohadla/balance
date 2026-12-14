@@ -1,3 +1,4 @@
+import { formatTime } from './core/format.js';
 import { createActionMenu } from './ui/action-menu.js';
 import { selectInventoryRows, categoryOptions, buildPreordersState } from './inventory/model.js';
 import { createInventoryView } from './inventory/view.js';
@@ -215,7 +216,7 @@ async function saveSingleItemAdjustment() {
   const actualRollsRaw = $('adjustActualRolls').value;
 
   if (actualMainRaw === '' || actualRollsRaw === '') {
-    return setMsg($('adjustMsg'), 'يجب إدخال الفعلي (رئيسية + أثواب) معاً لأي مادة', false);
+    return setMsg($('adjustMsg'), 'يجب إدخال الفعلي (رئيسية + أتواب) معاً لأي مادة', false);
   }
 
   const actualMain = Number(actualMainRaw);
@@ -223,7 +224,7 @@ async function saveSingleItemAdjustment() {
   if (!Number.isFinite(actualMain) || actualMain < 0 || actualRolls < 0)
     return setMsg($('adjustMsg'), 'أدخل كميات فعلية صحيحة وغير سالبة', false);
   if (!Number.isInteger(actualRolls))
-    return setMsg($('adjustMsg'), 'الأثواب الفعلية يجب أن تكون عدد صحيح', false);
+    return setMsg($('adjustMsg'), 'الأتواب الفعلية يجب أن تكون عدد صحيح', false);
 
   const balMain = Number(adjustCurrentItem.balance_main || 0);
   const balRolls = Number(adjustCurrentItem.balance_rolls || 0);
@@ -330,7 +331,7 @@ async function loadData() {
     initialViewPending = false;
     applyFiltersAndRender();
     setMsg(msg, '', true);
-    $('lastStockUpdate').textContent = 'آخر تحديث: ' + new Date().toLocaleTimeString('ar-EG');
+    $('lastStockUpdate').textContent = 'آخر تحديث: ' + formatTime(new Date());
   } catch (ex) {
     setMsg(msg, 'تعذر تحديث البيانات. ' + explainSupabaseError(ex), false);
   } finally {

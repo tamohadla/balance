@@ -231,7 +231,7 @@ for (const [pageName, kind] of [
       await page.locator('#downloadCsv').click();
       const csv = await page.evaluate(() => window.reportCsv);
       expect(csv).toContain(
-        mode === 'groups' ? 'رقم المجموعة' : mode === 'items' ? 'إجمالي الأثواب' : 'صافي الأثواب',
+        mode === 'groups' ? 'رقم المجموعة' : mode === 'items' ? 'إجمالي الأتواب' : 'صافي الأتواب',
       );
       const tab = page.context().waitForEvent('page');
       await page.locator('#print').click();
