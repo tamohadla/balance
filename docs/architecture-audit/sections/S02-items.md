@@ -136,7 +136,6 @@ flowchart LR
 - [DEC-005](../17-decision-register.md#dec-005)
 - [DEC-010](../17-decision-register.md#dec-010)
 - [DEC-014](../17-decision-register.md#dec-014)
-- معنى "التشكيلات" (BP-08)
 
 ## 15. أثر القرارات المحتملة على بقية النظام
 
