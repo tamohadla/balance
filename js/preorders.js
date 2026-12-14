@@ -667,7 +667,9 @@ for (const root of [$('productGrid'), $('checkoutLines')]) {
   root.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && e.target.matches('[data-qty]')) {
       e.preventDefault();
-      setQuantity(e.target.dataset.qty, e.target.value);
+      // Leaving the field commits it once through "change". Saving here as well re-rendered
+      // the focused field, and its removal fired "change" again in the middle of the render.
+      e.target.blur();
     }
   });
   root.addEventListener('change', (e) => {

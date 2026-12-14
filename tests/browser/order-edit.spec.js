@@ -69,3 +69,32 @@ test('the orders page sends line editing to the catalog', async ({ page }) => {
   await page.locator('#btnEditLines').click();
   await expect(page).toHaveURL(new RegExp(`preorders\\.html\\?edit=${orderId}`));
 });
+
+test('Enter in a quantity field saves it once without errors', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await mockBackend(page);
+  await page.goto('/preorders.html');
+  await page.locator(`[data-add="${item.id}"]`).click();
+  const qty = page.locator(`#productGrid [data-qty="${item.id}"]`);
+  await qty.fill('4');
+  await qty.press('Enter');
+  await expect(qty).toHaveValue('4');
+  await page.locator('#reviewOrder').click();
+  const line = page.locator(`#checkoutLines [data-qty="${item.id}"]`);
+  await line.fill('6');
+  await line.press('Enter');
+  await expect(line).toHaveValue('6');
+  await expect(page.locator('#checkoutDialog')).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        JSON.parse(
+          localStorage.getItem(
+            Object.keys(localStorage).find((k) => k.startsWith('adlatex_order_cart_v2')),
+          ),
+        ).cart,
+    ),
+  ).toEqual({ [item.id]: 6 });
+  expect(errors).toEqual([]);
+});
