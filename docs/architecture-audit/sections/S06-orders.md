@@ -14,11 +14,19 @@
 flowchart LR
   PO[preorders.html] -->|سلة localStorage| PJ[preorders.js] -->|create_employee_order / create_customer_draft_order| O[(customer_orders + lines)]
   OR[orders.html] --> OS[orders/service.mutate] -->|update/delete مباشر| O
-  OR -->|update_order_lines p_expected| O
+  OR -->|زر تعديل الأصناف: preorders.html?edit=id| PO
+  PJ -->|update_order_lines p_expected| O
   OR -->|localStorage ثم pending_sale| SA[sales.html]
   SA -->|complete_order_sale| O
   OP[order-preview.html] --> OS
 ```
+
+> **تغيير بعد الدراسة (2026-12-14، بطلب المالك):** أُلغي مودال تعديل الأصناف في `orders.html` (`orders/line-editor.js`).
+> زر «تعديل الأصناف والكميات» يفتح الآن الطلب في صفحة الطلب الجديد `preorders.html?edit=<id>`، كأنه طلب جديد.
+> هناك يضيف المستخدم أصنافًا أو يحذفها أو يغير الكميات، ثم يحفظ فوق الطلب القديم عبر نفس `update_order_lines` (بلا تعديل على القاعدة).
+> للتعديل سلة مستقلة في localStorage (`adlatex_order_edit_v1:<user>:<order>`)، فلا تتأثر سلة الطلب الجديد.
+> الأتواب المحجوزة للطلب نفسه لا تُحسب ضده في التوفر.
+> بقية تفاصيل هذا القسم تصف الحالة وقت الدراسة.
 
 انظر مخطط الحالات في [BP-07](../10-business-process-maps.md#bp-07-إنشاء-الطلبات-وتنفيذها).
 
@@ -27,7 +35,7 @@ flowchart LR
 - **الصفحات:** PG-27..PG-29.
 - **الوحدات:**
   - `preorders.js`, `preorders/{service,views}.js`, `preorders-model.js`
-  - `orders.js`, `orders/{service,views,line-editor}.js`, `orders-model.js`
+  - `orders.js`, `orders/{service,views}.js` (كان `line-editor.js`، أُزيل بعد الدراسة), `orders-model.js`
   - `order-preview.js`
 - **CSS:** `pages/preorders.css` (214 قاعدة، 54 hex)، `pages/orders.css`.
 

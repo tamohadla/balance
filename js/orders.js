@@ -1,7 +1,6 @@
 import { formatNumber } from './core/format.js';
 import { saleLabel } from './sale-reference.js';
 import { exportElementToPng } from './ui/image-export.js';
-import { mountOrderLineEditor } from './orders/line-editor.js';
 import { createOrderService } from './orders/service.js';
 import {
   orderCards,
@@ -19,6 +18,8 @@ import { statusOf, filterOrders, transferOrder, SALES_PREFILL_KEY } from './orde
 
 const access = await requireAccess();
 const canWrite = canManagePage(access.member, 'orders.html');
+// Lines are edited on the catalog page (preorders.html?edit=<id>), which needs its own access.
+const canEditLines = canWrite && canAccessPage(access.member, 'preorders.html');
 const canExecute =
   canManagePage(access.member, 'sales.html') && allowed(access.member, 'action_order_execute');
 const PAGE_SIZE = 12;
@@ -130,8 +131,15 @@ async function load() {
     itemCache.clear();
     updateStats();
     render();
-    const id = new URL(location.href).searchParams.get('id');
-    if (id && !dialog.open) await openOrder(id);
+    const url = new URL(location.href);
+    const id = url.searchParams.get('id');
+    if (id && !dialog.open) {
+      await openOrder(id);
+      if (url.searchParams.has('edited') && current?.id === id)
+        message('تم حفظ الأصناف والكميات.', false, 'detailMsg');
+      url.searchParams.delete('edited');
+      history.replaceState(null, '', url);
+    }
   } catch (error) {
     if (version !== loadVersion) return;
     message(`تعذر تحديث الطلبات. ${friendly(error)}`, true);
@@ -175,7 +183,7 @@ function setDetailActions(ready) {
   for (const id of ['btnEdit', 'btnEditLines', 'btnDelete', 'btnConfirm', 'btnExecute'])
     $(id).hidden = !canWrite;
   $('btnEditLines').hidden =
-    !canWrite || !current || !['draft', 'confirmed'].includes(statusOf(current));
+    !canEditLines || !current || !['draft', 'confirmed'].includes(statusOf(current));
   if (current) {
     const waiting = current.customer_request_id && !current.customer_id;
     $('btnConfirm').disabled ||= Boolean(waiting);
@@ -490,20 +498,9 @@ if (['draft', 'confirmed', 'pending_sale', 'executed'].includes(initialStatus)) 
   activeStatus = initialStatus;
   syncTabs();
 }
-mountOrderLineEditor({
-  $,
-  service,
-  canWrite,
-  getCurrent: () => current,
-  getCurrentLines: () => currentLines,
-  getCurrentItems: () => currentItems,
-  getBusy: () => busy,
-  setBusy: (value) => {
-    busy = value;
-  },
-  friendly,
-  openOrder,
-  message,
-  setDetailActions,
+$('btnEditLines').addEventListener('click', () => {
+  if (!canEditLines || busy || !current || !['draft', 'confirmed'].includes(statusOf(current)))
+    return;
+  location.href = `./preorders.html?edit=${encodeURIComponent(current.id)}`;
 });
 await load();
