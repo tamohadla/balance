@@ -5,7 +5,7 @@ import {
   bulkPreviewRows,
   renderBulkPreview,
   sheetRowsToBulkText,
-} from '../js/import-review/bulkItems.js';
+} from '../js/import-review/bulk-items.js';
 
 function fakeDocument() {
   const create = (tag) => ({

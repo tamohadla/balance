@@ -3,10 +3,10 @@
   position: relative;
   width: 100%;
 }
-.comboInput {
+.combo-input {
   width: 100%;
 }
-.comboPanel {
+.combo-panel {
   position: absolute;
   top: calc(100% + 6px);
   inset-inline: 0;
@@ -19,7 +19,7 @@
   z-index: var(--ui-z-dropdown);
   display: none;
 }
-.comboItem {
+.combo-item {
   padding: 10px 12px;
   cursor: pointer;
   display: flex;
@@ -27,25 +27,25 @@
   align-items: center;
   border-bottom: 1px solid var(--ui-gray-200);
 }
-.comboItem:last-child {
+.combo-item:last-child {
   border-bottom: none;
 }
-.comboItem:hover {
+.combo-item:hover {
   background: var(--ui-gray-100);
 }
-.comboMeta {
+.combo-meta {
   font-size: var(--ui-font-sm);
   color: var(--ui-gray-700);
 }
-.comboEmpty {
+.combo-empty {
   padding: 10px 12px;
   color: var(--ui-gray-700);
 }
-.smallBtn {
+.small-btn {
   padding: 8px 10px;
   font-size: var(--ui-font-base);
 }
-.itemPreview {
+.item-preview {
   width: 150px;
   height: 150px;
   border: 1px solid var(--ui-gray-300);
@@ -56,49 +56,49 @@
   justify-content: center;
   overflow: hidden;
 }
-.itemPreview img {
+.item-preview img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   display: block;
 }
-.itemPreview .ph {
+.item-preview .ph {
   color: #777;
   font-size: var(--ui-font-sm);
   padding: 8px;
   text-align: center;
 }
-.comboRow {
+.combo-row {
   display: flex;
   gap: 12px;
   align-items: flex-start;
 }
-.comboRow .combo {
+.combo-row .combo {
   flex: 1;
   min-width: 0;
 }
 
-.summaryCards {
+.summary-cards {
   display: grid;
   grid-template-columns: repeat(8, minmax(130px, 1fr));
   gap: 10px;
 }
-.summaryCards .card {
+.summary-cards .card {
   margin: 0;
   padding: 10px;
 }
-.summaryCards .k {
+.summary-cards .k {
   font-size: var(--ui-font-sm);
   color: var(--ui-gray-700);
 }
-.summaryCards .v {
+.summary-cards .v {
   font-size: var(--ui-font-3xl);
   font-weight: 800;
 }
-.batchMeta {
+.batch-meta {
   margin-top: 10px;
 }
-.actionsSticky {
+.actions-sticky {
   position: sticky;
   top: 0;
   z-index: 3;
@@ -108,27 +108,27 @@
   padding: 10px;
   margin-bottom: 10px;
 }
-.asBtn {
+.as-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
   width: auto;
 }
-.manualSlot {
+.manual-slot {
   margin-top: 8px;
 }
 @media (max-width: 1200px) {
-  .summaryCards {
+  .summary-cards {
     grid-template-columns: repeat(4, minmax(120px, 1fr));
   }
 }
 @media (max-width: 600px) {
   /* Keep the summary below the resized controls inside the mobile viewport. */
-  .summaryCards {
+  .summary-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .summaryCards .card {
+  .summary-cards .card {
     min-width: 0;
     overflow-wrap: anywhere;
   }

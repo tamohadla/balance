@@ -1,7 +1,7 @@
 import { formatDateTime } from './core/format.js';
 import { ROLE_LABELS, pageEditorValues, encodePagePermissions } from './permissions.js';
 import { PAGE_GROUPS, SENSITIVE_ACTIONS } from './page-catalog.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
 const $ = (id) => document.getElementById(id);
@@ -167,8 +167,10 @@ async function showActivity(user) {
         ? `عرض ${shown} من ${entries.length} حركة`
         : 'لا توجد عمليات مسجّلة لهذا الحساب.';
     }
+    /* eslint-disable no-restricted-syntax -- each opened account replaces the previous handlers */
     $('activityMore').onclick = () => renderMore(50);
     $('activityAll').onclick = () => renderMore(entries.length);
+    /* eslint-enable no-restricted-syntax */
     renderMore(50);
   } catch {
     if (request === activityRequest)
@@ -223,7 +225,7 @@ async function loadUsers() {
     const activity = document.createElement('button');
     activity.type = 'button';
     activity.textContent = 'سجل العمليات';
-    activity.onclick = () => showActivity(user);
+    activity.addEventListener('click', () => showActivity(user));
     actions.append(edit, ' ', reset, ' ', activity);
     $('usersBody').append(row);
   }
@@ -394,8 +396,9 @@ function renderPermissions(prefix, values = {}) {
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = label;
-    button.onclick = () =>
-      panel.querySelectorAll('details').forEach((group) => (group.open = open));
+    button.addEventListener('click', () =>
+      panel.querySelectorAll('details').forEach((group) => (group.open = open)),
+    );
     toolbar.append(button);
   }
   panel.append(toolbar);

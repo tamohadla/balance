@@ -46,7 +46,7 @@ let snapshot = null,
   visibleRows = [],
   loading = false,
   adjustBusy = false;
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import {
   $,
   escapeHtml,
@@ -59,10 +59,10 @@ import {
   keysLookUnchanged,
   explainSupabaseError,
 } from './shared.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
 
-let LOW_STOCK_ROLLS_THRESHOLD = Number(initialParams.get('threshold')) || 10;
-LOW_STOCK_ROLLS_THRESHOLD = Math.min(100000, Math.max(1, LOW_STOCK_ROLLS_THRESHOLD));
+let lowStockThreshold = Number(initialParams.get('threshold')) || 10;
+lowStockThreshold = Math.min(100000, Math.max(1, lowStockThreshold));
 
 const msg = $('msg');
 const reconciliationClient = createReconciliationClient({
@@ -77,7 +77,7 @@ const refreshReconciliationRecovery = mountReconciliationRecovery(
 if (keysLookUnchanged(SUPABASE_URL, SUPABASE_ANON_KEY)) {
   setMsg(
     msg,
-    'مفاتيح Supabase غير مُعدلة بعد. افتح js/supabaseClient.js وضع Project URL و Publishable Key.',
+    'مفاتيح Supabase غير مُعدلة بعد. افتح js/supabase-client.js وضع Project URL و Publishable Key.',
     false,
   );
 }
@@ -155,7 +155,7 @@ function currentFilters() {
     unit: $('stockUnit').value,
     item: new URL(location.href).searchParams.get('item'),
     quickFilter: stockFilter.value,
-    threshold: LOW_STOCK_ROLLS_THRESHOLD,
+    threshold: lowStockThreshold,
   };
 }
 
@@ -392,7 +392,7 @@ $('btnClearFilters').addEventListener('click', () => {
   selectedSub = '';
   buildSubGroups();
   stockFilter.value = 'all';
-  LOW_STOCK_ROLLS_THRESHOLD = 10;
+  lowStockThreshold = 10;
   $('stockThreshold').value = 10;
   applyFiltersAndRender();
 });
@@ -461,16 +461,13 @@ $('adjustReset').addEventListener('click', () => {
 
 $('adjustSave').addEventListener('click', saveSingleItemAdjustment);
 
-$('stockThreshold').value = LOW_STOCK_ROLLS_THRESHOLD;
+$('stockThreshold').value = lowStockThreshold;
 $('stockThreshold').addEventListener('change', () => {
-  LOW_STOCK_ROLLS_THRESHOLD = Math.min(
-    100000,
-    Math.max(1, Number($('stockThreshold').value) || 10),
-  );
-  $('stockThreshold').value = LOW_STOCK_ROLLS_THRESHOLD;
+  lowStockThreshold = Math.min(100000, Math.max(1, Number($('stockThreshold').value) || 10));
+  $('stockThreshold').value = lowStockThreshold;
   applyFiltersAndRender();
 });
-$('previewStock').onclick = () => {
+$('previewStock').addEventListener('click', () => {
   if (!allowed(access.member, 'action_export')) return;
   if (!snapshot || !visibleRows.length) return;
   const html = inventoryPreviewHtml(visibleRows, {
@@ -486,8 +483,8 @@ $('previewStock').onclick = () => {
   link.rel = 'noopener';
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
-};
-$('exportStock').onclick = () => {
+});
+$('exportStock').addEventListener('click', () => {
   if (!allowed(access.member, 'action_export')) return;
   if (!snapshot) return;
   const blob = new Blob([inventoryCsv(visibleRows, unitLabel)], { type: 'text/csv;charset=utf-8' });
@@ -497,7 +494,7 @@ $('exportStock').onclick = () => {
   a.download = `ADLATEX_stock_${todayISO()}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-};
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !adjustBusy)
     ['movesModal', 'ordersModal', 'adjustModal', 'imageModal'].forEach(closeModal);
@@ -505,7 +502,7 @@ document.addEventListener('keydown', (e) => {
 $('stockExports').hidden = !allowed(access.member, 'action_export');
 if (['kg', 'm'].includes(initialParams.get('unit')))
   $('stockUnit').value = initialParams.get('unit');
-$('stockUnit').onchange = applyFiltersAndRender;
+$('stockUnit').addEventListener('change', applyFiltersAndRender);
 if (['all', 'inactive'].includes(initialParams.get('scope')))
   $('scope').value = initialParams.get('scope');
 if (stockFilter.value === 'inactive_stock' && $('scope').value === 'active')

@@ -6,7 +6,7 @@
     margin-block-start: 12px;
   }
 }
-/* تنسيقات إضافية للمودال الكبير وجدول المعاينة */
+/* Wide dialog and preview table. */
 .modal-content.wide {
   max-width: 95% !important;
   width: 1200px;
@@ -217,7 +217,7 @@
     margin-top: 6px;
     padding-top: 12px !important;
   }
-  .items-list .item-card-actions .actionsRow {
+  .items-list .item-card-actions .actions-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;

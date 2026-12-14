@@ -2,7 +2,7 @@ import { openImageViewer } from './image-viewer.js';
 import { saveImagePair, removeImagePair } from './item-image-store.js';
 import { refreshSiteImages } from './image-cache.js';
 import { allRows as readAllRows } from './stock-entries.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import {
   $,
   cleanText,
@@ -13,7 +13,7 @@ import {
   testSupabaseConnection,
   explainSupabaseError,
 } from './shared.js';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabaseClient.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
 
 import {
   ITEM_FIELDS,
@@ -29,9 +29,9 @@ import { createItemEditor } from './items/editor.js';
 const itemsService = createItemsService(supabase, readAllRows);
 
 /**
- * صفحة المواد (Items)
- * - المجموعات (main_category/sub_category) تنظيمية ويمكن تغييرها لاحقاً.
- * - هوية المادة لمنع التكرار: (item_name + color_code).
+ * Items page.
+ * - Groups (main_category/sub_category) are organisational and can change later.
+ * - An item's identity, used to prevent duplicates, is (item_name + color_code).
  */
 
 const msg = $('msg');
@@ -49,10 +49,10 @@ const itemEditor = createItemEditor({
   getElement: $,
   save: itemsService.save,
   onSaved(data, id) {
-    const index = ALL_ITEMS.findIndex((row) => String(row.id) === String(id));
-    if (index >= 0) ALL_ITEMS[index] = { ...ALL_ITEMS[index], ...data };
-    buildDatalists(ALL_ITEMS);
-    buildQuickFilterOptions(ALL_ITEMS);
+    const index = allItems.findIndex((row) => String(row.id) === String(id));
+    if (index >= 0) allItems[index] = { ...allItems[index], ...data };
+    buildDatalists(allItems);
+    buildQuickFilterOptions(allItems);
     render();
     setMsg(msg, '✅ تم تحديث المادة بنجاح.', true);
   },
@@ -60,10 +60,10 @@ const itemEditor = createItemEditor({
 });
 
 if (keysLookUnchanged(SUPABASE_URL, SUPABASE_ANON_KEY)) {
-  setMsg(msg, 'مفاتيح Supabase غير مُعدلة. راجع js/supabaseClient.js', false);
+  setMsg(msg, 'مفاتيح Supabase غير مُعدلة. راجع js/supabase-client.js', false);
 }
 
-let ALL_ITEMS = [];
+let allItems = [];
 let lastLoadedAt = 0;
 // Reuse cached images on normal visits; bust only after an explicit image refresh.
 let imageCacheSeed = 0;
@@ -121,7 +121,7 @@ function buildQuickFilterOptions(items) {
 
 function syncQuickSubCategoryOptions() {
   if (!quickSubCategoryEl) return;
-  const validSubs = distinctValues(ALL_ITEMS, 'sub_category', {
+  const validSubs = distinctValues(allItems, 'sub_category', {
     mainCategory: quickFilters.mainCategory,
     clean: true,
   });
@@ -142,7 +142,7 @@ function applyQuickStatusButtons() {
 }
 
 function render() {
-  const rows = filterItems(ALL_ITEMS, {
+  const rows = filterItems(allItems, {
     ...quickFilters,
     query: searchEl?.value || '',
     focusedItemId,
@@ -173,7 +173,7 @@ function exportAllItemsToExcel() {
     return;
   }
 
-  const rows = itemExportRows(ALL_ITEMS);
+  const rows = itemExportRows(allItems);
 
   if (!rows.length) {
     setMsg(msg, 'لا توجد مواد للتنزيل حالياً.', false);
@@ -193,7 +193,7 @@ function exportAllItemsToExcel() {
 async function refreshFromDb(force = false) {
   const now = Date.now();
   // Avoid hammering refresh on fast typing; allow explicit reload
-  if (!force && ALL_ITEMS.length && now - lastLoadedAt < 10_000) {
+  if (!force && allItems.length && now - lastLoadedAt < 10_000) {
     render();
     return;
   }
@@ -207,14 +207,14 @@ async function refreshFromDb(force = false) {
     setMsg(msg, explainSupabaseError(error), false);
     return;
   }
-  ALL_ITEMS = data || [];
+  allItems = data || [];
   lastLoadedAt = Date.now();
-  buildDatalists(ALL_ITEMS);
-  buildQuickFilterOptions(ALL_ITEMS);
+  buildDatalists(allItems);
+  buildQuickFilterOptions(allItems);
   render();
 }
 
-// --- الصور ---
+// --- Images ---
 async function uploadOrReplaceImage(itemId, existingPath, file) {
   const chosenFile = file || $('image_file')?.files?.[0];
   if (!chosenFile) return null;
@@ -224,7 +224,7 @@ async function uploadOrReplaceImage(itemId, existingPath, file) {
   return path;
 }
 
-// --- حفظ/تعديل ---
+// --- Save / edit ---
 $('itemForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   setMsg(msg, 'جارٍ الحفظ...', true);
@@ -268,9 +268,9 @@ $('itemForm').addEventListener('submit', async (e) => {
   }
 });
 
-// --- أحداث الجدول ---
+// --- Table events ---
 tbody.addEventListener('click', async (e) => {
-  // فتح الصورة كبيرة عند الضغط عليها
+  // Open the full-size image on click.
   const imgEl = e.target.closest('img.thumb');
   if (imgEl && imgEl.dataset.full) {
     openImageViewer(imgEl.dataset.full);
@@ -284,7 +284,7 @@ tbody.addEventListener('click', async (e) => {
 
   try {
     if (act === 'copy-color') {
-      const item = ALL_ITEMS.find((r) => String(r.id) === String(id));
+      const item = allItems.find((r) => String(r.id) === String(id));
       if (!item) return;
       $('itemForm').reset();
       $('editId').value = '';
@@ -300,7 +300,7 @@ tbody.addEventListener('click', async (e) => {
       return;
     }
     if (act === 'edit') {
-      const item = (ALL_ITEMS || []).find((r) => String(r.id) === String(id));
+      const item = (allItems || []).find((r) => String(r.id) === String(id));
       if (item) itemEditor.open(item);
       else {
         itemEditor.open(await itemsService.get(id));
@@ -326,7 +326,7 @@ tbody.addEventListener('click', async (e) => {
       if (!confirm('⚠️ هل أنت متأكد من حذف هذه المادة نهائياً؟')) return;
       setMsg(msg, 'جارٍ الحذف...', true);
 
-      // نقرأ مسار الصورة أولاً (لأن الحذف قد يفشل بسبب الحركات)
+      // Read the image path first: the delete can fail when the item has moves.
       const row = await itemsService.get(id, 'image_path');
       try {
         await itemsService.remove(id);
@@ -339,7 +339,7 @@ tbody.addEventListener('click', async (e) => {
         return;
       }
       {
-        // حذف الصورة من Storage (بدون ترك مخلفات)
+        // Remove the image from Storage so no orphaned file is left.
         if (row?.image_path) {
           try {
             await removeImagePair(supabase, row.image_path);
@@ -359,10 +359,10 @@ tbody.addEventListener('click', async (e) => {
   }
 });
 
-// --- تحكم ---
-$('btnReload').onclick = () => refreshFromDb(true);
-$('btnExportExcel').onclick = exportAllItemsToExcel;
-$('btnRefreshImages').onclick = () => {
+// --- Controls ---
+$('btnReload').addEventListener('click', () => refreshFromDb(true));
+$('btnExportExcel').addEventListener('click', exportAllItemsToExcel);
+$('btnRefreshImages').addEventListener('click', () => {
   try {
     refreshAllImagesFromCache();
     setMsg(msg, 'تم طلب أحدث الصور لكل صفحات الموقع وتبويباته في هذا المتصفح.', true);
@@ -373,18 +373,18 @@ $('btnRefreshImages').onclick = () => {
       false,
     );
   }
-};
-$('btnCancel').onclick = () => {
+});
+$('btnCancel').addEventListener('click', () => {
   copyingItem = false;
   $('itemForm').reset();
   $('editId').value = '';
   setMsg(msg, '', true);
-};
+});
 
 if ($('btnBulk')) {
-  $('btnBulk').onclick = () => {
+  $('btnBulk').addEventListener('click', () => {
     $('bulkModal').style.display = 'flex';
-  };
+  });
 }
 
 let tSearch = null;
@@ -444,7 +444,7 @@ if (quickImageInputEl) {
 
     try {
       setMsg(msg, 'جارٍ تحديث الصورة...', true);
-      const item = (ALL_ITEMS || []).find((r) => String(r.id) === String(itemId));
+      const item = (allItems || []).find((r) => String(r.id) === String(itemId));
       if (!item) throw new Error('تعذر العثور على المادة.');
 
       const imgPath = await uploadOrReplaceImage(itemId, item.image_path, file);

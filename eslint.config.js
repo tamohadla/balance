@@ -28,4 +28,22 @@ export default [
       eqeqeq: ['error', 'always', { null: 'ignore' }],
     },
   },
+  {
+    files: ['js/**/*.js'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'AssignmentExpression > MemberExpression.left[property.name=/^on[a-z]+$/]',
+          message:
+            'Use addEventListener. Assign an on* handler only to replace a previous one on purpose, with a comment saying so.',
+        },
+        {
+          selector:
+            "VariableDeclaration[kind='let'] > VariableDeclarator > Identifier.id[name=/^[A-Z][A-Z0-9_]+$/]",
+          message: 'UPPER_CASE names are for constants; name a variable that changes in camelCase.',
+        },
+      ],
+    },
+  },
 ];

@@ -18,8 +18,8 @@ test('every module page uses the same auth release, including explicit entry scr
       'auth-core',
       'auth-guard',
       'auth-storage',
-      'supabaseRaw',
-      'supabaseClient',
+      'supabase-raw',
+      'supabase-client',
       'session-ui',
       'check-limiter',
     ]) {

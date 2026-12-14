@@ -63,21 +63,21 @@ function build() {
   caption = root.querySelector('#caption');
   zoomButton = root.querySelector('#zoom');
   dialog.addEventListener('keydown', (e) => e.stopPropagation());
-  root.querySelector('#close').onclick = () => dialog.close();
-  zoomButton.onclick = () => {
+  root.querySelector('#close').addEventListener('click', () => dialog.close());
+  zoomButton.addEventListener('click', () => {
     scale = scale === 1 ? 2 : 1;
     layout(scale === 1);
-  };
-  photo.onload = () => {
+  });
+  photo.addEventListener('load', () => {
     photo.hidden = false;
     status.textContent = '';
     layout(true);
-  };
-  photo.onerror = () => {
+  });
+  photo.addEventListener('error', () => {
     photo.hidden = true;
     status.textContent = 'تعذر تحميل الصورة. أغلقها وأعد المحاولة.';
     zoomButton.disabled = true;
-  };
+  });
   dialog.addEventListener('close', () => {
     document.documentElement.style.overflow = previousOverflow;
     photo.removeAttribute('src');

@@ -6,14 +6,14 @@
         display: none !important;
       }
     </style>
-    <link rel="stylesheet" href="./css/auth.css?v=2026-12-14e" />
+    <link rel="stylesheet" href="./css/auth.css?v=2026-12-14f" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>مراجعة استيراد المشتريات</title>
-    <link rel="stylesheet" href="./css/app.css?v=2026-12-14e" />
-    <link rel="stylesheet" href="./css/import-review.css?v=2026-12-14e" />
-    <link rel="stylesheet" href="./css/common.css?v=2026-12-14e" />
-    <link rel="stylesheet" href="css/controls.css?v=2026-12-14e" />
+    <link rel="stylesheet" href="./css/app.css?v=2026-12-14f" />
+    <link rel="stylesheet" href="./css/import-review.css?v=2026-12-14f" />
+    <link rel="stylesheet" href="./css/common.css?v=2026-12-14f" />
+    <link rel="stylesheet" href="css/controls.css?v=2026-12-14f" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -30,7 +30,7 @@
         <a href="./import-batches.html">سجل الحزم</a>
       </nav>
 
-      <div class="card actionsSticky">
+      <div class="card actions-sticky">
         <div class="grid" style="grid-template-columns: repeat(4, minmax(0, 1fr))">
           <div class="full">
             <label>رفع الملف</label>
@@ -41,7 +41,7 @@
             <input id="batchNotes" />
           </div>
         </div>
-        <div class="actionsRow" style="margin-top: 8px">
+        <div class="actions-row" style="margin-top: 8px">
           <button id="btnUpload">رفع الملف وبناء Draft</button>
           <button id="btnRecheck" class="secondary">إعادة التحقق الذكي</button>
           <button id="btnDetectDup" class="secondary">فحص التكرار المحتمل</button>
@@ -50,10 +50,10 @@
           <button id="btnDeleteBatch" class="danger">حذف الحزمة نهائيًا</button>
         </div>
         <p id="msg" class="msg"></p>
-        <p id="batchMeta" class="batchMeta muted"></p>
+        <p id="batchMeta" class="batch-meta muted"></p>
       </div>
 
-      <div class="summaryCards">
+      <div class="summary-cards">
         <div class="card">
           <div class="k">إجمالي البنود</div>
           <div id="sumTotal" class="v">0</div>
@@ -88,7 +88,7 @@
         </div>
       </div>
 
-      <div class="card tableWrap">
+      <div class="card table-wrap">
         <table>
           <thead>
             <tr>
@@ -111,24 +111,24 @@
       </div>
     </div>
 
-    <script src="vendor/xlsx-0.20.3.min.js?v=2026-12-14e"></script>
+    <script src="vendor/xlsx-0.20.3.min.js?v=2026-12-14f"></script>
     <script type="importmap">
       {
         "imports": {
-          "./js/permissions.js": "./js/permissions.js?v=2026-12-14e",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14e",
-          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14e",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14e",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14e",
-          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=2026-12-14e",
-          "./js/supabaseClient.js": "./js/supabaseClient.js?v=2026-12-14e",
-          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14e",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14e"
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-14f",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14f",
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14f",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14f",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14f",
+          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-14f",
+          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-14f",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14f",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14f"
         }
       }
     </script>
-    <script type="module" src="./js/purchases-import-review.js?v=2026-12-14e"></script>
-    <script type="module" src="./js/scrollTop.js?v=2026-12-14e"></script>
-    <script type="module" src="./js/session-ui.js?v=2026-12-14e"></script>
+    <script type="module" src="./js/purchases-import-review.js?v=2026-12-14f"></script>
+    <script type="module" src="./js/scroll-top.js?v=2026-12-14f"></script>
+    <script type="module" src="./js/session-ui.js?v=2026-12-14f"></script>
   </body>
 </html>

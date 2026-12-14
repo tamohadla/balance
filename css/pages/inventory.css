@@ -219,7 +219,7 @@
     max-width: 100%;
     font-size: var(--ui-font-xl);
   }
-  .scrollTopBtn {
+  .scroll-top-btn {
     inset-inline-start: 12px;
     bottom: calc(16px + env(safe-area-inset-bottom));
   }

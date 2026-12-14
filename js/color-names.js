@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import {
   $,
   setMsg,
@@ -19,9 +19,9 @@ const reviewBody = $('reviewBody');
 const reviewSummary = $('reviewSummary');
 const applyMsg = $('applyMsg');
 
-let ALL_ROWS = []; // loaded from DB for selected main group
-let FILTERED = []; // after search/showAll filtering
-let PENDING = new Map(); // itemId -> newColorName (string)
+let allRows = []; // loaded from DB for selected main group
+let filteredRows = []; // after search/showAll filtering
+let pendingNames = new Map(); // itemId -> newColorName (string)
 
 function norm(s) {
   return String(s ?? '').trim();
@@ -36,7 +36,7 @@ function render() {
   const q = norm(qInput.value).toLowerCase();
   const showAll = showAllChk.checked;
 
-  FILTERED = ALL_ROWS.filter((r) => {
+  filteredRows = allRows.filter((r) => {
     if (!showAll && !missingColor(r)) return false;
     if (!q) return true;
     const hay = [r.item_name, r.color_code, r.color_name, r.main_category, r.sub_category]
@@ -45,12 +45,13 @@ function render() {
     return hay.includes(q);
   });
 
-  tbody.innerHTML = FILTERED.map((r) => {
-    const imgUrl = getThumbnailImageUrl(r.image_path);
-    const oldName = norm(r.color_name);
-    const pending = PENDING.get(r.id);
-    const newVal = pending !== undefined ? pending : '';
-    return `
+  tbody.innerHTML = filteredRows
+    .map((r) => {
+      const imgUrl = getThumbnailImageUrl(r.image_path);
+      const oldName = norm(r.color_name);
+      const pending = pendingNames.get(r.id);
+      const newVal = pending !== undefined ? pending : '';
+      return `
       <tr data-id="${r.id}">
         <td>${imgUrl ? `<img class="thumb" src="${imgUrl}" alt="img" />` : `<div class="thumb placeholder"></div>`}</td>
         <td>${escapeHtml(materialLabel(r))}</td>
@@ -61,18 +62,19 @@ function render() {
         </td>
       </tr>
     `;
-  }).join('');
+    })
+    .join('');
 
-  setMsg(msg, `تم تحميل ${ALL_ROWS.length} مادة. المعروض الآن: ${FILTERED.length}.`, true);
+  setMsg(msg, `تم تحميل ${allRows.length} مادة. المعروض الآن: ${filteredRows.length}.`, true);
 }
 
 function collectChanges() {
   const changes = [];
-  for (const r of ALL_ROWS) {
-    const pending = PENDING.get(r.id);
+  for (const r of allRows) {
+    const pending = pendingNames.get(r.id);
     if (pending === undefined) continue;
     const newName = norm(pending);
-    if (!newName) continue; // لا نمسح الاسم إذا تركه المستخدم فارغ
+    if (!newName) continue; // An empty field keeps the current name.
     const oldName = norm(r.color_name);
     if (newName === oldName) continue;
     changes.push({ id: r.id, item: r, oldName, newName });
@@ -137,10 +139,10 @@ async function loadItems() {
   if (!g) return setMsg(msg, 'اختر المجموعة الأساسية أولاً.', false);
 
   setMsg(msg, 'جارٍ تحميل المواد...', true);
-  PENDING = new Map();
+  pendingNames = new Map();
   tbody.innerHTML = '';
 
-  // جلب كل مواد المجموعة (ثم نفلتر محلياً — أسرع)
+  // Load the whole group once, then filter locally (faster).
   const { data, error } = await supabase
     .from('items')
     .select(
@@ -153,11 +155,11 @@ async function loadItems() {
 
   if (error) {
     setMsg(msg, explainSupabaseError(error), false);
-    ALL_ROWS = [];
+    allRows = [];
     return;
   }
 
-  ALL_ROWS = data || [];
+  allRows = data || [];
   render();
 }
 
@@ -167,7 +169,7 @@ tbody.addEventListener('input', (e) => {
   const tr = e.target.closest('tr');
   const id = tr?.dataset?.id;
   if (!id) return;
-  PENDING.set(id, inp.value);
+  pendingNames.set(id, inp.value);
 });
 
 qInput.addEventListener('input', () => render());
@@ -176,7 +178,7 @@ showAllChk.addEventListener('change', () => render());
 $('btnLoad').addEventListener('click', () => loadItems());
 
 $('btnReview').addEventListener('click', () => {
-  if (ALL_ROWS.length === 0) return setMsg(msg, 'لا يوجد مواد محملة بعد.', false);
+  if (allRows.length === 0) return setMsg(msg, 'لا يوجد مواد محملة بعد.', false);
 
   const changes = collectChanges();
   if (changes.length === 0)
@@ -200,12 +202,12 @@ $('btnApply').addEventListener('click', async () => {
   applyMsg.textContent = 'جارٍ الحفظ...';
 
   try {
-    // تحديث آمن: update فقط (بدون upsert) حتى لا يتم إنشاء صفوف جديدة بالخطأ
+    // Plain update, not upsert, so no row is created by mistake.
     const results = await Promise.allSettled(
       changes.map((c) => supabase.from('items').update({ color_name: c.newName }).eq('id', c.id)),
     );
 
-    // تحقق من الأخطاء
+    // Check for errors.
     const failed = [];
     results.forEach((r, i) => {
       if (r.status === 'rejected') failed.push({ ...changes[i], error: r.reason });
@@ -216,18 +218,18 @@ $('btnApply').addEventListener('click', async () => {
       throw first;
     }
 
-    // عكس التعديلات في الواجهة
+    // Reflect the changes in the page.
     for (const c of changes) {
-      const row = ALL_ROWS.find((r) => r.id === c.id);
+      const row = allRows.find((r) => r.id === c.id);
       if (row) row.color_name = c.newName;
-      PENDING.delete(c.id);
+      pendingNames.delete(c.id);
     }
 
     applyMsg.textContent = `تم حفظ ${changes.length} تعديل بنجاح.`;
     setMsg(msg, `تم حفظ ${changes.length} تعديل بنجاح.`, true);
     render();
 
-    // أغلق بعد لحظة قصيرة
+    // Close after a short moment.
     setTimeout(closeReview, 600);
   } catch (err) {
     console.error(err);

@@ -1,5 +1,5 @@
-import { supabase } from '../supabaseClient.js';
-import { createBatchService } from './batchServiceCore.js';
+import { supabase } from '../supabase-client.js';
+import { createBatchService } from './batch-service-core.js';
 
 export const {
   loadActiveItems,

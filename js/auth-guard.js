@@ -1,6 +1,6 @@
 import { canAccessPage, homePage } from './permissions.js';
 import { recordAuthEvent } from './auth-storage.js';
-import { supabase, watchSharedSession } from './supabaseRaw.js';
+import { supabase, watchSharedSession } from './supabase-raw.js';
 import { checkAccess, safeNext } from './auth-core.js';
 import { createCheckLimiter } from './check-limiter.js';
 

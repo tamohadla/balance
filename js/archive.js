@@ -1,6 +1,6 @@
 import { formatNumber } from './core/format.js';
 import { requireAccess } from './auth-guard.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { escapeHtml as esc } from './shared.js';
 const { member } = await requireAccess();
 if (member.role !== 'admin') throw new Error('غير مسموح');
@@ -118,7 +118,7 @@ async function history() {
     failure(e);
   }
 }
-form.onsubmit = (e) => {
+form.addEventListener('submit', (e) => {
   e.preventDefault();
   filters = readFilters();
   action = form.elements.action.value;
@@ -127,8 +127,8 @@ form.onsubmit = (e) => {
   selected.clear();
   proof = null;
   list();
-};
-$('archiveRows').onchange = (e) => {
+});
+$('archiveRows').addEventListener('change', (e) => {
   const id = e.target.dataset.group;
   if (!id) return;
   if (all) {
@@ -141,26 +141,26 @@ $('archiveRows').onchange = (e) => {
   if (e.target.checked) selected.add(id);
   else selected.delete(id);
   count();
-};
-$('selectAll').onclick = () => {
+});
+$('selectAll').addEventListener('click', () => {
   all = true;
   selected.clear();
   list();
-};
-$('clearSelection').onclick = () => {
+});
+$('clearSelection').addEventListener('click', () => {
   all = false;
   selected.clear();
   list();
-};
-$('archivePrev').onclick = () => {
+});
+$('archivePrev').addEventListener('click', () => {
   offset = Math.max(0, offset - 50);
   list();
-};
-$('archiveNext').onclick = () => {
+});
+$('archiveNext').addEventListener('click', () => {
   offset += 50;
   list();
-};
-$('archivePrepare').onsubmit = async (e) => {
+});
+$('archivePrepare').addEventListener('submit', async (e) => {
   e.preventDefault();
   if (busy) return;
   if (!all && !selected.size) {
@@ -198,9 +198,9 @@ $('archivePrepare').onsubmit = async (e) => {
   } catch (e2) {
     failure(e2);
   }
-};
-$('archiveCancel').onclick = () => $('archiveConfirm').close();
-$('archiveExecute').onclick = async () => {
+});
+$('archiveCancel').addEventListener('click', () => $('archiveConfirm').close());
+$('archiveExecute').addEventListener('click', async () => {
   if (!proof || busy) return;
   busy = true;
   $('archiveExecute').disabled = true;
@@ -221,8 +221,8 @@ $('archiveExecute').onclick = async () => {
     busy = false;
     $('archiveExecute').disabled = false;
   }
-};
-$('archiveBatches').onclick = (e) => {
+});
+$('archiveBatches').addEventListener('click', (e) => {
   const id = e.target.closest('[data-batch]')?.dataset.batch;
   if (!id) return;
   form.reset();
@@ -235,19 +235,19 @@ $('archiveBatches').onclick = (e) => {
   selected.clear();
   offset = 0;
   list();
-};
-$('historySearch').onclick = () => {
+});
+$('historySearch').addEventListener('click', () => {
   historyOffset = 0;
   history();
-};
-$('historyPrev').onclick = () => {
+});
+$('historyPrev').addEventListener('click', () => {
   historyOffset = Math.max(0, historyOffset - 30);
   history();
-};
-$('historyNext').onclick = () => {
+});
+$('historyNext').addEventListener('click', () => {
   historyOffset += 30;
   history();
-};
+});
 filters = readFilters();
 await list();
 await history();

@@ -1,6 +1,6 @@
 import { $, escapeHtml, formatItemFullLabel, setMsg } from '../shared.js';
 import { BATCH_STATUS, MATCH_STATUS } from './constants.js';
-import { createItemPicker } from './itemPicker.js';
+import { createItemPicker } from './item-picker.js';
 import {
   createBatchWithLines,
   deleteBatch,
@@ -11,8 +11,8 @@ import {
   recomputeBatchStats,
   runSmartValidation,
   updateLine,
-} from './batchService.js';
-import { readXlsxFile } from './fileParser.js';
+} from './batch-service.js';
+import { readXlsxFile } from './file-parser.js';
 
 function badge(status) {
   if (status === MATCH_STATUS.EXACT) return '<span class="badge ok">مطابق تلقائي</span>';
@@ -86,18 +86,18 @@ export async function initReviewPage(batchType) {
         const actions = [];
         if (line.match_status === MATCH_STATUS.SUGGESTED && !line.suggested_approved) {
           actions.push(
-            `<button class="secondary smallBtn" data-act="accept-suggest" data-id="${line.id}">اعتماد الاقتراح</button>`,
+            `<button class="secondary small-btn" data-act="accept-suggest" data-id="${line.id}">اعتماد الاقتراح</button>`,
           );
         }
         actions.push(
-          `<button class="secondary smallBtn" data-act="pick" data-id="${line.id}">اختيار يدوي</button>`,
+          `<button class="secondary small-btn" data-act="pick" data-id="${line.id}">اختيار يدوي</button>`,
         );
         actions.push(
-          `<button class="danger smallBtn" data-act="toggle" data-id="${line.id}">${line.is_included ? 'استبعاد' : 'إعادة تضمين'}</button>`,
+          `<button class="danger small-btn" data-act="toggle" data-id="${line.id}">${line.is_included ? 'استبعاد' : 'إعادة تضمين'}</button>`,
         );
         if (line.match_status === MATCH_STATUS.DUPLICATE && !line.duplicate_approved) {
           actions.push(
-            `<button class="smallBtn" data-act="approve-dup" data-id="${line.id}">تمرير التحذير</button>`,
+            `<button class="small-btn" data-act="approve-dup" data-id="${line.id}">تمرير التحذير</button>`,
           );
         }
 
@@ -113,7 +113,7 @@ export async function initReviewPage(batchType) {
         <td>${escapeHtml(lineItemLabel(line))}</td>
         <td>${line.match_score ?? '—'}</td>
         <td>${line.duplicate_warning_payload ? '⚠️' : '—'}</td>
-        <td><div class="actionsRow">${actions.join('')}</div><div class="manualSlot" id="pick-${line.id}"></div></td>
+        <td><div class="actions-row">${actions.join('')}</div><div class="manual-slot" id="pick-${line.id}"></div></td>
       </tr>`;
       })
       .join('');

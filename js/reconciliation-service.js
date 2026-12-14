@@ -1,5 +1,5 @@
 import { createReconciliationClient as createClient } from './core/reconciliation-client.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 export function reconciliationError(error) {
   const message = error?.message || '';
   if (message.includes('RECON_STOCK_CHANGED'))
@@ -36,7 +36,7 @@ export function mountReconciliationRecovery(client, msg, afterSave) {
       msg.textContent = 'تعذر قراءة محاولة التسوية المحفوظة في المتصفح.';
     }
   }
-  button.onclick = async () => {
+  button.addEventListener('click', async () => {
     button.disabled = true;
     try {
       await client.recover();
@@ -48,7 +48,7 @@ export function mountReconciliationRecovery(client, msg, afterSave) {
       button.disabled = false;
       refresh();
     }
-  };
+  });
   refresh();
   return refresh;
 }

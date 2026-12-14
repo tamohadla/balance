@@ -2,18 +2,18 @@ import { escapeHtml, formatItemFullLabel, getThumbnailImageUrl, unitLabel } from
 
 export function createItemPicker({ items, onSelect }) {
   const root = document.createElement('div');
-  root.className = 'comboRow';
+  root.className = 'combo-row';
   root.innerHTML = `
-    <div class="itemPreview"><div class="ph">لا صورة</div></div>
+    <div class="item-preview"><div class="ph">لا صورة</div></div>
     <div class="combo">
-      <input class="comboInput" type="text" role="combobox" aria-label="اختيار مادة" aria-expanded="false" aria-autocomplete="list" placeholder="ابحث عن مادة..." autocomplete="off" />
-      <div class="comboPanel" role="listbox"></div>
+      <input class="combo-input" type="text" role="combobox" aria-label="اختيار مادة" aria-expanded="false" aria-autocomplete="list" placeholder="ابحث عن مادة..." autocomplete="off" />
+      <div class="combo-panel" role="listbox"></div>
       <small class="muted unitHint"></small>
       <small class="comboError" role="alert" hidden></small>
     </div>`;
-  const input = root.querySelector('.comboInput'),
-    panel = root.querySelector('.comboPanel');
-  const preview = root.querySelector('.itemPreview'),
+  const input = root.querySelector('.combo-input'),
+    panel = root.querySelector('.combo-panel');
+  const preview = root.querySelector('.item-preview'),
     hint = root.querySelector('.unitHint');
   const error = root.querySelector('.comboError');
   panel.id = `item-picker-${crypto.randomUUID()}`;
@@ -42,15 +42,15 @@ export function createItemPicker({ items, onSelect }) {
       ? list
           .map(
             (item) => `
-      <button type="button" class="comboItem" role="option" data-id="${escapeHtml(item.id)}">
+      <button type="button" class="combo-item" role="option" data-id="${escapeHtml(item.id)}">
         <span style="flex:1;min-width:0;">
           <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(formatItemFullLabel(item))}</span>
-          <small class="comboMeta">${escapeHtml(unitLabel(item.unit_type))}</small>
+          <small class="combo-meta">${escapeHtml(unitLabel(item.unit_type))}</small>
         </span>
       </button>`,
           )
           .join('')
-      : '<div class="comboEmpty">لا نتائج</div>';
+      : '<div class="combo-empty">لا نتائج</div>';
   }
 
   async function select(item) {

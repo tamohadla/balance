@@ -5,7 +5,7 @@ import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
 import { requireAccess } from './auth-guard.js';
 import { allowed, canAccessPage } from './permissions.js';
 let partyLabels = new Map();
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { escapeHtml as esc, materialLabel } from './core/text-utils.js';
 import { thumbnailPath } from './image-variants.js';
 import { REPORT_BATCH_SIZE, visibleReportRows, nextReportRows } from './report-visible.js';
@@ -913,8 +913,8 @@ function scheduleReportLoad() {
   reportTimer = setTimeout(load, 250);
 }
 function bind() {
-  $('refresh').onclick = load;
-  $('print').onclick = () => {
+  $('refresh').addEventListener('click', load);
+  $('print').addEventListener('click', () => {
     if (!compact) return window.print();
     if (!canExport || !compactReady || !displayRows.length) return;
     openReportPreview({
@@ -925,38 +925,38 @@ function bind() {
       stats: $('stats'),
       table: renderTable(displayRows),
     });
-  };
-  $('downloadCsv').onclick = () => {
+  });
+  $('downloadCsv').addEventListener('click', () => {
     if (!compact || (canExport && compactReady)) downloadCsv();
-  };
+  });
   if (compact) bindCompactControls();
-  $('toggleAllDetails').onclick = () => {
+  $('toggleAllDetails').addEventListener('click', () => {
     allDetailsOpen = !allDetailsOpen;
     expanded.clear();
     paintResults();
-  };
-  $('showMore').onclick = () => {
+  });
+  $('showMore').addEventListener('click', () => {
     visibleCount = nextReportRows(visibleCount, displayRows.length);
     paintResults();
-  };
-  $('showAll').onclick = () => {
+  });
+  $('showAll').addEventListener('click', () => {
     visibleCount = displayRows.length;
     paintResults();
-  };
-  $('showLess').onclick = () => {
+  });
+  $('showLess').addEventListener('click', () => {
     visibleCount = REPORT_BATCH_SIZE;
     paintResults();
     $('reportResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
+  });
   $('periods').addEventListener('click', (e) => {
     const b = e.target.closest('[data-period]');
     if (b) setPeriod(b.dataset.period);
   });
-  $('applyDate').onclick = () => {
+  $('applyDate').addEventListener('click', () => {
     markPeriod('custom');
     resetReportView();
     load();
-  };
+  });
   $('reportResult').addEventListener(
     'error',
     (event) => {
@@ -985,16 +985,15 @@ function bind() {
       ? renderReportCardDetail(displayRows[Number(button.dataset.cardIndex)], cardView())
       : '';
   });
-  document.querySelectorAll('[data-mode]').forEach(
-    (b) =>
-      (b.onclick = () => {
-        mode = b.dataset.mode;
-        resetReportView();
-        document
-          .querySelectorAll('[data-mode]')
-          .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        render();
-      }),
+  document.querySelectorAll('[data-mode]').forEach((b) =>
+    b.addEventListener('click', () => {
+      mode = b.dataset.mode;
+      resetReportView();
+      document
+        .querySelectorAll('[data-mode]')
+        .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      render();
+    }),
   );
   for (const id of [
     'search',
@@ -1031,7 +1030,7 @@ function markResultLayout(layout) {
 function bindCompactControls() {
   $('compactExports').hidden = !canExport;
   markResultLayout(resultLayout());
-  $('resultLayout').onclick = (event) => {
+  $('resultLayout').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-layout]');
     if (!button || button.dataset.layout === resultLayout()) return;
     layoutPreference = button.dataset.layout;
@@ -1041,7 +1040,7 @@ function bindCompactControls() {
       // Keep the selection for this visit.
     }
     paintResults();
-  };
+  });
   layoutQuery.addEventListener('change', () => paintResults());
   window.addEventListener('beforeprint', () => {
     if (canExport && compactReady && resultLayout() === 'cards' && displayRows.length) {
@@ -1056,17 +1055,18 @@ function bindCompactControls() {
     $('printReportResult').replaceChildren();
     document.body.classList.remove('printing-report-table');
   });
-  $('customPeriod').onclick = () => {
+  $('customPeriod').addEventListener('click', () => {
     const open = $('customDates').hidden;
     setDisclosure('customPeriod', 'customDates', open);
     if (open) $('fromDate').focus();
-  };
-  $('advancedReportToggle').onclick = () =>
+  });
+  $('advancedReportToggle').addEventListener('click', () =>
     setDisclosure(
       'advancedReportToggle',
       'advancedReportFilters',
       $('advancedReportFilters').hidden,
-    );
+    ),
+  );
   const advancedFields = ['partyFilter', 'employee', 'invoiceKind', 'source', 'dateBasis'];
   const updateAdvancedStatus = () => {
     $('advancedReportStatus').hidden = !advancedFields.some((id) =>
@@ -1074,30 +1074,30 @@ function bindCompactControls() {
     );
   };
   for (const id of advancedFields) $(id).addEventListener('change', updateAdvancedStatus);
-  $('clearReportFilters').onclick = () => {
+  $('clearReportFilters').addEventListener('click', () => {
     for (const id of ['search', 'mainCategory', 'subCategory', ...advancedFields]) $(id).value = '';
     $('dateBasis').value = 'movement';
     if (reportOptions) fillSubs();
     updateAdvancedStatus();
     resetReportView();
     load();
-  };
-  $('reportMode').onchange = () => {
+  });
+  $('reportMode').addEventListener('change', () => {
     mode = $('reportMode').value;
     resetReportView();
     render();
-  };
-  $('summaryKinds').onclick = (event) => {
+  });
+  $('summaryKinds').addEventListener('click', (event) => {
     const button = event.target.closest('[data-summary]');
     if (!button) return;
     summaryKind = button.dataset.summary;
     for (const option of $('summaryKinds').querySelectorAll('button'))
       option.setAttribute('aria-pressed', String(option === button));
     renderCompactTotals();
-  };
+  });
 }
 
-// supabaseClient checks the shared access guard before this module runs.
+// supabase-client.js checks the shared access guard before this module runs.
 // session-ui renders the shared header and manages sign-out and session changes.
 bind();
 setPeriod(compact ? '7' : '30');

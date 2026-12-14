@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBatchService } from '../js/import-review/batchServiceCore.js';
+import { createBatchService } from '../js/import-review/batch-service-core.js';
 
 function mockClient(responses) {
   const calls = [];

@@ -1,5 +1,5 @@
 import { formatDate } from './core/format.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { readAllRows } from './core/pagination.js';
 import { normalizeMatchToken } from './core/text-utils.js';

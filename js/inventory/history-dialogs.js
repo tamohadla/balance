@@ -72,6 +72,7 @@ export function createInventoryHistory({
           $('itemHistoryPrev').disabled = offset === 0;
           $('itemHistoryNext').disabled = Array.isArray(data) || offset + 50 >= data.count;
         };
+        // eslint-disable-next-line no-restricted-syntax -- each opened item replaces the previous handler
         $('itemHistoryScope').onchange = async (e) => {
           scope = e.target.value;
           offset = 0;
@@ -81,6 +82,7 @@ export function createInventoryHistory({
             onError(e2);
           }
         };
+        // eslint-disable-next-line no-restricted-syntax -- each opened item replaces the previous handler
         $('itemHistoryPrev').onclick = async () => {
           offset = Math.max(0, offset - 50);
           try {
@@ -89,6 +91,7 @@ export function createInventoryHistory({
             onError(e);
           }
         };
+        // eslint-disable-next-line no-restricted-syntax -- each opened item replaces the previous handler
         $('itemHistoryNext').onclick = async () => {
           offset += 50;
           try {
@@ -99,6 +102,7 @@ export function createInventoryHistory({
         };
         if (input) {
           let timer;
+          // eslint-disable-next-line no-restricted-syntax -- each opened item replaces the previous handler
           input.oninput = () => {
             clearTimeout(timer);
             timer = setTimeout(async () => {

@@ -1,7 +1,7 @@
 import { cairoDay } from './core/format.js';
 import { toISODate as parseImportDate } from './import-review/normalize.js';
 import { saveEntry, entryError, allRows } from './stock-entries.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { cleanText, normalizeArabicDigits, setMsg, escapeHtml } from './shared.js';
 
 const REQUIRED_HEADERS = ['item_name', 'color_code', 'qty_main', 'qty_rolls'];
@@ -73,7 +73,7 @@ function ensureReviewModal() {
       </div>
       <div class="modal-body">
         <div id="bulkReviewSummary" class="card" style="margin:0 0 10px;"></div>
-        <div class="tableWrap" style="max-height:50vh; overflow:auto;">
+        <div class="table-wrap" style="max-height:50vh; overflow:auto;">
           <table>
             <thead>
               <tr>
@@ -91,7 +91,7 @@ function ensureReviewModal() {
           </table>
         </div>
         <p id="bulkReviewMsg" class="msg" style="margin-top:10px;"></p>
-        <div class="actionsRow" style="margin-top:10px;">
+        <div class="actions-row" style="margin-top:10px;">
           <button type="button" id="bulkConfirmImport">حفظ مجموعة الاستيراد</button>
           <button type="button" id="bulkCancelReview" class="secondary">إلغاء</button>
         </div>
@@ -139,8 +139,8 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
     btnConfirm.disabled = false;
   };
 
-  btnClose.onclick = closeModal;
-  btnCancel.onclick = closeModal;
+  btnClose.addEventListener('click', closeModal);
+  btnCancel.addEventListener('click', closeModal);
 
   btnDownloadTemplate.addEventListener('click', () => {
     if (!window.XLSX) {
@@ -168,7 +168,7 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
     bulkFileInput.click();
   });
 
-  btnConfirm.onclick = async () => {
+  btnConfirm.addEventListener('click', async () => {
     if (importing || (!pendingPayloads.length && !pendingRequest)) return;
     try {
       importing = true;
@@ -211,7 +211,7 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
       btnClose.disabled = false;
       btnCancel.disabled = false;
     }
-  };
+  });
 
   bulkFileInput.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];

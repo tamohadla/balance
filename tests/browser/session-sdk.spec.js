@@ -94,7 +94,7 @@ async function signIn(page, id, remember) {
 }
 async function identity(page) {
   return page.evaluate(async () => {
-    const { supabase } = await import('/js/supabaseRaw.js');
+    const { supabase } = await import('/js/supabase-raw.js');
     return (await supabase.auth.getSession()).data.session?.user.id;
   });
 }
@@ -134,7 +134,7 @@ test('cached old auth modules cannot break direct protected links or login navig
   });
   const staleRequests = [];
   await context.route(
-    /\/js\/(auth-core|auth-guard|auth-storage|supabaseRaw|supabaseClient|session-ui|check-limiter)\.js(?:\?v=code-quality-1)?$/,
+    /\/js\/(auth-core|auth-guard|auth-storage|supabase-raw|supabase-client|session-ui|check-limiter)\.js(?:\?v=code-quality-1)?$/,
     (route) => {
       staleRequests.push(route.request().url());
       return route.fulfill({ contentType: 'text/javascript', body: 'export {};' });

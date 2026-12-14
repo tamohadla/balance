@@ -28,7 +28,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   await expect(page.getByText('#ABCDEF12')).toBeVisible();
   await expect(page.getByText('معتمدة الكميات', { exact: true })).toBeVisible();
   await page.evaluate(async () => {
-    const { supabase } = await import('/js/supabaseClient.js');
+    const { supabase } = await import('/js/supabase-client.js');
     supabase.rpc = (name, args) => {
       if (name === 'archive_finance_register') return supabase.from('finance_sales_register');
       if (name === 'finance_invoice_lines') {
@@ -118,7 +118,7 @@ test('allows draft pricing while quantities await review', async ({ page }) => {
   });
   await page.goto('/finance-invoices.html');
   await page.evaluate(async () => {
-    const { supabase } = await import('/js/supabaseClient.js');
+    const { supabase } = await import('/js/supabase-client.js');
     supabase.rpc = async (name) => ({
       data: name === 'finance_invoice_lines' ? [] : null,
       error: null,
@@ -395,7 +395,7 @@ test('repricing opens all deliveries with old prices and one discount', async ({
   });
   await page.goto('/finance-invoices.html');
   await page.evaluate(async (line) => {
-    const { supabase } = await import('/js/supabaseClient.js');
+    const { supabase } = await import('/js/supabase-client.js');
     supabase.rpc = async () => ({
       data: [line, { ...line, id: 'new', price: null, amount: null }],
     });

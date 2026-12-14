@@ -1,6 +1,6 @@
 /* Opt-in sizing layer. Loaded after page styles; preorders keeps its existing design. */
 body.ui-page
-  :is(button, a.o-button, a.primary-link, a.site-action, a.asBtn):not(
+  :is(button, a.o-button, a.primary-link, a.site-action, a.as-btn):not(
     :where(
       .review-photo,
       .product-photo,
@@ -19,7 +19,7 @@ body.ui-page
   font-weight: 600;
   line-height: 1.4;
 }
-body.ui-page :is(button.secondary, a.site-action, .o-button:not(.o-primary), .text-btn, a.asBtn) {
+body.ui-page :is(button.secondary, a.site-action, .o-button:not(.o-primary), .text-btn, a.as-btn) {
   min-height: var(--ui-secondary-height);
   padding-inline: 14px;
   font-size: var(--ui-font-base);

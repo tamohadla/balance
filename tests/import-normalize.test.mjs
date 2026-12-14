@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeText, toNumber, toInt, toISODate } from '../js/import-review/normalize.js';
-import { parseSheetRows } from '../js/import-review/fileParser.js';
+import { parseSheetRows } from '../js/import-review/file-parser.js';
 import { buildItemIndex, smartMatchLine } from '../js/import-review/matching.js';
 
 test('numeric input keeps missing values missing and never rounds integer fields', () => {

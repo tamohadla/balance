@@ -38,7 +38,7 @@ function retry(reason = 'unavailable') {
 }
 $('retrySession').addEventListener('click', () => location.reload());
 const { supabase, loginClient, finishLogin, hadSession, watchSharedSession } =
-  await import('./supabaseRaw.js').catch((error) => {
+  await import('./supabase-raw.js').catch((error) => {
     retry(error.name === 'SecurityError' ? 'storage' : 'unavailable');
     throw error;
   });

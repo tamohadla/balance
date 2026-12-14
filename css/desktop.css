@@ -211,15 +211,15 @@ html body :is(.panel, .entry-panel, .report-panel, .toolbar-grid, .card:not(.pag
 html body dialog {
   border-radius: var(--ui-radius-md);
 }
-html body .summaryCards {
+html body .summary-cards {
   grid-template-columns: repeat(8, minmax(0, 1fr));
 }
-html body .summaryCards .card {
+html body .summary-cards .card {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 @media (max-width: 1359px) {
-  html body .summaryCards {
+  html body .summary-cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
@@ -252,7 +252,7 @@ html
     button.btn,
     .shop-button,
     .primary-link,
-    .asBtn,
+    .as-btn,
     .o-button,
     .stock-heading button,
     .compact-tools button,
@@ -304,8 +304,8 @@ html body.ui-page :is(.container, .stock-shell, .report-shell, .contacts, #admin
 
 /* Match the shared table baseline to the space left by the sidebar.
    Specific report, dialog and print layouts keep their own table rules. */
-.tableWrap:where(.inventory-table, .items-list) > table,
-:where(body > .container .tableWrap) > table {
+.table-wrap:where(.inventory-table, .items-list) > table,
+:where(body > .container .table-wrap) > table {
   min-width: min(100%, 918px);
 }
 html body .inventory-table .thumb,

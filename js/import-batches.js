@@ -2,7 +2,7 @@ import { canManagePage } from './permissions.js';
 import { requireAccess } from './auth-guard.js';
 const member = (await requireAccess()).member;
 import { escapeHtml, setMsg } from './shared.js';
-import { deleteBatch, listBatches } from './import-review/batchService.js';
+import { deleteBatch, listBatches } from './import-review/batch-service.js';
 
 const msg = document.getElementById('msg');
 const tbody = document.getElementById('tbody');
@@ -31,10 +31,10 @@ async function load() {
         <td>${r.approved_lines_count ?? 0}</td>
         <td>${r.pending_lines_count ?? 0}</td>
         <td>
-          <div class="actionsRow">
-            <a class="secondary smallBtn asBtn" href="./import-batch-details.html?batchId=${r.id}">عرض التفاصيل</a>
-            <a class="secondary smallBtn asBtn" href="./${r.batch_type === 'purchase' ? 'purchases-import-review' : 'sales-import-review'}.html?batchId=${r.id}">متابعة المراجعة</a>
-            ${canManagePage(member, r.batch_type === 'sale' ? 'sales-import-review.html' : 'purchases-import-review.html') && canManagePage(member, 'import-batches.html') ? `<button class="danger smallBtn" data-id="${r.id}">حذف الحزمة</button>` : ''}
+          <div class="actions-row">
+            <a class="secondary small-btn as-btn" href="./import-batch-details.html?batchId=${r.id}">عرض التفاصيل</a>
+            <a class="secondary small-btn as-btn" href="./${r.batch_type === 'purchase' ? 'purchases-import-review' : 'sales-import-review'}.html?batchId=${r.id}">متابعة المراجعة</a>
+            ${canManagePage(member, r.batch_type === 'sale' ? 'sales-import-review.html' : 'purchases-import-review.html') && canManagePage(member, 'import-batches.html') ? `<button class="danger small-btn" data-id="${r.id}">حذف الحزمة</button>` : ''}
           </div>
         </td>
       </tr>

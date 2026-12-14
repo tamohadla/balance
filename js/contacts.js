@@ -1,4 +1,4 @@
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { readAllRows } from './core/pagination.js';
 import { contactColumns, parseContacts } from './contact-workbook.js';
 import { normalizeMatchToken } from './core/text-utils.js';

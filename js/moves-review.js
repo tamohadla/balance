@@ -3,7 +3,7 @@ import { invoiceQuery, saleLabel, orderLink } from './sale-reference.js';
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
 import { canAccessPage, canManagePage, allowed } from './permissions.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { escapeHtml as esc, materialLabel, unitLabel, getThumbnailImageUrl } from './shared.js';
 import { allRows, changeEntry, entryError, quantities } from './stock-entries.js';
@@ -121,10 +121,10 @@ const clearOriginalSearch = bindOriginalPicker(
   () => active && { id: active.party_id, cash: active.cash_customer },
   (id) => mutate('edit_group', null, { original_group_id: id }, $('dialogMsg')),
 );
-$('invoiceKind').onchange = () => {
+$('invoiceKind').addEventListener('change', () => {
   page = 0;
   load();
-};
+});
 async function showGroup(id) {
   if (!groups.some((g) => g.id === id)) {
     const { data, error } = await supabase.rpc('archive_stock_list', {
@@ -251,15 +251,15 @@ async function mutate(action, line, values, target) {
       .forEach((b) => (b.disabled = false));
   }
 }
-$('groups').onclick = (e) => {
+$('groups').addEventListener('click', (e) => {
   const b = e.target.closest('[data-open]');
   if (b) {
     $('dialogMsg').textContent = '';
     showGroup(b.dataset.open);
   }
-};
-$('closeGroup').onclick = () => $('groupDialog').close();
-$('cancelEdit').onclick = () => $('editDialog').close();
+});
+$('closeGroup').addEventListener('click', () => $('groupDialog').close());
+$('cancelEdit').addEventListener('click', () => $('editDialog').close());
 let editedParty;
 let partySearchVersion = 0;
 let partySearchTimer;
@@ -272,7 +272,7 @@ function showEditedParty(party) {
   $('editPartyStatus').textContent = '';
 }
 
-$('editPartySearch').oninput = () => {
+$('editPartySearch').addEventListener('input', () => {
   if (busy) return;
   editedParty = undefined;
   const query = $('editPartySearch').value.trim();
@@ -294,24 +294,25 @@ $('editPartySearch').oninput = () => {
       button.type = 'button';
       button.className = 'secondary';
       button.textContent = [party.name, party.brand_name].filter(Boolean).join(' · ');
-      button.onclick = () => showEditedParty(party);
+      button.addEventListener('click', () => showEditedParty(party));
       $('editPartyResults').append(button);
     }
   }, 220);
-};
+});
 
 const cashParty = $('editCashParty');
-if (cashParty) cashParty.onclick = () => showEditedParty({ name: 'عميل نقدي', cash: true });
+if (cashParty)
+  cashParty.addEventListener('click', () => showEditedParty({ name: 'عميل نقدي', cash: true }));
 
-$('editGroup').onclick = () => {
+$('editGroup').addEventListener('click', () => {
   if (!canEdit || !active || busy) return;
   showEditedParty({ id: active.party_id, name: active.party_name, cash: active.cash_customer });
   $('editGroupNote').value = active.note || '';
   $('editGroupMsg').textContent = '';
   $('editGroupDialog').showModal();
-};
-$('cancelGroupEdit').onclick = () => $('editGroupDialog').close();
-$('editGroupForm').onsubmit = (e) => {
+});
+$('cancelGroupEdit').addEventListener('click', () => $('editGroupDialog').close());
+$('editGroupForm').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!canEdit || !active) return;
   const note = $('editGroupNote').value.trim() || null;
@@ -333,20 +334,20 @@ $('editGroupForm').onsubmit = (e) => {
     { note, ...(partyChanged ? { party_id: partyId, cash_customer: cash } : {}) },
     $('editGroupMsg'),
   );
-};
+});
 for (const id of ['groupDialog', 'editDialog', 'editGroupDialog'])
   $(id).addEventListener('cancel', (e) => {
     if (busy) e.preventDefault();
   });
-$('deleteGroup').onclick = () => {
+$('deleteGroup').addEventListener('click', () => {
   if (
     confirm(
       `حذف المجموعة كاملة (${linesOf(active.id).length} بند)؟ سيُعاد حساب المخزون ولا يمكن التراجع من هذه الصفحة.`,
     )
   )
     mutate('delete_group', null, null, $('dialogMsg'));
-};
-$('groupLines').onclick = (e) => {
+});
+$('groupLines').addEventListener('click', (e) => {
   const photo = e.target.closest('[data-photo]');
   if (photo) {
     openImageViewer(photo.dataset.photo);
@@ -378,8 +379,8 @@ $('groupLines').onclick = (e) => {
     $('editMsg').textContent = '';
     $('editDialog').showModal();
   }
-};
-$('editForm').onsubmit = (e) => {
+});
+$('editForm').addEventListener('submit', (e) => {
   e.preventDefault();
   mutate(
     'edit_line',
@@ -393,14 +394,14 @@ $('editForm').onsubmit = (e) => {
     },
     $('editMsg'),
   );
-};
+});
 for (const id of ['search', 'from', 'to', 'dateBasis', 'archiveScope'])
   $(id).addEventListener('input', () => {
     page = 0;
     clearTimeout(filterTimer);
     filterTimer = setTimeout(load, 250);
   });
-$('sourceFilters').onclick = (e) => {
+$('sourceFilters').addEventListener('click', (e) => {
   const b = e.target.closest('[data-source]');
   if (b) {
     source = b.dataset.source;
@@ -410,16 +411,16 @@ $('sourceFilters').onclick = (e) => {
       .forEach((n) => n.setAttribute('aria-pressed', String(n === b)));
     load();
   }
-};
-$('previous').onclick = () => {
+});
+$('previous').addEventListener('click', () => {
   page--;
   load();
-};
-$('next').onclick = () => {
+});
+$('next').addEventListener('click', () => {
   page++;
   load();
-};
-$('btnReload').onclick = () => load();
+});
+$('btnReload').addEventListener('click', () => load());
 if (canEdit) {
   try {
     editItems = await allRows(() =>
@@ -455,7 +456,7 @@ function localDay(date) {
   );
 }
 for (const button of document.querySelectorAll('[data-period]'))
-  button.onclick = () => {
+  button.addEventListener('click', () => {
     const now = new Date(),
       start = new Date(now);
     if (button.dataset.period === 'yesterday') {
@@ -467,8 +468,8 @@ for (const button of document.querySelectorAll('[data-period]'))
     $('to').value = localDay(now);
     page = 0;
     load();
-  };
-$('resetReview').onclick = () => {
+  });
+$('resetReview').addEventListener('click', () => {
   for (const id of ['search', 'from', 'to']) $(id).value = '';
   $('dateBasis').value = type === 'sale' ? 'movement' : 'entry';
   source = 'all';
@@ -478,11 +479,11 @@ $('resetReview').onclick = () => {
     .querySelectorAll('[data-source]')
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === 'all')));
   load();
-};
-$('printGroup').onclick = () => {
+});
+$('printGroup').addEventListener('click', () => {
   if (!active) return;
   document.body.append($('groupDialog'));
   document.body.classList.add('printing-entry');
   window.print();
-};
+});
 window.addEventListener('afterprint', () => document.body.classList.remove('printing-entry'));

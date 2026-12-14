@@ -1,6 +1,6 @@
 import { formatDateTime } from './core/format.js';
 import { requireAccess } from './auth-guard.js';
-import { supabase } from './supabaseClient.js';
+import { supabase } from './supabase-client.js';
 import { $, escapeHtml as esc, explainSupabaseError } from './shared.js';
 const access = await requireAccess();
 if (access.member.role !== 'admin') throw new Error('غير مسموح');
@@ -171,23 +171,23 @@ async function load() {
     }
   }
 }
-$('reloadEvents').onclick = () => {
+$('reloadEvents').addEventListener('click', () => {
   page = 0;
   load();
-};
-$('clearEvents').onclick = () => {
+});
+$('clearEvents').addEventListener('click', () => {
   for (const id of ['eventEntity', 'eventAction', 'eventFrom', 'eventTo']) $(id).value = '';
   page = 0;
   load();
-};
-$('prevEvents').onclick = () => {
+});
+$('prevEvents').addEventListener('click', () => {
   if (page > 0) {
     page--;
     load();
   }
-};
-$('nextEvents').onclick = () => {
+});
+$('nextEvents').addEventListener('click', () => {
   page++;
   load();
-};
+});
 await load();
