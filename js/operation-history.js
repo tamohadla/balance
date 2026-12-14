@@ -12,6 +12,9 @@ const entities = {
   customer_order_lines: 'أصناف الطلبات',
   recon_sessions: 'التسويات',
   invoice_quantity_review: 'تدقيق كميات الفواتير',
+  finance_sales_invoices: 'الفواتير المالية',
+  finance_receipts: 'سندات القبض',
+  finance_opening_balances: 'الأرصدة الافتتاحية',
 };
 const actions = {
   archive: 'أرشفة',

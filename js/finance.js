@@ -17,10 +17,20 @@ import {
   customerCards,
   decimalAmount,
   invoiceAmount,
+  moneyCents,
   monthlySalesChart,
   quantitySummary,
   summarizeCustomer,
 } from './finance-customers-view.js';
+import {
+  balanceLabel,
+  buildStatement,
+  openingForm,
+  receiptForm,
+  receiptsTable,
+  statementTable,
+  voidForm,
+} from './finance-account.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabase-client.js';
 import { waitForImages, downloadBlob } from './ui/image-export.js';
@@ -36,10 +46,15 @@ const writable = explicitPages(member)
     document.body.dataset.financePage !== 'finance-customers'
   : canManage(member, 'finance_invoices');
 const canApprove = writable && canManage(member, 'finance_approval');
+// Receipts and opening balances are recorded by whoever manages financial invoices.
+const canRecord = explicitPages(member)
+  ? canManagePage(member, 'finance-invoices.html')
+  : canManage(member, 'finance_invoices');
 
 const content = document.getElementById('finance-content');
 const status = document.getElementById('finance-status');
 const dialog = document.getElementById('invoice-dialog');
+const accountDialog = document.getElementById('account-dialog');
 const customerPage = document.body.dataset.financePage === 'finance-customers';
 const invoiceLayoutMedia = matchMedia('(max-width: 767px)');
 const invoiceLayoutKey = 'balance:financial-invoice-list-layout';
@@ -89,6 +104,9 @@ const pageSize = 30;
 let invoices = [];
 let contacts = [];
 let customerSummaries = new Map();
+let balances = new Map();
+let ledger = [];
+let receipts = [];
 let directoryView = 'cards';
 let opened;
 let adjustmentTypes = [];
@@ -127,6 +145,11 @@ const errorMessages = {
   FINANCE_QUANTITIES_NOT_APPROVED:
     'اعتماد الكميات مطلوب أولًا. أعد فتح التسعير بعد اكتمال التدقيق.',
   FINANCE_INCOMPLETE: 'أدخل رقم المحاسب، وأكمل التسعير وتأكد من ربط العميل قبل الاعتماد.',
+  RECEIPT_INVALID:
+    'راجع بيانات السند: المبلغ أكبر من صفر بمنزلتين عشريتين، والتاريخ ليس في المستقبل، وتاريخ الاستحقاق للشيكات فقط.',
+  RECEIPT_REASON: 'اكتب سبب الإلغاء.',
+  RECEIPT_ALREADY_VOIDED: 'هذا السند ملغى بالفعل. أعد تحميل الصفحة.',
+  OPENING_INVALID: 'راجع المبلغ والتاريخ. يقبل المبلغ منزلتين عشريتين.',
 };
 const errorText = (error) =>
   ({
@@ -157,6 +180,50 @@ async function rowsFor(resource, columns, order, filter) {
   });
 }
 
+// The account tables arrive with their own migration; until then the page
+// keeps working and only the account panels stay empty.
+const missingTable = (error) => ['42P01', 'PGRST205'].includes(error?.code);
+
+async function loadBalances() {
+  try {
+    return await readAllRows(() =>
+      supabase.from('finance_customer_balances').select('party_id,balance').order('party_id'),
+    );
+  } catch (error) {
+    if (missingTable(error)) return [];
+    throw error;
+  }
+}
+
+async function loadAccount() {
+  try {
+    return await Promise.all([
+      readAllRows(() =>
+        supabase
+          .from('finance_customer_ledger')
+          .select(
+            'entry_date,kind,source_id,number,description,amount,method,voided_at,recorded_at',
+          )
+          .eq('party_id', customerId)
+          .order('entry_date')
+          .order('source_id'),
+      ),
+      readAllRows(() =>
+        supabase
+          .from('finance_receipts')
+          .select(
+            'id,number,receipt_date,method,amount,reference,bank,due_date,note,voided_at,void_reason',
+          )
+          .eq('party_id', customerId)
+          .order('number', { ascending: false }),
+      ),
+    ]);
+  } catch (error) {
+    if (missingTable(error)) return [[], []];
+    throw error;
+  }
+}
+
 async function load() {
   if (customerPage && !customerId) {
     const [directory, sales] = await Promise.all([
@@ -168,6 +235,9 @@ async function load() {
       ),
     ]);
     contacts = directory;
+    balances = new Map(
+      (await loadBalances()).map((row) => [row.party_id, moneyCents(row.balance)]),
+    );
     const byParty = new Map();
     for (const sale of sales) {
       if (!byParty.has(sale.party_id)) byParty.set(sale.party_id, []);
@@ -177,14 +247,17 @@ async function load() {
       [...byParty].map(([party, rows]) => [party, summarizeCustomer(rows)]),
     );
   } else if (customerPage) {
-    [contacts, invoices] = await Promise.all([
+    let account;
+    [contacts, invoices, account] = await Promise.all([
       rowsFor('finance_contact_directory', 'id,name,brand_name', 'name', (query) =>
         query.eq('kind', 'customers').eq('id', customerId),
       ),
       rowsFor('finance_sales_register', '*', 'issue_date', (query) =>
         query.eq('party_id', customerId),
       ),
+      loadAccount(),
     ]);
+    [ledger, receipts] = account;
   } else {
     invoices = await rowsFor('archive_finance_register', '*', 'issue_date');
   }
@@ -221,6 +294,32 @@ function renderPeriodTotals({ filtered, invalid }) {
   content.querySelector('#finance-months').innerHTML = invalid
     ? ''
     : monthlySalesChart(summary.months, money);
+  renderAccount(invalid);
+}
+
+function periodRange() {
+  return {
+    from: content.querySelector('[name="period-from"]')?.value || '',
+    to: content.querySelector('[name="period-to"]')?.value || '',
+  };
+}
+
+function renderAccount(invalid = false) {
+  const statementTarget = content.querySelector('#finance-statement');
+  if (!statementTarget) return;
+  const overall = buildStatement(ledger);
+  const balance = content.querySelector('#finance-balance');
+  balance.textContent = balanceLabel(overall.closing, money);
+  balance.classList.toggle('finance-negative', overall.closing > 0n);
+  const lastReceipt = receipts.find((receipt) => !receipt.voided_at);
+  content.querySelector('#finance-last-receipt').textContent = lastReceipt
+    ? `${lastReceipt.receipt_date} · ${money(lastReceipt.amount)}`
+    : '—';
+  const { from, to } = periodRange();
+  statementTarget.innerHTML = invalid
+    ? ''
+    : statementTable(buildStatement(ledger, from, to), money);
+  content.querySelector('#finance-receipts').innerHTML = receiptsTable(receipts, money, canRecord);
 }
 
 function applyPeriodPreset(preset) {
@@ -473,14 +572,19 @@ function renderCustomerList() {
     )
     .map((contact) => {
       const summary = customerSummaries.get(contact.id) || empty;
-      return { contact, summary, latest: summary.latest };
+      return {
+        contact,
+        summary,
+        latest: summary.latest,
+        balance: balances.get(contact.id) ?? 0n,
+      };
     });
   list.sort((a, b) => {
     const byName = () => a.contact.name.localeCompare(b.contact.name, 'ar');
     if (order === 'recent')
       return (b.latest?.issue_date || '').localeCompare(a.latest?.issue_date || '') || byName();
-    if (order === 'net') {
-      const difference = b.summary.net - a.summary.net;
+    if (order === 'net' || order === 'balance') {
+      const difference = order === 'net' ? b.summary.net - a.summary.net : b.balance - a.balance;
       return (difference === 0n ? 0 : difference > 0n ? 1 : -1) || byName();
     }
     return byName();
@@ -491,11 +595,12 @@ function renderCustomerList() {
     directoryView === 'cards' && visible.length
       ? customerCards(visible, customerLink, money, quantity)
       : table(
-          ['العميل', 'كمية الاستجرار', 'إجمالي الاستجرار', 'آخر فاتورة بيع'],
-          visible.map(({ contact, summary, latest }) => [
+          ['العميل', 'كمية الاستجرار', 'إجمالي الاستجرار', 'الرصيد المستحق', 'آخر فاتورة بيع'],
+          visible.map(({ contact, summary, latest, balance }) => [
             `<a href="${customerLink(contact.id)}">${esc(contact.name)}</a><div class="helper">${esc(contact.brand_name || '')}</div>`,
             esc(quantitySummary(summary.quantities, quantity)),
             `<strong>${esc(money(decimalAmount(summary.net)))}</strong>${approvedNote(summary, money)}`,
+            esc(balanceLabel(balance, money)),
             `<bdi>${esc(latest?.issue_date || '—')}</bdi>`,
           ]),
           emptyMessage,
@@ -524,7 +629,15 @@ function render() {
       profile
         ? `<div class="finance-profile-heading">
       ${contact.brand_name ? `<span class="helper">${esc(contact.brand_name)}</span>` : ''}
-      <a href="finance-customers.html" class="secondary">كل العملاء</a>
+      <div class="finance-actions">
+        ${
+          canRecord
+            ? `<button type="button" data-account-action="receipt">سند قبض</button>
+        <button type="button" class="secondary" data-account-action="opening">الرصيد الافتتاحي</button>`
+            : ''
+        }
+        <a href="finance-customers.html" class="secondary">كل العملاء</a>
+      </div>
     </div>
     <section class="entry-panel finance-profile-period">
       <div class="finance-filters">
@@ -540,9 +653,14 @@ function render() {
     <nav class="stock-tabs finance-profile-tabs" aria-label="ملف العميل">
       <button type="button" class="secondary" data-profile-tab="overview" aria-controls="finance-overview" aria-pressed="true">نظرة عامة</button>
       <button type="button" class="secondary" data-profile-tab="invoices" aria-controls="finance-invoice-panel" aria-pressed="false">الفواتير</button>
+      <button type="button" class="secondary" data-profile-tab="statement" aria-controls="finance-statement-panel" aria-pressed="false">كشف الحساب</button>
+      <button type="button" class="secondary" data-profile-tab="receipts" aria-controls="finance-receipts-panel" aria-pressed="false">سندات القبض</button>
     </nav>
-    <div id="finance-overview">
+    <div id="finance-overview" data-profile-panel="overview">
       <div class="review-stats finance-profile-stats">
+        <div><span class="helper">الرصيد المستحق</span><strong id="finance-balance"></strong>
+          <span class="helper">من الفواتير المعتمدة فقط</span></div>
+        <div><span class="helper">آخر دفعة</span><strong id="finance-last-receipt"></strong></div>
         <div><span class="helper">إجمالي الاستجرار</span><strong data-period-total="net"></strong>
           <span id="finance-approved-share"></span></div>
         <div><span class="helper">كمية الاستجرار</span><strong id="finance-period-quantity"></strong></div>
@@ -554,10 +672,22 @@ function render() {
         <h2>الاستجرار والمرتجعات شهريًا</h2>
         <div id="finance-months"></div>
       </section>
-    </div>`
+    </div>
+    <section class="entry-panel" id="finance-statement-panel" data-profile-panel="statement" hidden>
+      <div class="finance-panel-heading">
+        <h2>كشف حساب العميل</h2>
+        <button type="button" class="secondary" data-print-statement>طباعة الكشف</button>
+      </div>
+      <p class="helper">يتبع الفترة المختارة في الأعلى. الفواتير غير المعتمدة لا تدخل الكشف.</p>
+      <div id="finance-statement"></div>
+    </section>
+    <section class="entry-panel" id="finance-receipts-panel" data-profile-panel="receipts" hidden>
+      <h2>سندات القبض</h2>
+      <div id="finance-receipts"></div>
+    </section>`
         : ''
     }
-    <section class="entry-panel" id="finance-invoice-panel" ${profile ? 'hidden' : ''}>
+    <section class="entry-panel" id="finance-invoice-panel" data-profile-panel="invoices" ${profile ? 'hidden' : ''}>
       <div class="finance-filters">
         <label>بحث<input type="search" name="search" placeholder="${directory ? 'اسم العميل أو المصنع' : 'رقم الفاتورة أو العميل أو المرجع'}"></label>
         ${
@@ -566,6 +696,7 @@ function render() {
           <label>ترتيب العملاء<select name="customer-sort">
             <option value="name">اسم العميل</option>
             <option value="net">الأعلى إجمالي استجرار</option>
+            <option value="balance">الأعلى رصيدًا مستحقًا</option>
             <option value="recent">أحدث فاتورة بيع</option>
           </select></label>
           <div class="finance-view-switch" role="group" aria-label="طريقة عرض العملاء">
@@ -1054,12 +1185,25 @@ content.addEventListener('click', async (event) => {
     return;
   }
   if (button.dataset.profileTab) {
-    const overview = button.dataset.profileTab === 'overview';
     for (const choice of content.querySelectorAll('[data-profile-tab]')) {
       choice.setAttribute('aria-pressed', String(choice === button));
     }
-    content.querySelector('#finance-overview').hidden = !overview;
-    content.querySelector('#finance-invoice-panel').hidden = overview;
+    for (const panel of content.querySelectorAll('[data-profile-panel]')) {
+      panel.hidden = panel.dataset.profilePanel !== button.dataset.profileTab;
+    }
+    return;
+  }
+  if (button.dataset.accountAction) {
+    openAccountForm(button.dataset.accountAction);
+    return;
+  }
+  if (button.dataset.voidReceipt) {
+    const receipt = receipts.find(({ id }) => id === button.dataset.voidReceipt);
+    if (receipt) openAccountForm('void', receipt);
+    return;
+  }
+  if (button.hasAttribute('data-print-statement')) {
+    printStatement();
     return;
   }
   if (button.id === 'finance-more') {
@@ -1310,6 +1454,143 @@ dialog.addEventListener('submit', async (event) => {
     });
   }
 });
+
+let accountSaving = false;
+let pendingReceipt = null;
+
+function openAccountForm(kind, receipt) {
+  if (accountDialog.open) return;
+  const today = cairoDay();
+  const opening = ledger.find((entry) => entry.kind === 'opening');
+  accountDialog.innerHTML =
+    kind === 'receipt'
+      ? receiptForm(today)
+      : kind === 'opening'
+        ? openingForm(opening, today)
+        : voidForm(receipt, money);
+  // A new form is a new receipt; a retry of the same form reuses its id.
+  pendingReceipt = kind === 'receipt' ? crypto.randomUUID() : null;
+  accountDialog.showModal();
+  accountDialog.querySelector('input:not([type="date"]), input')?.focus();
+}
+
+async function refreshAccount() {
+  [ledger, receipts] = await loadAccount();
+  renderAccount();
+}
+
+accountDialog?.addEventListener('click', (event) => {
+  if (event.target.closest('[data-close-account]')) accountDialog.close();
+});
+accountDialog?.addEventListener('change', ({ target }) => {
+  if (target.name !== 'method') return;
+  for (const field of accountDialog.querySelectorAll('[data-cheque-only]')) {
+    field.hidden = target.value !== 'cheque';
+    if (field.hidden) field.querySelector('input').value = '';
+  }
+});
+accountDialog?.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.target;
+  const feedback = form.querySelector('[data-account-feedback]');
+  if (accountSaving) return;
+  const field = (name) => form.elements[name]?.value.trim() || '';
+  let request;
+  try {
+    if (form.dataset.accountForm === 'receipt') {
+      const amount = decimal(field('amount'));
+      if (!amount || !field('date')) throw new Error('RECEIPT_INVALID');
+      request = supabase.rpc('create_finance_receipt', {
+        p_id: pendingReceipt,
+        p_party: customerId,
+        p_date: field('date'),
+        p_method: field('method'),
+        p_amount: amount,
+        p_reference: field('reference') || null,
+        p_bank: field('bank') || null,
+        p_due_date: field('due') || null,
+        p_note: field('note') || null,
+      });
+    } else if (form.dataset.accountForm === 'opening') {
+      const amount = decimal(field('amount')) || 0;
+      if (amount && !field('date')) throw new Error('OPENING_INVALID');
+      request = supabase.rpc('set_finance_opening_balance', {
+        p_party: customerId,
+        p_as_of: field('date') || null,
+        p_amount: field('side') === 'credit' ? -amount : amount,
+        p_note: field('note') || null,
+      });
+    } else {
+      if (!field('reason')) throw new Error('RECEIPT_REASON');
+      request = supabase.rpc('void_finance_receipt', {
+        p_id: form.dataset.receipt,
+        p_reason: field('reason'),
+      });
+    }
+  } catch (error) {
+    showStatus(
+      errorMessages[
+        error.message === 'FINANCE_INVALID_VALUES' ? 'RECEIPT_INVALID' : error.message
+      ] || errorText(error),
+      true,
+      feedback,
+    );
+    return;
+  }
+  accountSaving = true;
+  const buttons = form.querySelectorAll('button');
+  buttons.forEach((button) => {
+    button.disabled = true;
+  });
+  showStatus('جارٍ الحفظ…', false, feedback);
+  try {
+    await readResult(request);
+    accountDialog.close();
+    showStatus('تم الحفظ.');
+    try {
+      await refreshAccount();
+    } catch {
+      showStatus('تم الحفظ. أعد تحميل الصفحة لتحديث الكشف.', true);
+    }
+  } catch (error) {
+    showStatus(errorText(error), true, feedback);
+  } finally {
+    accountSaving = false;
+    buttons.forEach((button) => {
+      button.disabled = false;
+    });
+  }
+});
+
+function printStatement() {
+  const { from, to } = periodRange();
+  const contact = contacts[0];
+  const statement = buildStatement(ledger, from, to);
+  const sheet = document.createElement('div');
+  sheet.className = 'finance-print-sheet finance-document';
+  sheet.dir = 'rtl';
+  sheet.innerHTML = `<div class="finance-invoice-heading">
+      <div><h2>كشف حساب عميل</h2><p><strong>${esc(contact.name)}</strong>${contact.brand_name ? ` · ${esc(contact.brand_name)}` : ''}</p></div>
+      <p>الفترة: <bdi>${esc(from || 'من البداية')}</bdi> إلى <bdi>${esc(to || cairoDay())}</bdi></p>
+    </div>
+    ${statementTable(statement, money, { invoiceButtons: false })}`;
+  document.querySelector('.finance-print-sheet')?.remove();
+  document.body.append(sheet);
+  const originalTitle = document.title;
+  document.title = `كشف حساب ${contact.name}`;
+  const cleanup = () => {
+    sheet.remove();
+    document.title = originalTitle;
+  };
+  window.addEventListener('afterprint', cleanup, { once: true });
+  try {
+    window.print();
+  } catch {
+    window.removeEventListener('afterprint', cleanup);
+    cleanup();
+    showStatus('تعذّر فتح الطباعة. حاول مرة أخرى.', true);
+  }
+}
 
 async function loadInvoiceScope() {
   const scope = document.getElementById('financeArchiveScope');
