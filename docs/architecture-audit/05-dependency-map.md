@@ -89,18 +89,18 @@ flowchart LR
 
 ## 3. ملاحظات على الاعتمادات
 
-| ID | الملاحظة | الدليل | التصنيف |
-|---|---|---|---|
-| DEP-01 | `stock-entries.js` هو أكثر وحدات المجال استيرادًا. تستورده 9 وحدات منها صفحات للقراءة فقط، لأنه يجمع قراءة المواد مع حفظ المستندات | `adjustments`, `bulk-actions`, `inventory-data`, `item-groups`, `items`, `moves-bulk-import`, `moves-entry`, `moves-review`, `reconciliation` | تحتاج تحسينًا |
-| DEP-02 | `sortInventoryRows` (ترتيب المواد الموحد) موجود في `inventory/model.js` لكنه يُستخدم في المالية والتدقيق والمراجعة والتقارير، فقاعدة الترتيب عامة بينما يوحي مكانها بأنها خاصة بالمخزون | `finance.js:25`, `invoice-audit.js:11`, `moves-review.js:3`, `report-line-order.js:1` | تحتاج تحسينًا (نقل فقط) |
-| DEP-03 | `sale-reference.js` هو المصدر الموحد لعرض مرجع فاتورة البيع ويعتمد على `accountant-invoice-number.js` | 8 مستوردين | صحيحة يجب الحفاظ عليها |
-| DEP-04 | استيراد `shared.js` يحمّل `image-thumbnails.js` كأثر جانبي يركّب MutationObserver ويولد صورًا مصغرة ويرفعها لمن يملك صلاحية الإدارة | `shared.js:19`, `image-thumbnails.js:9-25` — [ISS-028](15-issue-register.md#iss-028) | تحتاج تحسينًا |
-| DEP-05 | `supabase-client.js` ينفذ `await requireAccess()` على المستوى الأعلى، و13 وحدة أخرى تستخدم top-level await. ترتيب التنفيذ يحكمه الانتظار ضمنيًا | [ISS-027](15-issue-register.md#iss-027) | تحتاج مناقشة (يعمل بشكل صحيح حاليًا) |
-| DEP-06 | `preorders-model.js` يعتمد على `orders-model.js`؛ وكلاهما يحسب الحجوزات بمنطق موازٍ لـ`inventory-data.js` | [ISS-009](15-issue-register.md#iss-009) | مكررة |
-| DEP-07 | `order-preview.js` يعيد استخدام `orders/service.js` و`orders/views.js` | — | صحيحة |
-| DEP-08 | `import-review/*` وحدة شبه مستقلة بطبقات واضحة: محلل، تطبيع، مطابقة، خدمة، عرض | — | صحيحة يجب الحفاظ عليها (نموذج يحتذى) |
-| DEP-09 | لا توجد وحدة مشتركة لاستدعاءات RPC أو تحويل الأخطاء؛ كل متحكم يفسر رسائل الخطأ بنفسه | [ISS-047](15-issue-register.md#iss-047) | ناقصة |
-| DEP-10 | `drafts/*` معزولة تمامًا ولا تستورد كود التطبيق | — | صحيحة (العزل) |
+| ID     | الملاحظة                                                                                                                                                                                | الدليل                                                                                                                                        | التصنيف                              |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| DEP-01 | `stock-entries.js` هو أكثر وحدات المجال استيرادًا. تستورده 9 وحدات منها صفحات للقراءة فقط، لأنه يجمع قراءة المواد مع حفظ المستندات                                                      | `adjustments`, `bulk-actions`, `inventory-data`, `item-groups`, `items`, `moves-bulk-import`, `moves-entry`, `moves-review`, `reconciliation` | تحتاج تحسينًا                        |
+| DEP-02 | `sortInventoryRows` (ترتيب المواد الموحد) موجود في `inventory/model.js` لكنه يُستخدم في المالية والتدقيق والمراجعة والتقارير، فقاعدة الترتيب عامة بينما يوحي مكانها بأنها خاصة بالمخزون | `finance.js:25`, `invoice-audit.js:11`, `moves-review.js:3`, `report-line-order.js:1`                                                         | تحتاج تحسينًا (نقل فقط)              |
+| DEP-03 | `sale-reference.js` هو المصدر الموحد لعرض مرجع فاتورة البيع ويعتمد على `accountant-invoice-number.js`                                                                                   | 8 مستوردين                                                                                                                                    | صحيحة يجب الحفاظ عليها               |
+| DEP-04 | استيراد `shared.js` يحمّل `image-thumbnails.js` كأثر جانبي يركّب MutationObserver ويولد صورًا مصغرة ويرفعها لمن يملك صلاحية الإدارة                                                     | `shared.js:19`, `image-thumbnails.js:9-25` — [ISS-028](15-issue-register.md#iss-028)                                                          | تحتاج تحسينًا                        |
+| DEP-05 | `supabase-client.js` ينفذ `await requireAccess()` على المستوى الأعلى، و13 وحدة أخرى تستخدم top-level await. ترتيب التنفيذ يحكمه الانتظار ضمنيًا                                         | [ISS-027](15-issue-register.md#iss-027)                                                                                                       | تحتاج مناقشة (يعمل بشكل صحيح حاليًا) |
+| DEP-06 | `preorders-model.js` يعتمد على `orders-model.js`؛ وكلاهما يحسب الحجوزات بمنطق موازٍ لـ`inventory-data.js`                                                                               | [ISS-009](15-issue-register.md#iss-009)                                                                                                       | مكررة                                |
+| DEP-07 | `order-preview.js` يعيد استخدام `orders/service.js` و`orders/views.js`                                                                                                                  | —                                                                                                                                             | صحيحة                                |
+| DEP-08 | `import-review/*` وحدة شبه مستقلة بطبقات واضحة: محلل، تطبيع، مطابقة، خدمة، عرض                                                                                                          | —                                                                                                                                             | صحيحة يجب الحفاظ عليها (نموذج يحتذى) |
+| DEP-09 | لا توجد وحدة مشتركة لاستدعاءات RPC أو تحويل الأخطاء؛ كل متحكم يفسر رسائل الخطأ بنفسه                                                                                                    | [ISS-047](15-issue-register.md#iss-047)                                                                                                       | ناقصة                                |
+| DEP-10 | `drafts/*` معزولة تمامًا ولا تستورد كود التطبيق                                                                                                                                         | —                                                                                                                                             | صحيحة (العزل)                        |
 
 ## 4. اعتمادات الصفحات على قاعدة البيانات
 
@@ -145,10 +145,10 @@ flowchart LR
 
 ## 5. الاعتمادات الخارجية
 
-| الاعتماد | النوع | أثر انقطاعه |
-|---|---|---|
-| `cdn.jsdelivr.net` (supabase-js) | static import من كل صفحة | **توقف كامل للتطبيق** |
-| `cdn.jsdelivr.net` (html2canvas) | تحميل عند الطلب | تعطل تصدير الصور فقط |
-| Supabase (Auth, REST, Storage, Edge) | تشغيلي | توقف كامل |
-| GitHub Pages | استضافة | توقف كامل |
-| `wa.me` | رابط في المسودات فقط | لا أثر |
+| الاعتماد                             | النوع                    | أثر انقطاعه           |
+| ------------------------------------ | ------------------------ | --------------------- |
+| `cdn.jsdelivr.net` (supabase-js)     | static import من كل صفحة | **توقف كامل للتطبيق** |
+| `cdn.jsdelivr.net` (html2canvas)     | تحميل عند الطلب          | تعطل تصدير الصور فقط  |
+| Supabase (Auth, REST, Storage, Edge) | تشغيلي                   | توقف كامل             |
+| GitHub Pages                         | استضافة                  | توقف كامل             |
+| `wa.me`                              | رابط في المسودات فقط     | لا أثر                |
