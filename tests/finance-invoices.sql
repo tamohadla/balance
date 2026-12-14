@@ -27,6 +27,9 @@ begin
   if not exists(select 1 from public.finance_sales_register where id=sale and status='priced' and accountant_number='001A')
       or exists (select 1 from public.finance_customer_sales where party_id=customer)
   then raise exception 'incorrect draft state'; end if;
+  if not exists(select 1 from public.finance_sales_register where id=sale and priced_total=200.00
+      and line_count=1 and priced_lines=1 and quantity_kg=10.125 and quantity_m is null and rolls=2)
+  then raise exception 'draft total or quantities missing from register'; end if;
   if public.quantity_review_detail(sale)->>'financial_state' is distinct from 'priced'
   then raise exception 'Draft pricing state missing from review'; end if;
   begin

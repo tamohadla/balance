@@ -425,3 +425,135 @@ html[data-auth-pending] body > :not(#authGate) {
   padding-block-start: 0.35rem;
   border-top: 1px solid var(--ui-info-soft);
 }
+
+/* Invoice rows open their lines in place, like the report group rows. */
+.finance-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.finance-invoice-table tbody tr.finance-invoice-row {
+  cursor: pointer;
+}
+.finance-invoice-table tbody tr:nth-child(even) {
+  background: none;
+}
+.finance-invoice-table tbody tr.finance-invoice-row:hover,
+.finance-invoice-table tbody tr[data-open] {
+  background: #f2fafa;
+}
+.finance-invoice-list > *,
+#finance-results {
+  min-width: 0;
+}
+.finance-invoice-table .finance-row-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-surface-muted);
+  color: var(--ui-ink-soft);
+  box-shadow: none;
+}
+.finance-invoice-table .finance-row-toggle::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-inline-start: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(135deg);
+  transition: transform 0.15s ease;
+}
+.finance-invoice-table .finance-row-toggle[aria-expanded='true'] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent);
+}
+.finance-invoice-table .finance-row-toggle[aria-expanded='true']::before {
+  transform: rotate(45deg);
+}
+.finance-row-customer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  white-space: normal;
+  min-width: 10rem;
+}
+.finance-row-customer .helper {
+  flex-basis: 100%;
+}
+.finance-row-number {
+  font-weight: 600;
+}
+.finance-row-amount,
+.finance-row-amount + td {
+  text-align: end;
+}
+.finance-row-amount .helper,
+.finance-approved-note {
+  display: block;
+}
+.finance-invoice-table tr.finance-detail-row > td {
+  padding: 0.9rem 1.1rem 1.1rem;
+  background: #f2fafa;
+  white-space: normal;
+}
+.finance-invoice-detail {
+  display: grid;
+  gap: 0.75rem;
+  /* The lines never widen the invoice table; they scroll inside it instead. */
+  contain: inline-size;
+}
+.finance-invoice-detail .finance-table {
+  background: var(--ui-surface);
+}
+.finance-detail-meta,
+.finance-detail-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.finance-detail-footer button {
+  margin: 0;
+}
+.finance-missing-price {
+  color: var(--ui-warning);
+}
+.finance-invoice-table > table > tbody > tr > td,
+.finance-invoice-table > table > thead > tr > th {
+  white-space: normal;
+}
+.finance-invoice-table .finance-invoice-badges {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.finance-invoice-table bdi {
+  white-space: nowrap;
+}
+.finance-invoice-detail .finance-table :is(td, th) {
+  white-space: normal;
+}
+.finance-invoice-table > table > tbody > tr > td:first-child {
+  width: 32px;
+  padding-inline-end: 0;
+}
+.finance-invoice-table table {
+  min-width: 860px;
+}
+.finance-invoice-detail .finance-table table {
+  min-width: 560px;
+}
+#finance-period-quantity {
+  font-size: var(--ui-font-2xl);
+}
