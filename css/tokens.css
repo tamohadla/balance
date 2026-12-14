@@ -44,14 +44,40 @@
   --ui-z-modal: 1500;
   --ui-z-scroll-top: 9997;
   --ui-z-legacy-modal: 9999;
+  /* Type scale: every font-size uses one of these steps. */
+  --ui-font-3xs: 9px;
+  --ui-font-2xs: 10px;
+  --ui-font-xs: 11px;
+  --ui-font-sm: 12px;
+  --ui-font-base: 13px;
+  --ui-font-md: 14px;
+  --ui-font-lg: 15px;
+  --ui-font-xl: 16px;
+  --ui-font-2xl: 18px;
+  --ui-font-3xl: 20px;
+  --ui-font-4xl: 24px;
+  --ui-font-5xl: 28px;
+  --ui-font-6xl: 32px;
+  --ui-font-7xl: 40px;
+  /* Corner radius scale. */
+  --ui-radius-xs: 4px;
+  --ui-radius-sm: 6px;
+  --ui-radius-md: 8px;
+  --ui-radius-lg: 10px;
+  --ui-radius-xl: 12px;
+  --ui-radius-2xl: 14px;
+  --ui-radius-3xl: 16px;
+  --ui-radius-4xl: 20px;
+  --ui-radius-5xl: 24px;
+  --ui-radius-pill: 999px;
   /* Sizes */
-  --ui-radius: 14px;
+  --ui-radius: var(--ui-radius-2xl);
   --ui-control-height: 44px;
   --ui-secondary-height: 42px;
   --ui-small-height: 36px;
   --ui-filter-height: 40px;
-  --ui-control-font: 14px;
-  --ui-control-radius: 9px;
+  --ui-control-font: var(--ui-font-md);
+  --ui-control-radius: var(--ui-radius-md);
   --ui-control-gap: 8px;
   --ui-section-gap: 16px;
   --ui-sticky-top: 16px;

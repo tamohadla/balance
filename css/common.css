@@ -37,7 +37,7 @@ textarea {
 }
 button.secondary,
 .o-button:not(.o-primary):not(.o-danger) {
-  border-radius: 9px;
+  border-radius: var(--ui-radius-md);
 }
 dialog {
   border: 1px solid var(--ui-line);

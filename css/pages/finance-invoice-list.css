@@ -19,14 +19,14 @@
   min-height: 59px;
   margin: 0;
   border: 1px solid var(--ui-line);
-  border-radius: 5px;
+  border-radius: var(--ui-radius-xs);
   background: var(--ui-surface);
   color: #345564;
   box-shadow: none;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
 }
 .invoice-list-summary strong {
-  font-size: 19px;
+  font-size: var(--ui-font-3xl);
   font-variant-numeric: tabular-nums;
 }
 .finance-invoice-list .invoice-list-summary button[aria-pressed='true'],
@@ -45,11 +45,11 @@
   padding: 8px 10px;
   min-height: 44px;
   border: 1px solid var(--ui-line);
-  border-radius: 5px;
-  font-size: 16px;
+  border-radius: var(--ui-radius-xs);
+  font-size: var(--ui-font-xl);
 }
 .invoice-list-filters label {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   min-width: 0;
 }
 .invoice-list-tools {
@@ -58,14 +58,14 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--ui-ink-soft);
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 .finance-invoice-list .finance-view-switch button {
   width: auto;
   min-height: 42px;
   margin: 0;
   padding-inline: 12px;
-  border-radius: 5px;
+  border-radius: var(--ui-radius-xs);
 }
 .invoice-list-cards {
   display: grid;
@@ -79,12 +79,12 @@
   min-width: 0;
   padding: 10px;
   border: 1px solid var(--ui-line);
-  border-radius: 6px;
+  border-radius: var(--ui-radius-sm);
   background: var(--ui-surface);
   color: var(--ui-heading);
   box-shadow: none;
   text-align: start;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
   overflow-wrap: anywhere;
 }
 .invoice-list-card:hover {
@@ -99,7 +99,7 @@
   gap: 8px;
 }
 .invoice-card-title > strong {
-  font-size: 16px;
+  font-size: var(--ui-font-xl);
 }
 .invoice-card-meta,
 .invoice-card-reference {
@@ -111,7 +111,7 @@
   color: var(--ui-accent-strong);
 }
 .invoice-card-footer strong {
-  font-size: 16px;
+  font-size: var(--ui-font-xl);
 }
 .invoice-list-card:is([data-financial-state='pending'], [data-financial-state='reprice'])
   .invoice-card-footer {

@@ -24,13 +24,13 @@
 .preview-box {
   border: 2px dashed var(--ui-gray-400);
   padding: 15px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   background: var(--ui-gray-100);
 }
 .status-badge {
   padding: 4px 8px;
-  border-radius: 4px;
-  font-size: 0.85rem;
+  border-radius: var(--ui-radius-xs);
+  font-size: var(--ui-font-md);
   font-weight: bold;
 }
 .status-new {
@@ -57,7 +57,7 @@
     padding: 18px 12px;
   }
   .items-page > .container > h1 {
-    font-size: 23px;
+    font-size: var(--ui-font-4xl);
   }
   .items-page .card {
     padding: 14px;
@@ -72,13 +72,13 @@
     min-width: 0 !important;
     max-width: 100%;
     width: 100%;
-    font-size: 16px;
+    font-size: var(--ui-font-xl);
   }
   .items-page .toolbar > button {
     min-width: 0;
     width: auto;
     min-height: 42px;
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
     padding: 9px 12px;
   }
   .items-page .input-section {
@@ -111,7 +111,7 @@
     width: 100%;
     padding: 14px;
     border: 1px solid var(--ui-line);
-    border-radius: 13px;
+    border-radius: var(--ui-radius-xl);
     background: var(--ui-surface);
     box-sizing: border-box;
     overflow: hidden;
@@ -141,7 +141,7 @@
     height: 128px !important;
     max-width: none;
     object-fit: cover;
-    border-radius: 10px;
+    border-radius: var(--ui-radius-lg);
     background: var(--ui-surface-muted);
     margin: 0;
     box-sizing: border-box;
@@ -151,25 +151,25 @@
     display: grid;
     place-items: center;
     height: 100%;
-    font-size: 11px;
+    font-size: var(--ui-font-xs);
     color: #73858d;
   }
   .items-list .item-main-group {
     grid-column: 2;
     grid-row: 1;
-    font-size: 11px;
+    font-size: var(--ui-font-xs);
     color: var(--ui-muted);
   }
   .items-list .item-sub-group {
     grid-column: 2;
     grid-row: 2;
-    font-size: 11px;
+    font-size: var(--ui-font-xs);
     color: var(--ui-muted);
   }
   .items-list .item-name {
     grid-column: 2;
     grid-row: 3;
-    font-size: 15px;
+    font-size: var(--ui-font-lg);
     font-weight: 700;
     color: var(--ui-heading);
   }
@@ -179,7 +179,7 @@
     align-self: start;
   }
   .items-list .item-status .badge {
-    font-size: 11px;
+    font-size: var(--ui-font-xs);
     padding: 3px 8px;
   }
   .items-list .item-color-code,
@@ -190,12 +190,12 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    font-size: 13px;
+    font-size: var(--ui-font-base);
     color: var(--ui-heading);
   }
   .items-list td[data-label]::before {
     content: attr(data-label);
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
     color: #71828b;
     flex-shrink: 0;
     font-weight: 400;
@@ -229,10 +229,10 @@
     min-height: 44px;
     margin: 0;
     padding: 9px 8px;
-    font-size: 12px;
+    font-size: var(--ui-font-sm);
     box-shadow: none;
     transform: none;
-    border-radius: 8px;
+    border-radius: var(--ui-radius-md);
   }
   .items-list .item-card-actions button.danger {
     background: #fff7f7;
@@ -259,7 +259,7 @@
 #editItemModal .span-all {
   grid-column: 1 / -1;
 }
-@media (max-width: 700px) {
+@media (max-width: 720px) {
   #editItemModal .grid {
     grid-template-columns: 1fr;
   }

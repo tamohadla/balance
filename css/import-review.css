@@ -13,7 +13,7 @@
   right: 0;
   background: var(--ui-surface);
   border: 1px solid var(--ui-gray-300);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
   max-height: 280px;
   overflow: auto;
@@ -35,7 +35,7 @@
   background: var(--ui-gray-100);
 }
 .comboMeta {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--ui-gray-700);
 }
 .comboEmpty {
@@ -44,13 +44,13 @@
 }
 .smallBtn {
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 .itemPreview {
   width: 150px;
   height: 150px;
   border: 1px solid var(--ui-gray-300);
-  border-radius: 14px;
+  border-radius: var(--ui-radius-2xl);
   background: var(--ui-gray-100);
   display: flex;
   align-items: center;
@@ -65,7 +65,7 @@
 }
 .itemPreview .ph {
   color: #777;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   padding: 8px;
   text-align: center;
 }
@@ -89,11 +89,11 @@
   padding: 10px;
 }
 .summaryCards .k {
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: var(--ui-gray-700);
 }
 .summaryCards .v {
-  font-size: 20px;
+  font-size: var(--ui-font-3xl);
   font-weight: 800;
 }
 .batchMeta {
@@ -105,7 +105,7 @@
   z-index: 3;
   background: var(--ui-surface);
   border: 1px solid var(--ui-gray-200);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   padding: 10px;
   margin-bottom: 10px;
 }

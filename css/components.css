@@ -21,14 +21,14 @@ nav a {
   white-space: nowrap;
   padding: 6px 10px;
   border: 1px solid var(--ui-gray-300);
-  border-radius: 999px;
+  border-radius: var(--ui-radius-pill);
   background: var(--ui-surface);
 }
 
 .card {
   background: var(--ui-surface);
   border: 1px solid var(--ui-gray-300);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   padding: 14px;
   margin: 12px 0;
 }
@@ -42,7 +42,7 @@ nav a {
 }
 label {
   display: block;
-  font-size: 12px;
+  font-size: var(--ui-font-sm);
   color: #444;
   margin-bottom: 4px;
 }
@@ -53,8 +53,8 @@ textarea {
   box-sizing: border-box;
   padding: 10px;
   border: 1px solid var(--ui-gray-400);
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--ui-radius-md);
+  font-size: var(--ui-font-md);
   background: var(--ui-surface);
 }
 textarea {
@@ -65,8 +65,8 @@ button {
   width: auto;
   box-sizing: border-box;
   padding: 10px 16px;
-  border-radius: 9px;
-  font-size: 14px;
+  border-radius: var(--ui-radius-md);
+  font-size: var(--ui-font-md);
   cursor: pointer;
   border: 1px solid var(--ui-gray-600);
   background: var(--ui-gray-600);
@@ -106,8 +106,8 @@ button.danger {
 .badge {
   display: inline-block;
   padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 12px;
+  border-radius: var(--ui-radius-pill);
+  font-size: var(--ui-font-sm);
   font-weight: 800;
 }
 .badge.ok {
@@ -125,7 +125,7 @@ button.danger {
 .tableWrap {
   overflow: auto;
   border: 1px solid var(--ui-gray-200);
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
 }
 table {
   width: 100%;
@@ -154,14 +154,14 @@ th {
   width: 150px;
   height: 150px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   border: 1px solid var(--ui-gray-200);
   background: var(--ui-gray-100);
   display: inline-block;
 }
 .msg {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: var(--ui-font-base);
 }
 .msg.ok {
   color: var(--ui-success);
@@ -210,7 +210,7 @@ small.muted {
   max-height: 90vh;
   overflow: auto;
   background: var(--ui-surface);
-  border-radius: 12px;
+  border-radius: var(--ui-radius-xl);
   border: 1px solid var(--ui-gray-300);
   padding: 14px;
 }
@@ -238,7 +238,7 @@ small.muted {
 }
 .modal-content {
   background: var(--ui-surface);
-  border-radius: 18px;
+  border-radius: var(--ui-radius-3xl);
   padding: 18px;
   width: 100%;
   max-width: 520px;
@@ -258,7 +258,7 @@ small.muted {
   background: transparent;
   border: none;
   color: #6b7280;
-  font-size: 26px;
+  font-size: var(--ui-font-5xl);
   line-height: 1;
   padding: 4px 10px;
   cursor: pointer;
@@ -276,7 +276,7 @@ small.muted {
   width: 100%;
   max-height: 88vh;
   object-fit: contain;
-  border-radius: 16px;
+  border-radius: var(--ui-radius-3xl);
   background: var(--ui-surface);
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.35);
   border: 1px solid var(--ui-gray-300);
@@ -289,9 +289,9 @@ small.muted {
   background: #2563eb;
   border: none;
   color: var(--ui-white);
-  font-size: 20px;
+  font-size: var(--ui-font-3xl);
   padding: 6px 14px;
-  border-radius: 10px;
+  border-radius: var(--ui-radius-lg);
   cursor: pointer;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
 }
@@ -303,11 +303,11 @@ small.muted {
   bottom: 86px;
   width: 44px;
   height: 44px;
-  border-radius: 999px;
+  border-radius: var(--ui-radius-pill);
   border: 1px solid var(--ui-link);
   background: var(--ui-link);
   color: var(--ui-white);
-  font-size: 20px;
+  font-size: var(--ui-font-3xl);
   line-height: 1;
   display: flex;
   align-items: center;
@@ -341,7 +341,7 @@ tbody tr:nth-child(odd) {
 .thumb-placeholder {
   width: 150px;
   height: 150px;
-  border-radius: 8px;
+  border-radius: var(--ui-radius-md);
   border: 1px dashed var(--ui-gray-400);
   background: var(--ui-gray-100);
 }

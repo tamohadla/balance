@@ -19,5 +19,5 @@ body {
 }
 h1 {
   margin: 0 0 14px;
-  font-size: 22px;
+  font-size: var(--ui-font-4xl);
 }

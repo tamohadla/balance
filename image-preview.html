@@ -9,9 +9,9 @@
         display: none !important;
       }
     </style>
-    <link rel="stylesheet" href="css/auth.css?v=2026-12-14c" />
-    <link rel="stylesheet" href="css/app.css?v=2026-12-14c" />
-    <link rel="stylesheet" href="css/common.css?v=2026-12-14c" />
+    <link rel="stylesheet" href="css/auth.css?v=2026-12-14d" />
+    <link rel="stylesheet" href="css/app.css?v=2026-12-14d" />
+    <link rel="stylesheet" href="css/common.css?v=2026-12-14d" />
     <style>
       .preview-shell {
         max-width: 1080px;
@@ -23,11 +23,11 @@
         box-sizing: border-box;
       }
       .preview-shell h1 {
-        font-size: 25px;
+        font-size: var(--ui-font-4xl);
         margin: 8px 0;
       }
       .preview-shell p {
-        font-size: 13px;
+        font-size: var(--ui-font-base);
         line-height: 1.9;
         color: #627581;
       }
@@ -44,7 +44,7 @@
         padding: 14px 18px;
         background: #edf7f3;
         border: 1px solid #d0e7dd;
-        border-radius: 10px;
+        border-radius: var(--ui-radius-lg);
         margin: 20px 0;
       }
       .preview-controls {
@@ -55,14 +55,14 @@
         margin: 20px 0;
       }
       .preview-controls label {
-        font-size: 12px;
+        font-size: var(--ui-font-sm);
         min-width: 0;
       }
       .preview-controls select {
         font: 14px system-ui;
         padding: 10px;
         border: 1px solid #d3dfe4;
-        border-radius: 8px;
+        border-radius: var(--ui-radius-md);
         min-height: 44px;
         max-width: 100%;
       }
@@ -87,12 +87,12 @@
         padding: 20px;
         background: #fff;
         border: 1px solid #dce5e9;
-        border-radius: 13px;
+        border-radius: var(--ui-radius-xl);
         scroll-snap-align: start;
         text-align: center;
       }
       .preview-card h2 {
-        font-size: 17px;
+        font-size: var(--ui-font-2xl);
         margin: 0 0 6px;
       }
       .preview-card .preview-photo {
@@ -101,15 +101,15 @@
         object-fit: cover;
         display: block;
         margin: 18px auto;
-        border-radius: 9px;
+        border-radius: var(--ui-radius-md);
       }
       .preview-card strong {
-        font-size: 13px;
+        font-size: var(--ui-font-base);
       }
       .preview-card small {
         display: block;
         color: #627581;
-        font-size: 11px;
+        font-size: var(--ui-font-xs);
         margin-top: 6px;
         line-height: 1.8;
       }
@@ -118,13 +118,13 @@
       }
       .preview-card a {
         display: inline-block;
-        font-size: 12px;
+        font-size: var(--ui-font-sm);
         margin: 12px 0 0;
       }
       .preview-footer {
         background: #fff;
         border: 1px solid #dce5e9;
-        border-radius: 12px;
+        border-radius: var(--ui-radius-xl);
         padding: 18px;
         margin-top: 18px;
       }
@@ -133,7 +133,7 @@
         max-height: 92dvh;
         padding: 16px;
         border: 0;
-        border-radius: 12px;
+        border-radius: var(--ui-radius-xl);
       }
       .preview-shell dialog::backdrop {
         background: #142e3fbb;
@@ -160,17 +160,17 @@
           align-items: flex-start;
         }
         .preview-shell h1 {
-          font-size: 22px;
+          font-size: var(--ui-font-4xl);
         }
         .preview-card {
           flex: 0 0 auto;
         }
         .preview-controls select {
-          font-size: 16px;
+          font-size: var(--ui-font-xl);
         }
       }
     </style>
-    <link rel="stylesheet" href="css/controls.css?v=2026-12-14c" />
+    <link rel="stylesheet" href="css/controls.css?v=2026-12-14d" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -226,19 +226,19 @@
     <script type="importmap">
       {
         "imports": {
-          "./js/permissions.js": "./js/permissions.js?v=2026-12-14c",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14c",
-          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14c",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14c",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14c",
-          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=2026-12-14c",
-          "./js/supabaseClient.js": "./js/supabaseClient.js?v=2026-12-14c",
-          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14c",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14c"
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-14d",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14d",
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14d",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14d",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14d",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=2026-12-14d",
+          "./js/supabaseClient.js": "./js/supabaseClient.js?v=2026-12-14d",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14d",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14d"
         }
       }
     </script>
-    <script type="module" src="js/session-ui.js?v=2026-12-14c"></script>
-    <script type="module" src="js/image-preview.js?v=2026-12-14c"></script>
+    <script type="module" src="js/session-ui.js?v=2026-12-14d"></script>
+    <script type="module" src="js/image-preview.js?v=2026-12-14d"></script>
   </body>
 </html>
