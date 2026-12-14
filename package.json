@@ -9,6 +9,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:assets": "node scripts/check-assets.mjs",
+    "assets:version": "node scripts/asset-version.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "playwright test",
     "test:auth-browser": "playwright test -c playwright.auth.config.js",
