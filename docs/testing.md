@@ -46,3 +46,27 @@ Storage service behavior or contention between independent database connections.
 
 Keep these regression scripts local. They execute SQL writes before rollback
 and must not be used as a production health probe.
+
+## Visual baseline
+
+`tests/visual/` captures every public page at 390px and 1440px with the same
+mocked backend as the browser tests, a frozen clock (2026-12-01, Africa/Cairo)
+and fixed data from `tests/visual/data.js`. Use it while refactoring CSS: a
+change that should not alter the interface must leave every screenshot
+unchanged.
+
+```sh
+npm run test:visual          # compare with tests/visual/__screenshots__
+npm run test:visual:update   # rewrite the baseline after an intended change
+```
+
+Colour tolerance is zero; up to 30 pixels per page may differ to absorb
+anti-aliasing at rounded corners. Review the diff images in
+`playwright-report/visual/` before updating the baseline, and commit the new
+screenshots together with the CSS change that explains them.
+
+The baseline was recorded with Chromium 1243 on Linux. Other Chromium builds
+or operating systems render text slightly differently, so the suite is not part
+of CI. Record a fresh baseline on your own machine first, from a commit with
+no CSS changes, if you run it locally elsewhere. Set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use a preinstalled Chromium.

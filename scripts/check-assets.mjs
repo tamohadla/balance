@@ -22,6 +22,7 @@ async function walk(directory) {
   ).flat();
 }
 const errors = [];
+const versions = new Map();
 let references = 0;
 for (const file of await walk(root)) {
   if (!/\.(html|css|js|mjs)$/.test(file)) continue;
@@ -31,6 +32,11 @@ for (const file of await walk(root)) {
     : file.endsWith('.css')
       ? /url\(["']?([^"')]+)["']?\)/g
       : /(?:\bfrom\s*|\bimport\s*)["']([^"']+)["']/g;
+  if (dirname(file) === root && file.endsWith('.html'))
+    for (const [, version] of source.matchAll(
+      /"\.\/js\/[^"?]+\.js"\s*:\s*"\.\/js\/[^"?]+\.js\?v=([^"]+)"/g,
+    ))
+      versions.set(version, [...(versions.get(version) || []), relative(root, file)]);
   for (const match of source.matchAll(pattern)) {
     const ref = match[1];
     if (
@@ -47,8 +53,20 @@ for (const file of await walk(root)) {
     }
     if (/\.js\?/.test(ref) && file.endsWith('.js'))
       errors.push(`${relative(root, file)} has a noncanonical module URL: ${ref}`);
+    // Application pages only; drafts/ holds standalone prototypes.
+    if (dirname(file) === root && file.endsWith('.html') && /\.(?:css|js)(?:[?#]|$)/.test(ref)) {
+      const version = ref.match(/\?v=([^&#]+)$/)?.[1];
+      if (!version) errors.push(`${relative(root, file)} loads ${ref} without ?v=`);
+      else versions.set(version, [...(versions.get(version) || []), relative(root, file)]);
+    }
   }
 }
+if (versions.size > 1)
+  errors.push(
+    'Pages load stylesheets and scripts with different ?v= values: ' +
+      [...versions.keys()].join(', ') +
+      '. Run node scripts/asset-version.mjs <version>.',
+  );
 const vendor = await readFile(resolve(root, 'vendor/xlsx-0.20.3.min.js'));
 if (
   createHash('sha256').update(vendor).digest('hex') !==

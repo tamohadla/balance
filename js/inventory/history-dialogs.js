@@ -1,3 +1,4 @@
+import { formatNumber } from '../core/format.js';
 import { invoiceQuery } from '../sale-reference.js';
 import { sortItemMoves } from './model.js';
 
@@ -63,8 +64,7 @@ export function createInventoryHistory({
           $('movesTbody').innerHTML = view.movesHtml(sortItemMoves(moves), row.unit_type, {
             showRunning: false,
           });
-          const number = (n) =>
-            Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 3 });
+          const number = (n) => formatNumber(n);
           if (!Array.isArray(data))
             $('itemHistorySummary').textContent =
               `الرصيد الحالي الإجمالي: ${number(data.balance.main)} / ${number(data.balance.rolls)} توب · صافي الحركات المؤرشفة: ${number(data.archived_net.main)} / ${number(data.archived_net.rolls)} توب. الملخص للعرض فقط؛ لا يمثل رصيدًا افتتاحيًا في تاريخ معين. إجمالي المطابق: ${data.count}`;

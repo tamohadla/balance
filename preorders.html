@@ -9,10 +9,10 @@
         display: none !important;
       }
     </style>
-    <link rel="stylesheet" href="./css/auth.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/app.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/common.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/pages/preorders.css?v=customer-link-2" />
+    <link rel="stylesheet" href="./css/auth.css?v=2026-12-14" />
+    <link rel="stylesheet" href="./css/app.css?v=2026-12-14" />
+    <link rel="stylesheet" href="./css/common.css?v=2026-12-14" />
+    <link rel="stylesheet" href="./css/pages/preorders.css?v=2026-12-14" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -26,7 +26,7 @@
         <div>
           <p class="shop-eyebrow">ADLATEX / طلبات الخامات</p>
           <h1>طلبك يبدأ من هنا.</h1>
-          <p>اختر الخامات والألوان، حدّد الأثواب، وأرسل طلبك للمراجعة.</p>
+          <p>اختر الخامات والألوان، حدّد الأتواب، وأرسل طلبك للمراجعة.</p>
         </div>
         <a class="shop-button" href="./orders.html">متابعة الطلبات ←</a>
       </header>
@@ -105,7 +105,7 @@
           </div>
           <div class="catalog-results">
             <p id="resultCount" role="status">جارٍ تحميل الخامات…</p>
-            <small>الكميات بالأثواب</small>
+            <small>الكميات بالأتواب</small>
           </div>
           <div id="productGrid" class="product-grid" aria-busy="true"></div>
           <div id="emptyCatalog" class="empty-catalog" hidden>
@@ -124,7 +124,7 @@
           <p class="basket-subtitle">كل الألوان التي اخترتها، في مكان واحد.</p>
           <div id="miniCart"></div>
           <div class="basket-total">
-            <span>إجمالي الأثواب</span><strong id="basketRolls">0</strong>
+            <span>إجمالي الأتواب</span><strong id="basketRolls">0</strong>
           </div>
           <button id="reviewOrder" class="shop-button shop-primary" disabled>مراجعة الطلب ←</button
           ><button id="clearCart" class="text-action" disabled>تفريغ السلة</button>
@@ -133,7 +133,7 @@
       </div>
     </main>
     <div class="mobile-basket">
-      <div><strong id="mobileTotal">0 ثوب</strong><small id="mobileCount">السلة فارغة</small></div>
+      <div><strong id="mobileTotal">0 توب</strong><small id="mobileCount">السلة فارغة</small></div>
       <button id="mobileReview" class="shop-button shop-primary" disabled>مراجعة الطلب ←</button>
     </div>
     <dialog id="checkoutDialog" class="checkout-dialog" aria-labelledby="checkoutTitle">
@@ -154,7 +154,7 @@
           </section>
           <section class="customer-form">
             <h3>بيانات العميل</h3>
-            <label for="customerName">ابحث عن زبون</label>
+            <label for="customerName">ابحث عن عميل</label>
             <div class="customer-search">
               <input
                 id="customerName"
@@ -171,9 +171,9 @@
               ></div>
             </div>
             <p id="customerSelection" role="status"></p>
-            <button id="cashCustomer" type="button">زبون نقدي</button>
+            <button id="cashCustomer" type="button">عميل نقدي</button>
             <button id="checkPendingCustomers" type="button" hidden>قيد الاعتماد</button>
-            <a href="customer-entry.html" target="_blank" rel="noopener">طلب إضافة زبون</a>
+            <a href="customer-entry.html" target="_blank" rel="noopener">طلب إضافة عميل</a>
             <label for="customerNote">ملاحظات <small>اختياري</small></label
             ><textarea
               id="customerNote"
@@ -221,20 +221,20 @@
     <script type="importmap">
       {
         "imports": {
-          "./js/permissions.js": "./js/permissions.js?v=archive-1",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=archive-1",
-          "./js/auth-core.js": "./js/auth-core.js?v=auth-session-archive-1",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=auth-session-archive-1",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=auth-session-archive-1",
-          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=auth-session-archive-1",
-          "./js/supabaseClient.js": "./js/supabaseClient.js?v=auth-session-archive-1",
-          "./js/session-ui.js": "./js/session-ui.js?v=auth-session-archive-1",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=auth-session-archive-1"
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-14",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14",
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=2026-12-14",
+          "./js/supabaseClient.js": "./js/supabaseClient.js?v=2026-12-14",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14"
         }
       }
     </script>
-    <script type="module" src="./js/preorders.js?v=customer-link-2"></script>
-    <script type="module" src="./js/scrollTop.js?v=code-quality-1"></script>
-    <script type="module" src="./js/session-ui.js?v=auth-session-archive-1"></script>
+    <script type="module" src="./js/preorders.js?v=2026-12-14"></script>
+    <script type="module" src="./js/scrollTop.js?v=2026-12-14"></script>
+    <script type="module" src="./js/session-ui.js?v=2026-12-14"></script>
   </body>
 </html>

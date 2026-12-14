@@ -18,9 +18,9 @@
   padding: 7px 2px;
   min-height: 59px;
   margin: 0;
-  border: 1px solid #dce6e9;
+  border: 1px solid var(--ui-line);
   border-radius: 5px;
-  background: #fff;
+  background: var(--ui-surface);
   color: #345564;
   box-shadow: none;
   font-size: 12px;
@@ -31,12 +31,12 @@
 }
 .finance-invoice-list .invoice-list-summary button[aria-pressed='true'],
 .finance-invoice-list .finance-view-switch button[aria-pressed='true'] {
-  background: #e3f2ef;
-  color: #086c64;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
   border-color: #a6ccc8;
 }
 .invoice-list-summary [data-invoice-status='pricing'] strong {
-  color: #9a5219;
+  color: var(--ui-warning);
 }
 .finance-invoice-list :is(input, select) {
   display: block;
@@ -44,7 +44,7 @@
   min-width: 0;
   padding: 8px 10px;
   min-height: 44px;
-  border: 1px solid #d4e2e7;
+  border: 1px solid var(--ui-line);
   border-radius: 5px;
   font-size: 16px;
 }
@@ -57,7 +57,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  color: #536b7a;
+  color: var(--ui-ink-soft);
   font-size: 13px;
 }
 .finance-invoice-list .finance-view-switch button {
@@ -78,10 +78,10 @@
   margin: 0;
   min-width: 0;
   padding: 10px;
-  border: 1px solid #dce6ea;
+  border: 1px solid var(--ui-line);
   border-radius: 6px;
-  background: #fff;
-  color: #213b49;
+  background: var(--ui-surface);
+  color: var(--ui-heading);
   box-shadow: none;
   text-align: start;
   font-size: 13px;
@@ -103,19 +103,19 @@
 }
 .invoice-card-meta,
 .invoice-card-reference {
-  color: #536b7a;
+  color: var(--ui-ink-soft);
 }
 .invoice-card-footer {
-  border-top: 1px solid #e4ebed;
+  border-top: 1px solid var(--ui-line-soft);
   padding-top: 5px;
-  color: #086c64;
+  color: var(--ui-accent-strong);
 }
 .invoice-card-footer strong {
   font-size: 16px;
 }
 .invoice-list-card:is([data-financial-state='pending'], [data-financial-state='reprice'])
   .invoice-card-footer {
-  color: #9a5219;
+  color: var(--ui-warning);
 }
 .invoice-list-card[data-return='true'] :is(.invoice-card-meta, .invoice-card-footer) {
   color: #a23c3c;

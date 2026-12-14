@@ -8,11 +8,11 @@ export const SECTIONS = [
   ['sales', 'المبيعات والاستيراد'],
   ['orders', 'الطلبات'],
   ['adjustments', 'التسويات'],
-  ['customers', 'إدارة الزبائن (بما فيها بيانات الاتصال)'],
+  ['customers', 'إدارة العملاء (بما فيها بيانات الاتصال)'],
   ['suppliers', 'إدارة الموردين (بما فيها بيانات الاتصال)'],
-  ['customer_approval', 'اعتماد طلبات الزبائن'],
+  ['customer_approval', 'اعتماد طلبات العملاء'],
   ['finance_invoices', 'الفواتير المالية والتسعير'],
-  ['finance_customers', 'حسابات الزبائن'],
+  ['finance_customers', 'حسابات العملاء'],
   ['finance_approval', 'الاعتماد المالي'],
   ['invoice_quantity_review', 'تدقيق واعتماد كميات الفواتير'],
 ];
@@ -21,7 +21,7 @@ export const PERMISSION_GROUPS = [
   ['المواد والمخزون', ['items', 'inventory']],
   ['الحركات والتقارير', ['purchases', 'sales']],
   ['الطلبات والتسويات', ['orders', 'adjustments']],
-  ['الزبائن والموردون', ['customers', 'suppliers', 'customer_approval']],
+  ['العملاء والموردون', ['customers', 'suppliers', 'customer_approval']],
   [
     'الحسابات المالية',
     ['invoice_quantity_review', 'finance_invoices', 'finance_customers', 'finance_approval'],
@@ -37,7 +37,6 @@ export const MANAGE_ONLY_SECTIONS = [
 export const RESTRICTIONS = [
   ['page_item_groups', 'إدارة مجموعات المواد'],
   ['page_color_names', 'أسماء الألوان'],
-  ['page_item_import', 'استيراد المواد المطبوعة'],
   ['page_stock_sticker', 'طباعة ستيكر المخزون'],
   ['page_purchase_entry', 'إدخال المشتريات'],
   ['page_purchase_return', 'إدخال مرتجع المشتريات'],
@@ -52,7 +51,7 @@ export const RESTRICTIONS = [
   ['page_import_batches', 'سجل دفعات الاستيراد'],
   ['page_order_entry', 'إنشاء الطلبات'],
   ['page_order_review', 'متابعة الطلبات'],
-  ['page_customer_entry', 'إدخال الزبائن'],
+  ['page_customer_entry', 'إدخال العملاء'],
   ['page_reconciliation', 'إجراء التسويات'],
   ['page_adjustment_review', 'سجل التسويات'],
   ['action_invoice_edit', 'تعديل الفواتير السابقة'],
@@ -61,10 +60,7 @@ export const RESTRICTIONS = [
   ['action_export', 'أدوات الطباعة والتصدير'],
 ];
 export const RESTRICTION_GROUPS = [
-  [
-    'صفحات المواد والمخزون',
-    ['page_item_groups', 'page_color_names', 'page_item_import', 'page_stock_sticker'],
-  ],
+  ['صفحات المواد والمخزون', ['page_item_groups', 'page_color_names', 'page_stock_sticker']],
   [
     'صفحات المشتريات',
     [
@@ -104,8 +100,6 @@ export const RESTRICTION_GROUPS = [
 const PAGE_RESTRICTIONS = {
   'item-groups.html': 'page_item_groups',
   'color-names.html': 'page_color_names',
-  'import-printed.html': 'page_item_import',
-  'import-v2.html': 'page_item_import',
   'stock-sticker.html': 'page_stock_sticker',
   'purchases.html': 'page_purchase_entry',
   'purchases.html?return=1': 'page_purchase_return',
@@ -147,8 +141,6 @@ export const PAGE_SECTIONS = {
   'item-groups.html': 'items',
   'image-preview.html': 'items',
   'color-names.html': 'items',
-  'import-printed.html': 'items',
-  'import-v2.html': 'items',
   'inventory.html': 'inventory',
   'stock-sticker.html': 'inventory',
   'purchases.html': 'purchases',
@@ -209,7 +201,7 @@ function legacyCanAccessPage(member, page) {
   if (['import-batches.html', 'import-batch-details.html'].includes(page))
     return canView(member, 'purchases') || canView(member, 'sales');
   if (page === 'preorders.html') return canCreateOrder(member);
-  if (['purchases.html', 'sales.html', 'import-printed.html', 'import-v2.html'].includes(page))
+  if (['purchases.html', 'sales.html'].includes(page))
     return canManage(member, PAGE_SECTIONS[page]);
   if (page === 'customer-entry.html') return canManage(member, 'sales') || canCreateOrder(member);
   return !!PAGE_SECTIONS[page] && canView(member, PAGE_SECTIONS[page]);
@@ -312,7 +304,6 @@ export function homePage(member) {
       'import-batches.html',
       'item-groups.html',
       'color-names.html',
-      'import-printed.html',
     ].find((p) => canAccessPage(member, p)) || 'account.html'
   );
 }

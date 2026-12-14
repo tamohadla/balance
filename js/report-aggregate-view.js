@@ -20,12 +20,12 @@ export function renderReportAggregates(rows, view) {
     unitText,
   } = view;
   const byParty = mode === 'parties';
-  const partyLabel = type === 'sale' ? 'الزبون' : 'المورد';
+  const partyLabel = type === 'sale' ? 'العميل' : 'المورد';
   const quantity = (units) => safe(unitText({ u: units }));
 
   function invoiceDetails(lines) {
     return (
-      '<table class="mini-table"><thead><tr><th>الفاتورة / المرجع</th><th>التاريخ</th><th>النوع</th><th>الكميات</th><th>الأثواب</th></tr></thead><tbody>' +
+      '<table class="mini-table"><thead><tr><th>الفاتورة / المرجع</th><th>التاريخ</th><th>النوع</th><th>الكميات</th><th>الأتواب</th></tr></thead><tbody>' +
       invoiceReportRows(lines, groupIndex)
         .map(([id, invoiceLines]) => {
           const g = groupIndex.get(id);
@@ -57,7 +57,7 @@ export function renderReportAggregates(rows, view) {
 
   function subcategoryDetails(lines) {
     return (
-      '<table class="mini-table"><thead><tr><th>الصنف واللون</th><th>الحركات</th><th>صافي الكميات</th><th>صافي الأثواب</th><th>آخر حركة</th></tr></thead><tbody>' +
+      '<table class="mini-table"><thead><tr><th>الصنف واللون</th><th>الحركات</th><th>صافي الكميات</th><th>صافي الأتواب</th><th>آخر حركة</th></tr></thead><tbody>' +
       subcategoryReportRows(lines, itemName)
         .map((itemLines) => {
           const last = lastReportMove(itemLines);
@@ -83,7 +83,7 @@ export function renderReportAggregates(rows, view) {
   return (
     '<div class="report-table-wrap"><table class="report-table"><thead><tr><th>' +
     (byParty ? partyLabel : 'المجموعة الفرعية') +
-    '</th><th class="num">الفواتير</th><th class="num">الإجمالي قبل المرتجعات</th><th class="num">المرتجعات</th><th class="num">الصافي</th><th class="num">صافي الأثواب</th><th></th></tr></thead><tbody>' +
+    '</th><th class="num">الفواتير</th><th class="num">الإجمالي قبل المرتجعات</th><th class="num">المرتجعات</th><th class="num">الصافي</th><th class="num">صافي الأتواب</th><th></th></tr></thead><tbody>' +
     rows
       .map((row) => {
         const key = (byParty ? 'p' : 's') + row.key;

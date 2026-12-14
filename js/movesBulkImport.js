@@ -1,3 +1,4 @@
+import { cairoDay } from './core/format.js';
 import { toISODate as parseImportDate } from './import-review/normalize.js';
 import { saveEntry, entryError, allRows } from './stock-entries.js';
 import { supabase } from './supabaseClient.js';
@@ -10,7 +11,7 @@ const HEADER_ALIASES = {
   item_name: ['item_name', 'اسم المادة', 'المادة'],
   color_code: ['color_code', 'رقم اللون', 'اللون'],
   qty_main: ['qty_main', 'الكمية الرئيسية'],
-  qty_rolls: ['qty_rolls', 'الكمية الفرعية', 'عدد الاثواب', 'عدد الأثواب'],
+  qty_rolls: ['qty_rolls', 'الكمية الفرعية', 'عدد الأتواب', 'عدد الأثواب', 'عدد الاثواب'],
   note: ['note', 'ملاحظات', 'ملاحظة'],
 };
 
@@ -247,7 +248,7 @@ export function initMovesBulkImport({ moveType, msgEl, dateInput, onDone, userId
         return;
       }
 
-      const defaultDate = dateInput?.value || new Date().toISOString().slice(0, 10);
+      const defaultDate = dateInput?.value || cairoDay();
       const parsedRows = [];
       const validationErrors = [];
 

@@ -6,15 +6,15 @@
         display: none !important;
       }
     </style>
-    <link rel="stylesheet" href="./css/auth.css?v=code-quality-1" />
+    <link rel="stylesheet" href="./css/auth.css?v=2026-12-14" />
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>متابعة المخزون</title>
-    <link rel="stylesheet" href="./css/app.css?v=code-quality-1" />
+    <link rel="stylesheet" href="./css/app.css?v=2026-12-14" />
 
-    <link rel="stylesheet" href="./css/common.css?v=code-quality-1" />
-    <link rel="stylesheet" href="./css/pages/inventory.css?v=toolbar-row-1" />
-    <link rel="stylesheet" href="css/controls.css?v=ui-consistency-1" />
+    <link rel="stylesheet" href="./css/common.css?v=2026-12-14" />
+    <link rel="stylesheet" href="./css/pages/inventory.css?v=2026-12-14" />
+    <link rel="stylesheet" href="css/controls.css?v=2026-12-14" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -106,7 +106,7 @@
               </label>
             </div>
             <label class="stock-filter-line"
-              >حد الرصيد المنخفض (ثوب)
+              >حد الرصيد المنخفض (توب)
               <input id="stockThreshold" type="number" min="1" max="100000" step="1" value="10" />
             </label>
           </div>
@@ -116,7 +116,7 @@
           <option value="purchase_newest">الأحدث شراءً أولًا</option>
           <option value="purchase_oldest">الأقدم شراءً أولًا</option>
           <option value="most_qty_in_item">الأكثر كمية داخل الصنف</option>
-          <option value="most_rolls">الأكبر أثواب</option>
+          <option value="most_rolls">الأكبر أتواب</option>
         </select>
       </section>
 
@@ -131,7 +131,7 @@
                 <th>رقم اللون</th>
                 <th>اسم اللون</th>
                 <th>الكمية الرئيسية</th>
-                <th>عدد الأثواب</th>
+                <th>عدد الأتواب</th>
                 <th>الطلبات</th>
                 <th>إجراءات</th>
               </tr>
@@ -168,9 +168,9 @@
                 <tr>
                   <th>التاريخ</th>
                   <th>نوع الحركة</th>
-                  <th>الزبون / المورد</th>
+                  <th>العميل / المورد</th>
                   <th>الكمية الرئيسية</th>
-                  <th>عدد الأثواب</th>
+                  <th>عدد الأتواب</th>
                   <th>الرصيد بعد الحركة</th>
                   <th>ملاحظات / بيان</th>
                 </tr>
@@ -195,7 +195,7 @@
                 <tr>
                   <th>تاريخ الطلب</th>
                   <th>اسم العميل</th>
-                  <th>عدد الأثواب</th>
+                  <th>عدد الأتواب</th>
                   <th>حالة الطلب</th>
                   <th>عرض الطلب</th>
                   <th>ملاحظات</th>
@@ -225,7 +225,7 @@
               <input id="adjustBookMain" disabled />
             </div>
             <div>
-              <label>الرصيد الدفتري (أثواب)</label>
+              <label>الرصيد الدفتري (أتواب)</label>
               <input id="adjustBookRolls" disabled />
             </div>
             <div>
@@ -233,7 +233,7 @@
               <input type="number" step="0.001" min="0" id="adjustActualMain" />
             </div>
             <div>
-              <label>الفعلي (عدد الأثواب)</label>
+              <label>الفعلي (عدد الأتواب)</label>
               <input type="number" step="1" min="0" id="adjustActualRolls" />
             </div>
             <div class="full actionsRow">
@@ -249,20 +249,20 @@
     <script type="importmap">
       {
         "imports": {
-          "./js/permissions.js": "./js/permissions.js?v=archive-1",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=archive-1",
-          "./js/auth-core.js": "./js/auth-core.js?v=auth-session-archive-1",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=auth-session-archive-1",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=auth-session-archive-1",
-          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=auth-session-archive-1",
-          "./js/supabaseClient.js": "./js/supabaseClient.js?v=auth-session-archive-1",
-          "./js/session-ui.js": "./js/session-ui.js?v=auth-session-archive-1",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=auth-session-archive-1"
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-14",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14",
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14",
+          "./js/supabaseRaw.js": "./js/supabaseRaw.js?v=2026-12-14",
+          "./js/supabaseClient.js": "./js/supabaseClient.js?v=2026-12-14",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14"
         }
       }
     </script>
-    <script type="module" src="./js/inventory.js?v=group-strip-2"></script>
-    <script type="module" src="./js/scrollTop.js?v=code-quality-1"></script>
-    <script type="module" src="./js/session-ui.js?v=auth-session-archive-1"></script>
+    <script type="module" src="./js/inventory.js?v=2026-12-14"></script>
+    <script type="module" src="./js/scrollTop.js?v=2026-12-14"></script>
+    <script type="module" src="./js/session-ui.js?v=2026-12-14"></script>
   </body>
 </html>

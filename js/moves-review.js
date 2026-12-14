@@ -1,3 +1,4 @@
+import { formatDateTime, formatNumber } from './core/format.js';
 import { invoiceQuery, saleLabel, orderLink } from './sale-reference.js';
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
@@ -28,10 +29,10 @@ let requestVersion = 0,
   busy = false,
   editItems = [];
 const size = 20,
-  fmt = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 }),
+  fmt = (n) => formatNumber(n),
   stamp = (s) =>
     s
-      ? new Date(s).toLocaleString('ar-EG', {
+      ? formatDateTime(s, {
           dateStyle: 'medium',
           timeStyle: 'short',
         })
@@ -48,7 +49,7 @@ const totals = (lines) => {
   return (
     Object.entries(t.units)
       .map(([u, n]) => `${fmt(n)} ${esc(unitLabel(u))}`)
-      .join(' · ') + `<br>${fmt(t.rolls)} ثوب`
+      .join(' · ') + `<br>${fmt(t.rolls)} توب`
   );
 };
 function message(s, error = false) {
@@ -65,7 +66,7 @@ function render() {
     ? list
         .map(
           (g) =>
-            `<article class="group-card"><div>${g.sale_document ? '<strong>' + esc(saleLabel(g)) + '</strong><div>تاريخ الفاتورة ' + esc(g.sale_document.day) + '</div>' : g.is_return ? '<strong class="pill return-badge">' + returnLabel + ' #' + g.id.slice(0, 8) + '</strong> ' : ''}<span class="pill">${sources[g.source]}</span><h3>${esc(g.note || g.source_file_name || `مجموعة ${g.id.slice(0, 8).toUpperCase()}`)}</h3><div class="group-meta">${type === 'purchase' ? 'المورد' : 'الزبون'}: ${esc(g.party_name || 'غير محدد')}<br>${type === 'sale' ? 'تاريخ الإدخال ' : ''}${esc(stamp(g.created_at))}<br>أدخلها: ${esc(g.created_by_name || 'غير مسجل — بيانات قديمة')}</div></div><div class="group-totals"><strong>${linesOf(g.id).length} بند</strong><br>${totals(linesOf(g.id))}</div><button data-open="${g.id}" class="secondary">عرض التفاصيل ←</button></article>`,
+            `<article class="group-card"><div>${g.sale_document ? '<strong>' + esc(saleLabel(g)) + '</strong><div>تاريخ الفاتورة ' + esc(g.sale_document.day) + '</div>' : g.is_return ? '<strong class="pill return-badge">' + returnLabel + ' #' + g.id.slice(0, 8) + '</strong> ' : ''}<span class="pill">${sources[g.source]}</span><h3>${esc(g.note || g.source_file_name || `مجموعة ${g.id.slice(0, 8).toUpperCase()}`)}</h3><div class="group-meta">${type === 'purchase' ? 'المورد' : 'العميل'}: ${esc(g.party_name || 'غير محدد')}<br>${type === 'sale' ? 'تاريخ الإدخال ' : ''}${esc(stamp(g.created_at))}<br>أدخلها: ${esc(g.created_by_name || 'غير مسجل — بيانات قديمة')}</div></div><div class="group-totals"><strong>${linesOf(g.id).length} بند</strong><br>${totals(linesOf(g.id))}</div><button data-open="${g.id}" class="secondary">عرض التفاصيل ←</button></article>`,
         )
         .join('')
     : '<div class="empty-state">لا توجد مجموعات مطابقة.<br>جرّب تغيير البحث أو الفلاتر.</div>';
@@ -189,7 +190,7 @@ async function showGroup(id) {
     $('originalLink').textContent = 'فتح البيع الأصلي ' + (active.sale_document.original || '');
   }
   $('groupLines').innerHTML =
-    `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأثواب</th><th>ملاحظة</th>${canEdit || canDelete ? '<th>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${canEdit || canDelete ? `<td>${canEdit ? `<button class="secondary" data-edit="${l.id}">تعديل</button>` : ''}${canDelete ? `<button class="danger" data-delete="${l.id}">حذف</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
+    `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأتواب</th><th>ملاحظة</th>${canEdit || canDelete ? '<th>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${canEdit || canDelete ? `<td>${canEdit ? `<button class="secondary" data-edit="${l.id}">تعديل</button>` : ''}${canDelete ? `<button class="danger" data-delete="${l.id}">حذف</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
   $('editGroup').hidden = !canEdit;
   $('deleteGroup').hidden = !canDelete || active.sale_document?.locked;
   if (active.is_archived) {
@@ -300,7 +301,7 @@ $('editPartySearch').oninput = () => {
 };
 
 const cashParty = $('editCashParty');
-if (cashParty) cashParty.onclick = () => showEditedParty({ name: 'زبون نقدي', cash: true });
+if (cashParty) cashParty.onclick = () => showEditedParty({ name: 'عميل نقدي', cash: true });
 
 $('editGroup').onclick = () => {
   if (!canEdit || !active || busy) return;

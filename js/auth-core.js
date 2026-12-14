@@ -25,8 +25,6 @@ export const APP_PAGES = new Set([
   'reconciliation.html',
   'adjustments.html',
   'color-names.html',
-  'import-printed.html',
-  'import-v2.html',
   'import-batches.html',
   'import-batch-details.html',
   'purchases-import-review.html',

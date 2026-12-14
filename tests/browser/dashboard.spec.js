@@ -71,7 +71,7 @@ test('dashboard shows every nonzero stock alert without expanding a menu', async
   await page.goto('/index.html');
   const alerts = page.locator('#alerts');
   await expect(alerts.getByRole('link')).toHaveCount(3);
-  await expect(alerts.getByRole('link', { name: /نفاد الأثواب/ })).toBeVisible();
+  await expect(alerts.getByRole('link', { name: /نفاد الأتواب/ })).toBeVisible();
   await expect(alerts.getByRole('link', { name: /الرصيد المنخفض/ })).toBeVisible();
   await expect(alerts.locator('summary')).toHaveCount(0);
 });

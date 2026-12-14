@@ -6,6 +6,7 @@ test('every module page uses the same auth release, including explicit entry scr
   const root = new URL('../', import.meta.url);
   const pages = (await readdir(root)).filter((name) => name.endsWith('.html'));
   let checked = 0;
+  let release;
   for (const name of pages) {
     const source = await readFile(new URL(name, root), 'utf8');
     if (!source.includes('type="module"')) continue;
@@ -21,14 +22,13 @@ test('every module page uses the same auth release, including explicit entry scr
       'supabaseClient',
       'session-ui',
       'check-limiter',
-    ])
-      assert.equal(
-        imports[`./js/${module}.js`],
-        `./js/${module}.js?v=auth-session-archive-1`,
-        name,
-      );
+    ]) {
+      const target = imports[`./js/${module}.js`];
+      release ??= target?.match(/\?v=[^"]+$/)?.[0];
+      assert.equal(target, `./js/${module}.js${release}`, name);
+    }
     for (const entry of source.matchAll(/src="[^" ]*js\/(session-ui|login)\.js([^" ]*)"/g))
-      assert.equal(entry[2], '?v=auth-session-archive-1', name);
+      assert.equal(entry[2], release, name);
     checked++;
   }
   assert.ok(checked > 30, 'cover the protected application pages');

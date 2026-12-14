@@ -191,7 +191,7 @@ test('scroll appends invoices and book sorting includes later pages', async ({ p
   await page.addInitScript(() => {
     const rows = Array.from({ length: 35 }, (_, i) => ({
       id: String(i),
-      customer: 'زبون ' + i,
+      customer: 'عميل ' + i,
       issue_date: '2026-12-04',
       state: 'pending',
       financial_state: 'pending',

@@ -1,3 +1,4 @@
+import { DATE_LOCALE, cairoDay, formatNumber, formatTime } from './core/format.js';
 import { supabase } from './supabaseClient.js';
 import { requireAccess } from './auth-guard.js';
 import { canAccessPage, canManage } from './permissions.js';
@@ -7,9 +8,7 @@ import { stockMatches, stockTotals } from './inventory-model.js';
 const { member } = await requireAccess();
 const $ = (id) => document.getElementById(id);
 const allowed = (page) => canAccessPage(member, page);
-const number = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 });
-const cairo = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo' });
-const dateLabel = new Intl.DateTimeFormat('ar-EG', {
+const dateLabel = new Intl.DateTimeFormat(DATE_LOCALE, {
   day: 'numeric',
   month: 'short',
   timeZone: 'UTC',
@@ -23,7 +22,7 @@ const orderStates = [
   ['confirmed', 'مؤكدة'],
   ['pending_sale', 'بانتظار المبيعات'],
 ];
-const units = { rolls: 'ثوب', kg: 'كغ', m: 'متر' };
+const units = { rolls: 'توب', kg: 'كغ', m: 'متر' };
 const stockAllowed = allowed('inventory.html');
 const auditAllowed = allowed('invoice-audit.html');
 const financeAllowed = allowed('finance-invoices.html');
@@ -51,9 +50,9 @@ for (const [id, visible] of Object.entries({
 $('welcome').textContent = member.display_name ? `أهلًا، ${member.display_name}` : 'لوحة المتابعة';
 
 const metric = (label, value, href, kind = '') =>
-  `<a class="dashboard-metric ${kind}" href="${href}"><span>${label}</span><strong>${value == null ? '—' : number.format(value)}</strong>${value == null ? '<small>تعذر التحميل</small>' : ''}</a>`;
+  `<a class="dashboard-metric ${kind}" href="${href}"><span>${label}</span><strong>${value == null ? '—' : formatNumber(value)}</strong>${value == null ? '<small>تعذر التحميل</small>' : ''}</a>`;
 const alertRow = (label, count, href, critical = true) =>
-  `<a class="dashboard-alert" href="${href}"><span>${label}</span><strong class="${critical ? 'critical' : ''}">${number.format(count)} ←</strong></a>`;
+  `<a class="dashboard-alert" href="${href}"><span>${label}</span><strong class="${critical ? 'critical' : ''}">${formatNumber(count)} ←</strong></a>`;
 
 async function result(query, key = 'data') {
   const response = await query;
@@ -102,7 +101,7 @@ function renderMovement() {
           const label = dateLabel.format(new Date(day));
           const daily = values(day);
           const description = daily
-            .map(({ label, amount }) => label + ' ' + number.format(amount))
+            .map(({ label, amount }) => label + ' ' + formatNumber(amount))
             .join('، ');
           return `<button type="button" data-day="${day}" aria-label="${label}، ${description}" aria-pressed="${day === selectedDay}">
       <span class="day-bars" aria-hidden="true">${daily.map(({ kind, amount }) => `<span class="${kind} ${amount < 0 ? 'negative' : ''}" style="--size:${(Math.abs(amount) / maximum) * 100}%"></span>`).join('')}</span>
@@ -116,7 +115,7 @@ function renderMovement() {
       ? dateLabel.format(new Date(selectedDay)) +
         ' · ' +
         values(selectedDay)
-          .map(({ label, amount }) => `${label} ${number.format(amount)} ${units[unit]}`)
+          .map(({ label, amount }) => `${label} ${formatNumber(amount)} ${units[unit]}`)
           .join(' · ')
       : available.length
         ? 'اختر يومًا لعرض حركته'
@@ -125,7 +124,7 @@ function renderMovement() {
 
 async function loadMovement() {
   const version = ++movementVersion;
-  const today = cairo.format(new Date());
+  const today = cairoDay();
   const dates = Array.from({ length: days }, (_, index) => dayAt(today, index - days + 1));
   movementData = null;
   selectedDay = null;
@@ -205,7 +204,7 @@ async function loadOrders() {
       metric(label, counts[index], 'orders.html?status=' + state),
     );
     $('orderOverview').innerHTML =
-      `<p class="open-orders"><strong>${number.format(total)}</strong> طلبات مفتوحة</p>
+      `<p class="open-orders"><strong>${formatNumber(total)}</strong> طلبات مفتوحة</p>
       <div class="metrics">${links.join('')}</div>
       ${
         total
@@ -273,11 +272,11 @@ async function loadOverview() {
       const { items, rolls } = stockTotals(active);
       $('stockOverview').innerHTML =
         metric('المواد النشطة', items, 'inventory.html?scope=active') +
-        metric('رصيد الأثواب', rolls, 'inventory.html?scope=active');
+        metric('رصيد الأتواب', rolls, 'inventory.html?scope=active');
       for (const [filter, label, critical] of [
         ['negative', 'المواد ذات الرصيد السالب', true],
         ['shortage', 'عجز المخزون عن الطلبات', true],
-        ['zero_rolls', 'نفاد الأثواب', false],
+        ['zero_rolls', 'نفاد الأتواب', false],
         ['low_stock', 'الرصيد المنخفض', false],
       ]) {
         const count = active.filter((row) => stockMatches(row, filter, 10)).length;
@@ -315,14 +314,14 @@ async function loadOverview() {
   if (data.requests)
     alerts.push(
       alertRow(
-        'طلبات إضافة الزبائن بانتظار الاعتماد',
+        'طلبات إضافة العملاء بانتظار الاعتماد',
         data.requests,
         'customers.html#requestList',
         false,
       ),
     );
   if (auditAllowed && !data.audit) errors.push('تنبيهات التدقيق');
-  if (requestsAllowed && data.requests == null) errors.push('طلبات إضافة الزبائن');
+  if (requestsAllowed && data.requests == null) errors.push('طلبات إضافة العملاء');
   $('alerts').innerHTML =
     alerts.join('') +
     extra.join('') +
@@ -339,8 +338,7 @@ async function refresh() {
     reportKinds.length ? loadMovement() : true,
     ordersAllowed ? loadOrders() : true,
   ]);
-  const time = new Date().toLocaleTimeString('ar-EG', {
-    timeZone: 'Africa/Cairo',
+  const time = formatTime(new Date(), {
     hour: '2-digit',
     minute: '2-digit',
   });

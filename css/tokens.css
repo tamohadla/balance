@@ -1,11 +1,50 @@
-/* Shared visual tokens. Page overrides belong in css/pages/. */
+/* Shared visual tokens. Page overrides belong in css/pages/.
+   Colours: use these variables; a new shade needs a reason it cannot reuse one. */
 :root {
+  /* Text */
   --ui-ink: #182c38;
+  --ui-heading: #203946;
+  --ui-ink-soft: #536b7a;
   --ui-muted: #627581;
-  --ui-accent: #087f78;
-  --ui-line: #dce5e9;
+  /* Surfaces */
   --ui-surface: #fff;
+  --ui-white: #fff;
   --ui-bg: #f3f6f8;
+  --ui-surface-muted: #edf1f3;
+  /* Lines */
+  --ui-line-soft: #e4ebed;
+  --ui-line: #dce5e9;
+  --ui-line-strong: #cbd5e1;
+  /* Accent */
+  --ui-accent: #087f78;
+  --ui-accent-strong: #086c64;
+  --ui-accent-soft: #e6f4f1;
+  /* Links and information */
+  --ui-link: #0b57d0;
+  --ui-link-strong: #1d4ed8;
+  --ui-info-soft: #e3e8f1;
+  /* States */
+  --ui-danger: #b42318;
+  --ui-success: #137333;
+  --ui-warning: #9a5219;
+  /* Neutral grays (legacy pages) */
+  --ui-gray-100: #fafafa;
+  --ui-gray-200: #eee;
+  --ui-gray-300: #e6e6e6;
+  --ui-gray-400: #ddd;
+  --ui-gray-600: #8f8f8f;
+  --ui-gray-700: #666;
+  --ui-gray-900: #111;
+  /* Stacking layers, lowest first */
+  --ui-z-dropdown: 1000;
+  --ui-z-page-nav: 1100;
+  --ui-z-header: 1200;
+  --ui-z-floating: 1201;
+  --ui-z-menu: 1400;
+  --ui-z-modal: 1500;
+  --ui-z-scroll-top: 9997;
+  --ui-z-legacy-modal: 9999;
+  /* Sizes */
   --ui-radius: 14px;
   --ui-control-height: 44px;
   --ui-secondary-height: 42px;

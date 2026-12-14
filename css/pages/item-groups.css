@@ -2,7 +2,7 @@
   max-width: 1150px;
   margin: auto;
   padding: 30px 24px 60px;
-  color: #203946;
+  color: var(--ui-heading);
 }
 .groups-shell * {
   box-sizing: border-box;
@@ -27,32 +27,32 @@
 }
 .eyebrow {
   font-size: 11px;
-  color: #087f78;
+  color: var(--ui-accent);
   font-weight: 700;
 }
 .groups-heading a,
 .groups-tabs a {
-  color: #087f78;
+  color: var(--ui-accent);
   text-decoration: none;
   font-size: 13px;
 }
 .groups-tabs {
   display: flex;
   gap: 24px;
-  border-bottom: 1px solid #dce5e9;
+  border-bottom: 1px solid var(--ui-line);
   margin: 22px 0;
 }
 .groups-tabs a {
   padding: 12px 0;
-  color: #627581;
+  color: var(--ui-muted);
 }
 .groups-tabs a[aria-current] {
-  border-bottom: 3px solid #087f78;
-  color: #087f78;
+  border-bottom: 3px solid var(--ui-accent);
+  color: var(--ui-accent);
   font-weight: 700;
 }
 .groups-note {
-  background: #edf6f4;
+  background: var(--ui-accent-soft);
   border: 1px solid #d2e8e3;
   border-radius: 10px;
   padding: 14px 16px;
@@ -69,7 +69,7 @@
 .groups-toolbar label {
   flex: 1;
   font-size: 12px;
-  color: #627581;
+  color: var(--ui-muted);
   min-width: 0;
 }
 .groups-toolbar input,
@@ -78,7 +78,7 @@
   min-width: 0;
   margin-top: 6px;
   padding: 11px;
-  border: 1px solid #d6e1e5;
+  border: 1px solid var(--ui-line);
   border-radius: 8px;
   font: 14px system-ui;
   background: white;
@@ -87,17 +87,17 @@
   width: auto;
   min-height: 42px;
   padding: 9px 15px;
-  border: 1px solid #087f78;
+  border: 1px solid var(--ui-accent);
   border-radius: 8px;
-  background: #087f78;
-  color: #fff;
+  background: var(--ui-accent);
+  color: var(--ui-white);
   font: 600 12px system-ui;
   box-shadow: none;
 }
 .groups-shell button.secondary {
-  background: #fff;
+  background: var(--ui-surface);
   color: #34505b;
-  border-color: #d5e1e5;
+  border-color: var(--ui-line);
 }
 .groups-shell button.pause {
   background: #fff4ed;
@@ -109,13 +109,13 @@
   cursor: not-allowed;
 }
 .groups-summary {
-  color: #627581;
+  color: var(--ui-muted);
   font-size: 13px;
   margin: 20px 0;
 }
 .main-group {
-  background: #fff;
-  border: 1px solid #dce5e9;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
   border-radius: 14px;
   margin-bottom: 20px;
   overflow: hidden;
@@ -126,10 +126,10 @@
   align-items: center;
   gap: 14px;
   padding: 20px;
-  background: #fafcfd;
+  background: var(--ui-gray-100);
 }
 .group-counts {
-  color: #627581;
+  color: var(--ui-muted);
   font-size: 12px;
   margin-top: 6px;
 }
@@ -143,7 +143,7 @@
   display: inline-block;
   padding: 3px 8px;
   border-radius: 12px;
-  background: #edf4f6;
+  background: var(--ui-surface-muted);
   font-size: 10px;
   margin-inline-start: 6px;
   color: #527079;
@@ -157,7 +157,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 16px 0;
-  border-top: 1px solid #e9eff1;
+  border-top: 1px solid var(--ui-line-soft);
 }
 .sub-group strong {
   font-size: 14px;
@@ -169,18 +169,18 @@
 .empty-groups {
   text-align: center;
   padding: 40px;
-  background: #fff;
+  background: var(--ui-surface);
   border-radius: 12px;
-  color: #627581;
+  color: var(--ui-muted);
 }
 .groups-shell dialog {
   width: min(500px, 94vw);
   max-height: 90dvh;
   overflow: auto;
-  border: 1px solid #d5e1e5;
+  border: 1px solid var(--ui-line);
   border-radius: 15px;
   padding: 24px;
-  color: #203946;
+  color: var(--ui-heading);
 }
 .groups-shell dialog::backdrop {
   background: #18334099;

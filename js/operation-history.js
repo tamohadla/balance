@@ -1,3 +1,4 @@
+import { formatDateTime } from './core/format.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabaseClient.js';
 import { $, escapeHtml as esc, explainSupabaseError } from './shared.js';
@@ -49,11 +50,11 @@ const fields = {
   note: 'ملاحظات',
   number: 'رقم فاتورة المحاسب',
   starts_on: 'تاريخ بداية التدقيق',
-  qty_rolls: 'الأثواب',
+  qty_rolls: 'الأتواب',
   qty_main_in: 'الكمية الداخلة',
   qty_main_out: 'الكمية الخارجة',
-  qty_rolls_in: 'الأثواب الداخلة',
-  qty_rolls_out: 'الأثواب الخارجة',
+  qty_rolls_in: 'الأتواب الداخلة',
+  qty_rolls_out: 'الأتواب الخارجة',
   move_date: 'تاريخ الحركة',
   recon_date: 'تاريخ التسوية',
   type: 'نوع الحركة',
@@ -145,7 +146,7 @@ async function load() {
       .map(
         (e) =>
           '<tr><td>' +
-          esc(new Date(e.created_at).toLocaleString('ar-EG')) +
+          esc(formatDateTime(e.created_at)) +
           '</td><td>' +
           esc(e.actor_name || 'مستخدم') +
           '</td><td>' +

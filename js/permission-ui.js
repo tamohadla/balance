@@ -14,8 +14,6 @@ export function applyPermissionUI(member) {
   ]);
   const selectors = {
     'items.html': '#itemForm,#btnBulk,#itemsTbody [data-act],#editItemForm,#bulkApply',
-    'import-printed.html': '#btnOpenModal,#btnConfirmImport',
-    'import-v2.html': '#btnOpenModal,#btnConfirmImport',
     'customer-entry.html': '#customerRequestForm button[type="submit"]',
     'item-groups.html': '[data-group],#applyGroup',
     'color-names.html': '#btnReview,#btnApply,#tbody input',

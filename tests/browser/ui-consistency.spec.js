@@ -11,8 +11,6 @@ const otherPages = [
   'image-preview',
   'import-batches',
   'import-batch-details',
-  'import-v2',
-  'import-printed',
   'purchases-review',
   'sales-review',
   'purchases-import-review',

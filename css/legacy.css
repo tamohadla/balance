@@ -12,13 +12,13 @@
   top: calc(100% + 6px);
   left: 0;
   right: 0;
-  background: #fff;
-  border: 1px solid #e6e6e6;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-gray-300);
   border-radius: 10px;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.08);
   max-height: 280px;
   overflow: auto;
-  z-index: 1000;
+  z-index: var(--ui-z-dropdown);
   display: none;
 }
 .comboItem {
@@ -27,28 +27,28 @@
   display: flex;
   gap: 10px;
   align-items: center;
-  border-bottom: 1px solid #f2f2f2;
+  border-bottom: 1px solid var(--ui-gray-200);
 }
 .comboItem:last-child {
   border-bottom: none;
 }
 .comboItem:hover {
-  background: #f8f8f8;
+  background: var(--ui-gray-100);
 }
 .comboMeta {
   font-size: 12px;
-  color: #666;
+  color: var(--ui-gray-700);
 }
 .comboEmpty {
   padding: 10px 12px;
-  color: #666;
+  color: var(--ui-gray-700);
 }
 .rowBox {
-  border: 1px solid #eaeaea;
+  border: 1px solid var(--ui-gray-200);
   border-radius: 12px;
   padding: 12px;
   margin-bottom: 10px;
-  background: #fff;
+  background: var(--ui-surface);
 }
 .rowHead {
   display: flex;
@@ -73,7 +73,7 @@
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #111;
+  color: var(--ui-gray-900);
   white-space: nowrap;
 }
 .inlineCheck input {
@@ -96,7 +96,7 @@
 .preorders-quick-filters button.active {
   background: #1f2937;
   border-color: #111827;
-  color: #fff;
+  color: var(--ui-white);
   font-weight: 700;
 }
 
@@ -140,8 +140,8 @@
   height: 96px !important;
   object-fit: cover !important;
   border-radius: 10px !important;
-  border: 1px solid #eee !important;
-  background: #fafafa !important;
+  border: 1px solid var(--ui-gray-200) !important;
+  background: var(--ui-gray-100) !important;
   display: block !important;
 }
 
@@ -163,9 +163,9 @@
   width: 44px;
   height: 44px;
   border-radius: 999px;
-  border: 1px solid #0b57d0;
-  background: #0b57d0;
-  color: #fff;
+  border: 1px solid var(--ui-link);
+  background: var(--ui-link);
+  color: var(--ui-white);
   font-size: 20px;
   line-height: 1;
   display: flex;
@@ -178,7 +178,7 @@
   transition:
     opacity 0.2s ease,
     transform 0.2s ease;
-  z-index: 9997;
+  z-index: var(--ui-z-scroll-top);
 }
 .scrollTopBtn.is-visible {
   opacity: 1;
@@ -209,9 +209,9 @@
 .itemPreview {
   width: 150px;
   height: 150px;
-  border: 1px solid #e5e5e5;
+  border: 1px solid var(--ui-gray-300);
   border-radius: 14px;
-  background: #fafafa;
+  background: var(--ui-gray-100);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -255,8 +255,8 @@
   border-radius: 999px;
 }
 .purchasesPage .purchaseRowBox {
-  background: #fcfcfd;
-  border-color: #e4e9f2;
+  background: var(--ui-gray-100);
+  border-color: var(--ui-info-soft);
   padding: 10px 12px 12px;
 }
 .purchasesPage .purchaseRowHead {
@@ -272,7 +272,7 @@
 .purchasesPage .purchaseDateBadge {
   background: #eef4ff;
   border: 1px solid #d7e3fb;
-  color: #0b57d0;
+  color: var(--ui-link);
   border-radius: 999px;
   font-size: 11px;
   padding: 2px 8px;
@@ -343,8 +343,8 @@
   gap: 10px;
 }
 .summaryChip {
-  border: 1px solid #e9eef8;
-  background: #f8fbff;
+  border: 1px solid var(--ui-info-soft);
+  background: var(--ui-bg);
   border-radius: 12px;
   padding: 10px 12px;
   display: flex;
@@ -354,7 +354,7 @@
 }
 .summaryChip strong {
   font-size: 16px;
-  color: #0b57d0;
+  color: var(--ui-link);
 }
 
 .purchasesPage .quickDateFilters {
@@ -372,9 +372,9 @@
   font-weight: 700;
 }
 .purchasesPage .quickDateFilters .purchase-date-filter-btn.active {
-  background: #0b57d0;
-  border-color: #0b57d0;
-  color: #fff;
+  background: var(--ui-link);
+  border-color: var(--ui-link);
+  color: var(--ui-white);
 }
 .purchasesPage .purchase-action-btn {
   width: auto;
@@ -384,10 +384,10 @@
 }
 
 tbody tr:nth-child(even) {
-  background: #f6f7f9;
+  background: var(--ui-bg);
 }
 tbody tr:nth-child(odd) {
-  background: #fff;
+  background: var(--ui-surface);
 }
 
 .purchaseModalCard {
@@ -401,8 +401,8 @@ tbody tr:nth-child(odd) {
   width: 150px;
   height: 150px;
   border-radius: 8px;
-  border: 1px dashed #ddd;
-  background: #fafafa;
+  border: 1px dashed var(--ui-gray-400);
+  background: var(--ui-gray-100);
 }
 
 .row-inactive {
@@ -410,9 +410,9 @@ tbody tr:nth-child(odd) {
 }
 
 #quickFiltersBar [data-quick-status].active {
-  background: #0b57d0;
-  border-color: #0b57d0;
-  color: #fff;
+  background: var(--ui-link);
+  border-color: var(--ui-link);
+  color: var(--ui-white);
 }
 
 #editItemModal .modal-content {
@@ -450,12 +450,12 @@ tbody tr:nth-child(odd) {
 
 /* Explicit shared button variants; page-specific buttons retain their own rules. */
 button.primary {
-  background: #087f78;
-  border-color: #087f78;
-  color: #fff;
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-white);
 }
 button.secondary {
-  background: #fff;
+  background: var(--ui-surface);
   border-color: #cddcde;
   color: #24555b;
 }

@@ -1,3 +1,4 @@
+import { formatNumber } from './core/format.js';
 import { createStockEntryDraft } from './stock-entry/draft.js';
 import { canManagePage, explicitPages } from './permissions.js';
 import { supabase } from './supabaseClient.js';
@@ -50,7 +51,7 @@ let items = [],
   prefill = null;
 const pendingKey = `stock-entry-pending:${access.user.id}:${type}${returnScope}`,
   prefillKey = 'sales_prefill_from_order';
-const fmt = (n) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 3 });
+const fmt = (n) => formatNumber(n);
 function message(text, error = false) {
   $('msg').className = 'stock-message';
   $('msg').textContent = text;
@@ -95,13 +96,13 @@ function summary() {
       )
       .join(
         '',
-      )}<div class="summary-line"><span>إجمالي الأثواب</span><strong>${fmt(t.rolls)}</strong></div>`;
+      )}<div class="summary-line"><span>إجمالي الأتواب</span><strong>${fmt(t.rolls)}</strong></div>`;
   persistDraft();
 }
 function addRow(line = {}) {
   const row = document.createElement('div');
   row.className = 'entry-row';
-  row.innerHTML = `<div class="entry-row-top"><div class="entry-image">صورة المادة</div><div class="entry-row-main"><span class="row-number">اختر المادة واللون</span><div class="item-picker"><input class="itemSearch" aria-label="بحث واختيار المادة" placeholder="ابحث عن مادة أو لون…" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false"><div class="item-results" role="listbox" hidden></div></div><p class="selected-item helper"></p><button type="button" class="text-btn remove-row">حذف البند</button></div></div><div class="row-fields"><label>الكمية <span class="unit"></span><input class="qtyMain" type="number" inputmode="decimal" min="0.001" max="999999999" step="0.001" required></label><label>عدد الأثواب<input class="qtyRolls" type="number" inputmode="numeric" min="0" max="1000000" step="1" required></label><label>ملاحظة البند<input class="lineNote" maxlength="2000" placeholder="اختياري"></label></div>`;
+  row.innerHTML = `<div class="entry-row-top"><div class="entry-image">صورة المادة</div><div class="entry-row-main"><span class="row-number">اختر المادة واللون</span><div class="item-picker"><input class="itemSearch" aria-label="بحث واختيار المادة" placeholder="ابحث عن مادة أو لون…" autocomplete="off" required role="combobox" aria-autocomplete="list" aria-expanded="false"><div class="item-results" role="listbox" hidden></div></div><p class="selected-item helper"></p><button type="button" class="text-btn remove-row">حذف البند</button></div></div><div class="row-fields"><label>الكمية <span class="unit"></span><input class="qtyMain" type="number" inputmode="decimal" min="0.001" max="999999999" step="0.001" required></label><label>عدد الأتواب<input class="qtyRolls" type="number" inputmode="numeric" min="0" max="1000000" step="1" required></label><label>ملاحظة البند<input class="lineNote" maxlength="2000" placeholder="اختياري"></label></div>`;
   const input = row.querySelector('.itemSearch'),
     list = row.querySelector('.item-results');
   function close() {
@@ -123,7 +124,7 @@ function addRow(line = {}) {
         unitLabel(item.unit_type) +
         ' · ' +
         fmt(left.qty_rolls) +
-        ' ثوب';
+        ' توب';
     }
     row.querySelector('.unit').textContent = unitLabel(item.unit_type);
     const img = row.querySelector('.entry-image');
@@ -315,7 +316,7 @@ $('entryPartySearch').oninput = () => {
   if (query) partySearchTimer = setTimeout(() => searchEntryParties(query, version), 220);
 };
 const cashButton = $('entryCashCustomer');
-if (cashButton) cashButton.onclick = () => showEntryParty({ name: 'زبون نقدي', cash: true });
+if (cashButton) cashButton.onclick = () => showEntryParty({ name: 'عميل نقدي', cash: true });
 
 function lockEntryParty() {
   $('entryPartySearch').disabled = true;
@@ -500,7 +501,7 @@ try {
   } catch {}
   if (pending) {
     if (pendingOrderId) {
-      showEntryParty({ name: prefill?.customer_name || 'الزبون من الطلب' });
+      showEntryParty({ name: prefill?.customer_name || 'العميل من الطلب' });
       lockEntryParty();
     }
     $('move_date').value = pending.p_lines[0]?.move_date || todayISO();

@@ -5,7 +5,16 @@ const CANDIDATE_KEYS = {
   raw_color_code: ['color_code', 'كود اللون', 'رقم اللون'],
   raw_color_name: ['color_name', 'اسم اللون'],
   raw_qty_primary: ['qty', 'qty_main', 'quantity', 'الكمية', 'الكمية الرئيسية'],
-  raw_rolls: ['rolls', 'qty_rolls', 'عدد الاثواب', 'عدد الأثواب', 'الاثواب'],
+  raw_rolls: [
+    'rolls',
+    'qty_rolls',
+    'عدد الأتواب',
+    'الأتواب',
+    'عدد الأثواب',
+    'عدد الاثواب',
+    'الأثواب',
+    'الاثواب',
+  ],
   raw_date: ['date', 'التاريخ'],
   raw_notes: ['note', 'notes', 'ملاحظات'],
 };

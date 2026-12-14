@@ -15,8 +15,8 @@ body > .container {
 }
 .site-header {
   position: relative;
-  z-index: 1200;
-  background: #fff;
+  z-index: var(--ui-z-header);
+  background: var(--ui-surface);
   border-bottom: 1px solid var(--ui-line);
   font-size: 14px;
   color: var(--ui-ink);
@@ -44,7 +44,7 @@ body > .container {
   height: 42px;
   border-radius: 12px;
   background: var(--ui-accent);
-  color: #fff;
+  color: var(--ui-white);
   font-size: 23px;
   font-weight: 800;
 }
@@ -112,8 +112,8 @@ body > .container {
   border-color: transparent;
 }
 .site-header__nav-wrap {
-  border-top: 1px solid #eef2f4;
-  background: #fff;
+  border-top: 1px solid var(--ui-surface-muted);
+  background: var(--ui-surface);
 }
 .site-header .site-nav {
   max-width: 1400px;
@@ -136,7 +136,7 @@ body > .container {
   margin: 0;
   background: transparent;
   text-decoration: none;
-  color: #516572;
+  color: var(--ui-ink-soft);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -147,13 +147,13 @@ body > .container {
 }
 .site-header .site-nav__link:hover,
 .site-header summary:hover {
-  background: #f2f6f7;
+  background: var(--ui-bg);
   color: #123b47;
 }
 .site-header .site-nav__link[aria-current='page'],
 .site-header details.has-current > summary {
-  background: #e6f4f1;
-  color: #05675f;
+  background: var(--ui-accent-soft);
+  color: var(--ui-accent-strong);
 }
 .site-nav__icon {
   font-size: 16px;
@@ -177,7 +177,7 @@ body > .container {
   margin-inline-start: 6px;
 }
 .site-header details[open] > summary {
-  background: #eef5f5;
+  background: var(--ui-surface-muted);
 }
 .site-nav__menu {
   position: absolute;
@@ -282,7 +282,7 @@ body > .container {
     flex-wrap: nowrap;
     justify-content: flex-start;
     padding-top: 10px;
-    border-top: 1px solid #edf2f4;
+    border-top: 1px solid var(--ui-surface-muted);
   }
   .site-user {
     width: auto;
@@ -388,7 +388,7 @@ body > .container {
   }
   body > .site-header .site-nav summary:hover,
   .site-header .site-nav details[open] summary {
-    background: #eff6f5;
+    background: var(--ui-surface-muted);
   }
   body > .site-header .site-nav details[open] summary::after {
     transform: rotate(180deg);

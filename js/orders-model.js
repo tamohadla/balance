@@ -75,7 +75,7 @@ export function filterOrders(
 }
 export function salesPayload(order, lines) {
   const usable = lines.filter((l) => Number(l.qty_rolls) > 0);
-  if (!usable.length) throw new Error('لا يحتوي الطلب على أثواب مطلوبة.');
+  if (!usable.length) throw new Error('لا يحتوي الطلب على أتواب مطلوبة.');
   return {
     source: 'customer_order',
     order_id: order.id,

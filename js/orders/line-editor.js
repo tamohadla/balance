@@ -31,7 +31,7 @@ export function mountOrderLineEditor({
               ? materialLabel(it) + ' / ' + it.color_code + ' ' + (it.color_name || '')
               : 'مادة غير متاحة',
           ) +
-          '</span><label>أثواب<input aria-label="عدد الأثواب" data-line="' +
+          '</span><label>أتواب<input aria-label="عدد الأتواب" data-line="' +
           index +
           '" type="number" required min="1" max="100000" step="1" value="' +
           l.qty_rolls +
@@ -48,7 +48,7 @@ export function mountOrderLineEditor({
       editLines.length +
       ' صنف / ' +
       editLines.reduce((sum, l) => sum + (Number(l.qty_rolls) || 0), 0) +
-      ' ثوب';
+      ' توب';
   }
   function drawLineChoices() {
     const query = $('lineSearch').value.trim().toLocaleLowerCase();
@@ -139,7 +139,7 @@ export function mountOrderLineEditor({
         (l) => !Number.isInteger(l.qty_rolls) || l.qty_rolls < 1 || l.qty_rolls > 100000,
       )
     ) {
-      $('linesMsg').textContent = 'أضف مادة واحدة على الأقل وأدخل عدداً صحيحاً موجباً للأثواب.';
+      $('linesMsg').textContent = 'أضف مادة واحدة على الأقل وأدخل عدداً صحيحاً موجباً للأتواب.';
       return;
     }
     setBusy(true);

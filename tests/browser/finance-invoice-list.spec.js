@@ -57,16 +57,14 @@ test('financial invoice cards keep counts independent of state and match the exi
   const list = page.locator('#finance-results');
   const counts = page.locator('[data-invoice-status] strong');
   const cards = list.locator('[data-invoice]');
-  await expect(counts).toHaveText(['٤', '١', '٢']);
+  await expect(counts).toHaveText(['4', '1', '2']);
   await expect(cards).toHaveCount(4);
   await expect(cards.filter({ hasText: 'لم يتم التسعير بعد' })).toHaveCount(1);
   await expect(cards.filter({ hasText: 'مرتجع' })).toHaveAttribute('data-return', 'true');
-  await expect(cards.filter({ hasText: 'مرتجع' })).toContainText(
-    new Intl.NumberFormat('ar-EG', { minimumFractionDigits: 2 }).format(-125.5),
-  );
+  await expect(cards.filter({ hasText: 'مرتجع' })).toContainText('-125.50 ج.م');
   await page.locator('[data-invoice-status=approved]').click();
   await expect(page.locator('[name=status]')).toHaveValue('approved');
-  await expect(counts).toHaveText(['٤', '١', '٢']);
+  await expect(counts).toHaveText(['4', '1', '2']);
   await expect(cards).toHaveCount(2);
   const amounts = await cards.locator('.invoice-card-footer strong').allTextContents();
   await page.locator('[data-invoice-view=table]').click();
@@ -76,16 +74,16 @@ test('financial invoice cards keep counts independent of state and match the exi
 
   await page.locator('[name=status]').selectOption('');
   for (const [search, result] of [
-    ['إذن مخزن', '١'],
-    ['#AA0011BB', '١'],
-    ['018A', '١'],
-    ['مصنع الهدى', '٢'],
+    ['إذن مخزن', '1'],
+    ['#AA0011BB', '1'],
+    ['018A', '1'],
+    ['مصنع الهدى', '2'],
   ]) {
     await page.getByRole('searchbox').fill(search);
     await expect(page.locator('#invoice-result-count')).toHaveText(result + ' فاتورة');
   }
   await page.locator('#financeArchiveScope').selectOption('archived');
-  await expect(counts).toHaveText(['١', '٠', '١']);
+  await expect(counts).toHaveText(['1', '0', '1']);
   await expect(page.getByRole('searchbox')).toHaveValue('مصنع الهدى');
   await page.getByRole('searchbox').fill('لا يوجد');
   await expect(list).toContainText('لا توجد فواتير مطابقة');
@@ -109,7 +107,7 @@ test('invoice list count includes rows beyond the current batch', async ({ page 
   await mockBackend(page, { tableRows: { finance_sales_register: rows } });
   await page.goto('/finance-invoices.html');
   await page.locator('[data-invoice-view=table]').click();
-  await expect(page.locator('#invoice-result-count')).toHaveText('٣٥ فاتورة');
+  await expect(page.locator('#invoice-result-count')).toHaveText('35 فاتورة');
   await expect(page.locator('#finance-results tbody tr')).toHaveCount(30);
   await page.locator('#finance-more').click();
   await expect(page.locator('#finance-results tbody tr')).toHaveCount(35);

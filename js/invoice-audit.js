@@ -1,3 +1,4 @@
+import { DATE_LOCALE, TIME_ZONE, cairoDay, formatNumber } from './core/format.js';
 import { canManagePage, allowed } from './permissions.js';
 import {
   accountantNumberError,
@@ -20,11 +21,11 @@ const feedback = $('audit-feedback');
 const dialog = $('audit-confirm');
 const decision = $('audit-decision');
 const detail = $('audit-detail');
-const number = new Intl.NumberFormat('ar-EG-u-nu-latn', { maximumFractionDigits: 6 });
-const date = new Intl.DateTimeFormat('ar-EG', {
+const number = { format: (value) => formatNumber(value, 6) };
+const date = new Intl.DateTimeFormat(DATE_LOCALE, {
   dateStyle: 'medium',
   timeStyle: 'short',
-  timeZone: 'Africa/Cairo',
+  timeZone: TIME_ZONE,
 });
 const labels = {
   pending: 'بانتظار التدقيق',
@@ -56,7 +57,7 @@ const errors = {
   DETACH_APPROVED: 'الفاتورة معتمدة ماليًا، وتعذّر فصل التسليم.',
   DETACH_RETURNS: 'يوجد مرتجع يتجاوز الكمية المتبقية بعد الفصل.',
   DELIVERY_PARTY:
-    'الضمّ يتطلب نفس الزبون المسجّل في جميع التسليمات. لا يكفي تشابه الاسم أو البيع النقدي.',
+    'الضمّ يتطلب نفس العميل المسجّل في جميع التسليمات. لا يكفي تشابه الاسم أو البيع النقدي.',
   DELIVERY_REVIEW: 'اعتمد كميات الفاتورة الأصلية أولًا، ثم أعد محاولة الضمّ.',
   DELIVERY_INELIGIBLE:
     'لا يمكن ضم مرتجع أو تسليم له رقم أو تسعير أو مرتجع سابق أو ارتباط بفاتورة أخرى.',
@@ -78,9 +79,8 @@ let submitting = false;
 let confirmed = false;
 let nextId;
 
-const cairoDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Cairo', dateStyle: 'short' });
 function setDatePreset(days) {
-  const today = cairoDay.format(new Date());
+  const today = cairoDay();
   const start = new Date(`${today}T00:00:00Z`);
   start.setUTCDate(start.getUTCDate() - days + 1);
   filters.elements.from.value = start.toISOString().slice(0, 10);
@@ -142,7 +142,7 @@ function meta(invoice) {
 }
 function customerName(invoice) {
   return (
-    invoice.customer || invoice.party_name || (invoice.cash_customer ? 'زبون نقدي' : 'بدون زبون')
+    invoice.customer || invoice.party_name || (invoice.cash_customer ? 'عميل نقدي' : 'بدون عميل')
   );
 }
 
@@ -160,7 +160,7 @@ function renderInvoices(rows) {
     $('audit-invoices').innerHTML = auditTable(
       'الفواتير',
       [
-        'الزبون',
+        'العميل',
         'رقم المحاسب',
         'تاريخ الفاتورة',
         'البنود',
@@ -561,12 +561,12 @@ decision.addEventListener('submit', async (event) => {
         const day = prev.issue_date || prev.lines.map((l) => l.move_date).sort()[0];
         decision.innerHTML = `<h2 id="audit-confirm-title">ضمّ تسليم إلى ${esc(args.p_number)}</h2>
          <strong>${esc(customerName(prev))}</strong>
-         <p>تطابق الزبون المسجّل. راجع التسليمات والإجمالي مع الورقة قبل التأكيد.</p>
+         <p>تطابق العميل المسجّل. راجع التسليمات والإجمالي مع الورقة قبل التأكيد.</p>
          <h3>التسليمات السابقة</h3>${sections(prev)}
          <h3>التسليم الجديد</h3>${sections(incoming)}
          <h3>الإجمالي بعد الضمّ</h3>${metrics(totals({ lines: [...prev.lines, ...incoming.lines] }))}
          <label>تاريخ الفاتورة الورقية<input type="date" name="paperDay" required value="${esc(day)}"></label>
-         ${preview.approved ? '<p class="stock-message error">تحتاج الفاتورة كاملة إلى إعادة تسعير واعتماد. تبقى القيمة السابقة في حساب الزبون حتى الاعتماد الجديد.</p>' : ''}
+         ${preview.approved ? '<p class="stock-message error">تحتاج الفاتورة كاملة إلى إعادة تسعير واعتماد. تبقى القيمة السابقة في حساب العميل حتى الاعتماد الجديد.</p>' : ''}
          <p id="decision-feedback" role="alert"></p>
          <div class="audit-actions"><button type="submit">تأكيد الضمّ واعتماد الكميات</button>
          <button type="button" class="secondary" data-cancel>إلغاء</button></div>`;
@@ -647,7 +647,7 @@ detail.addEventListener('click', async (event) => {
       if (
         !group ||
         !confirm(
-          `فصل تسليم ${group.days} (${number.format(totals(group).rolls)} ثوب) عن الفاتورة ${current.number}؟ سيعود للتدقيق منفصلًا وتبقى كمياته مسجّلة كمبيعات.`,
+          `فصل تسليم ${group.days} (${number.format(totals(group).rolls)} توب) عن الفاتورة ${current.number}؟ سيعود للتدقيق منفصلًا وتبقى كمياته مسجّلة كمبيعات.`,
         )
       )
         return;
