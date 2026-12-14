@@ -4,10 +4,68 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>نسخة الطلب | ADLATEX</title>
-    <link rel="stylesheet" href="./css/auth.css?v=2026-12-14f" />
-    <link rel="stylesheet" href="./css/app.css?v=2026-12-14f" />
-    <link rel="stylesheet" href="./css/common.css?v=2026-12-14f" />
-    <link rel="stylesheet" href="./css/pages/orders.css?v=2026-12-14f" />
+    <link rel="stylesheet" href="./css/auth.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/base.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/components.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/tokens.css?v=2026-12-15" />
+    <link rel="stylesheet" href="./css/layout.css?v=2026-12-15" />
+    <link
+      rel="stylesheet"
+      href="./css/desktop.css?v=2026-12-15"
+      media="screen and (min-width: 1200px)"
+    />
+    <link rel="stylesheet" href="./css/common.css?v=2026-12-15" />
+    <!-- font-preload:start -->
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <!-- font-preload:end -->
+    <link rel="stylesheet" href="./css/pages/orders.css?v=2026-12-15" />
     <style>
       .order-print-sheet {
         width: min(760px, calc(100% - 24px));
@@ -48,18 +106,53 @@
     <script type="importmap">
       {
         "imports": {
-          "./js/permissions.js": "./js/permissions.js?v=2026-12-14f",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14f",
-          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14f",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14f",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14f",
-          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-14f",
-          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-14f",
-          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14f",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14f"
+          "./js/accountant-invoice-number.js": "./js/accountant-invoice-number.js?v=2026-12-15",
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-15",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-15",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-15",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-15",
+          "./js/core/format.js": "./js/core/format.js?v=2026-12-15",
+          "./js/core/pagination.js": "./js/core/pagination.js?v=2026-12-15",
+          "./js/core/text-utils.js": "./js/core/text-utils.js?v=2026-12-15",
+          "./js/image-cache.js": "./js/image-cache.js?v=2026-12-15",
+          "./js/image-thumbnails.js": "./js/image-thumbnails.js?v=2026-12-15",
+          "./js/image-variants.js": "./js/image-variants.js?v=2026-12-15",
+          "./js/order-preview.js": "./js/order-preview.js?v=2026-12-15",
+          "./js/orders-model.js": "./js/orders-model.js?v=2026-12-15",
+          "./js/orders/service.js": "./js/orders/service.js?v=2026-12-15",
+          "./js/orders/views.js": "./js/orders/views.js?v=2026-12-15",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-15",
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-15",
+          "./js/sale-reference.js": "./js/sale-reference.js?v=2026-12-15",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-15",
+          "./js/shared.js": "./js/shared.js?v=2026-12-15",
+          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-15",
+          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-15"
         }
       }
     </script>
-    <script type="module" src="./js/order-preview.js?v=2026-12-14f"></script>
+    <!-- module-preload:start -->
+    <link rel="modulepreload" href="./js/accountant-invoice-number.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/auth-core.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/auth-guard.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/auth-storage.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/check-limiter.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/format.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/pagination.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/text-utils.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-cache.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-thumbnails.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-variants.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/orders-model.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/orders/service.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/orders/views.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/page-catalog.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/permissions.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/sale-reference.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/shared.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/supabase-client.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/supabase-raw.js?v=2026-12-15" />
+    <!-- module-preload:end -->
+    <script type="module" src="./js/order-preview.js?v=2026-12-15"></script>
   </body>
 </html>

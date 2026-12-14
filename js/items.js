@@ -1,3 +1,4 @@
+import { loadXlsx } from './ui/xlsx-loader.js';
 import { openImageViewer } from './image-viewer.js';
 import { saveImagePair, removeImagePair } from './item-image-store.js';
 import { refreshSiteImages } from './image-cache.js';
@@ -167,9 +168,12 @@ function render() {
   );
 }
 
-function exportAllItemsToExcel() {
-  if (typeof XLSX === 'undefined') {
-    setMsg(msg, 'تعذر إنشاء ملف Excel حالياً (مكتبة XLSX غير متاحة).', false);
+async function exportAllItemsToExcel() {
+  let xlsx;
+  try {
+    xlsx = await loadXlsx();
+  } catch (error) {
+    setMsg(msg, `تعذر إنشاء ملف Excel حالياً: ${error.message}`, false);
     return;
   }
 
@@ -180,13 +184,13 @@ function exportAllItemsToExcel() {
     return;
   }
 
-  const worksheet = XLSX.utils.json_to_sheet(rows);
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'المواد');
+  const worksheet = xlsx.utils.json_to_sheet(rows);
+  const workbook = xlsx.utils.book_new();
+  xlsx.utils.book_append_sheet(workbook, worksheet, 'المواد');
 
   const now = new Date();
   const datePart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  XLSX.writeFile(workbook, `items-${datePart}.xlsx`);
+  xlsx.writeFile(workbook, `items-${datePart}.xlsx`);
   setMsg(msg, `✅ تم تنزيل ملف Excel بعدد ${rows.length} مادة.`, true);
 }
 

@@ -9,11 +9,68 @@
         display: none !important;
       }
     </style>
-    <link rel="stylesheet" href="css/auth.css?v=2026-12-14f" />
-    <link rel="stylesheet" href="css/accounts.css?v=2026-12-14f" />
-    <link rel="stylesheet" href="css/common.css?v=2026-12-14f" />
-    <link rel="stylesheet" href="css/pages/contacts.css?v=2026-12-14f" />
-    <link rel="stylesheet" href="css/controls.css?v=2026-12-14f" />
+    <link rel="stylesheet" href="css/auth.css?v=2026-12-15" />
+    <link rel="stylesheet" href="css/accounts.css?v=2026-12-15" />
+    <link rel="stylesheet" href="css/tokens.css?v=2026-12-15" />
+    <link rel="stylesheet" href="css/layout.css?v=2026-12-15" />
+    <link
+      rel="stylesheet"
+      href="css/desktop.css?v=2026-12-15"
+      media="screen and (min-width: 1200px)"
+    />
+    <link rel="stylesheet" href="css/common.css?v=2026-12-15" />
+    <!-- font-preload:start -->
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/arabic-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-600.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <link
+      rel="preload"
+      href="./vendor/plex/latin-700.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      media="screen and (min-width: 1200px)"
+    />
+    <!-- font-preload:end -->
+    <link rel="stylesheet" href="css/pages/contacts.css?v=2026-12-15" />
+    <link rel="stylesheet" href="css/controls.css?v=2026-12-15" />
     <link rel="icon" type="image/png" sizes="192x192" href="./favicon-192.png?v=adlatex-2" />
     <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=adlatex-1" />
   </head>
@@ -94,23 +151,51 @@
         </div>
       </dialog>
     </main>
-    <script defer src="vendor/xlsx-0.20.3.min.js?v=2026-12-14f"></script>
     <script type="importmap">
       {
         "imports": {
-          "./js/permissions.js": "./js/permissions.js?v=2026-12-14f",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-14f",
-          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-14f",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-14f",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-14f",
-          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-14f",
-          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-14f",
-          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-14f",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-14f"
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-15",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-15",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-15",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-15",
+          "./js/contact-workbook.js": "./js/contact-workbook.js?v=2026-12-15",
+          "./js/contacts.js": "./js/contacts.js?v=2026-12-15",
+          "./js/core/pagination.js": "./js/core/pagination.js?v=2026-12-15",
+          "./js/core/text-utils.js": "./js/core/text-utils.js?v=2026-12-15",
+          "./js/image-cache.js": "./js/image-cache.js?v=2026-12-15",
+          "./js/image-viewer.js": "./js/image-viewer.js?v=2026-12-15",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-15",
+          "./js/permission-ui.js": "./js/permission-ui.js?v=2026-12-15",
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-15",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-15",
+          "./js/site-header.js": "./js/site-header.js?v=2026-12-15",
+          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-15",
+          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-15",
+          "./js/ui/script-loader.js": "./js/ui/script-loader.js?v=2026-12-15",
+          "./js/ui/xlsx-loader.js": "./js/ui/xlsx-loader.js?v=2026-12-15"
         }
       }
     </script>
-    <script type="module" src="js/session-ui.js?v=2026-12-14f"></script>
-    <script type="module" src="js/contacts.js?v=2026-12-14f"></script>
+    <!-- module-preload:start -->
+    <link rel="modulepreload" href="./js/auth-core.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/auth-guard.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/auth-storage.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/check-limiter.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/contact-workbook.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/pagination.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/core/text-utils.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-cache.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/image-viewer.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/page-catalog.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/permission-ui.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/permissions.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/site-header.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/supabase-client.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/supabase-raw.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/ui/script-loader.js?v=2026-12-15" />
+    <link rel="modulepreload" href="./js/ui/xlsx-loader.js?v=2026-12-15" />
+    <!-- module-preload:end -->
+    <script type="module" src="js/session-ui.js?v=2026-12-15"></script>
+    <script type="module" src="js/contacts.js?v=2026-12-15"></script>
   </body>
 </html>
