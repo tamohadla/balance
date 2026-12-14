@@ -591,6 +591,8 @@ test('splits the customer account into seasons', async ({ page }) => {
   await expect(panel.locator('.finance-season').first()).toContainText('مرحّل إليه');
   await expect(panel.locator('.finance-season-closed')).toContainText('رُحّل الباقي إلى شتاء 2026');
   await expect(panel.locator('[data-close-season]')).toHaveCount(1);
+  await expect(panel.locator('.finance-season').first()).toContainText('مبيعات جارية');
+  await expect(panel.locator('.finance-season-closed')).toContainText('مقفل نهائيًا');
 
   await page.getByRole('button', { name: 'سندات القبض' }).click();
   await expect(page.locator('#finance-receipts')).toContainText('شتاء 2026: 100.00 ج.م');
@@ -667,7 +669,7 @@ test('splits the customer account into seasons', async ({ page }) => {
   await expect(form.getByLabel('ترحيل الرصيد الباقي إلى').locator('option')).toHaveText([
     'الرصيد العام',
   ]);
-  await form.getByRole('button', { name: 'إقفال الموسم' }).click();
+  await form.getByRole('button', { name: 'تأكيد الإقفال النهائي' }).click();
   await expect(form).toBeHidden();
   expect((await page.evaluate(() => window.accountRequests))[5]).toEqual({
     name: 'close_finance_season',
