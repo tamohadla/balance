@@ -1,5 +1,4 @@
-/* Stable entry point: foundation, shared components, then legacy compatibility.
+/* Stable entry point: foundation, then shared components.
    Load common.css next, and the page stylesheet last. */
 @import url('./base.css');
 @import url('./components.css');
-@import url('./legacy.css');
