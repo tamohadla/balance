@@ -75,17 +75,25 @@ export function quantitySummary({ m = 0, kg = 0, rolls = 0 } = {}, format) {
 export function customerCards(records, customerLink, money, format) {
   return `<div class="finance-customer-grid">${records
     .map(
-      ({ contact, summary, latest }) => `<article class="finance-customer-card">
+      ({ contact, summary, latest, balance }) => `<article class="finance-customer-card">
       <a class="finance-card-name" href="${customerLink(contact.id)}">${esc(contact.name)}</a>
       ${contact.brand_name ? `<div class="helper">${esc(contact.brand_name)}</div>` : ''}
       <dl>
         <div><dt>إجمالي الاستجرار</dt><dd>${esc(money(decimalAmount(summary.net)))}${approvedNote(summary, money)}</dd></div>
+        ${balance == null ? '' : `<div><dt>الرصيد المستحق</dt><dd>${esc(balanceLabel(balance, money))}</dd></div>`}
         <div><dt>كمية الاستجرار</dt><dd>${esc(quantitySummary(summary.quantities, format))}</dd></div>
         <div><dt>آخر فاتورة بيع</dt><dd><bdi>${esc(latest?.issue_date || '—')}</bdi></dd></div>
       </dl>
     </article>`,
     )
     .join('')}</div>`;
+}
+
+/** Positive balances are owed by the customer ("عليه"), negative ones are credits ("له"). */
+export function balanceLabel(cents, money) {
+  if (cents === 0n) return money('0.00');
+  const text = money(decimalAmount(cents < 0n ? -cents : cents));
+  return cents > 0n ? `${text} عليه` : `${text} له`;
 }
 
 export function approvedNote(summary, money) {

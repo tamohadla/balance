@@ -344,6 +344,179 @@ test('shows customer invoices and approved net sales on a narrow viewport', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
 
+test('records receipts and shows the customer statement with a running balance', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00Z'));
+  const approved = { ...invoice, status: 'approved', approved_at: '2026-11-24', total: 200 };
+  await mockBackend(page, {
+    tableRows: {
+      business_contacts: [customer],
+      finance_sales_register: [approved],
+      finance_customer_ledger: [
+        {
+          entry_date: '2026-11-26',
+          kind: 'receipt',
+          source_id: 'receipt-1',
+          number: '3',
+          amount: -50,
+          method: 'cash',
+          recorded_at: '2026-11-26T09:00:00Z',
+        },
+        {
+          entry_date: '2026-11-25',
+          kind: 'return',
+          source_id: 'return-1',
+          number: 'RETURN-1',
+          amount: -40.44,
+          recorded_at: '2026-11-25T09:00:00Z',
+        },
+        {
+          entry_date: '2026-11-24',
+          kind: 'invoice',
+          source_id: invoice.id,
+          number: '001-A',
+          amount: 200,
+          recorded_at: '2026-11-24T09:00:00Z',
+        },
+        {
+          entry_date: '2026-10-01',
+          kind: 'opening',
+          source_id: 'opening-1',
+          description: 'رصيد مدور',
+          amount: 100,
+        },
+        {
+          entry_date: '2026-11-26',
+          kind: 'receipt',
+          source_id: 'receipt-2',
+          number: '4',
+          description: 'شيك مرتجع',
+          amount: 0,
+          method: 'cheque',
+          voided_at: '2026-11-26T10:00:00Z',
+          recorded_at: '2026-11-26T09:30:00Z',
+        },
+      ],
+      finance_receipts: [
+        {
+          id: 'receipt-2',
+          number: 4,
+          receipt_date: '2026-11-26',
+          method: 'cheque',
+          amount: 75,
+          reference: 'CHQ-9',
+          due_date: '2026-12-20',
+          voided_at: '2026-11-26T10:00:00Z',
+          void_reason: 'شيك مرتجع',
+        },
+        { id: 'receipt-1', number: 3, receipt_date: '2026-11-26', method: 'cash', amount: 50 },
+      ],
+    },
+  });
+  await page.goto('/finance-customers.html?customer=' + customer.id);
+  await expect(page.locator('#finance-balance')).toHaveText('209.56 ج.م عليه');
+  await expect(page.locator('#finance-last-receipt')).toContainText('2026-11-26');
+
+  await page.getByRole('button', { name: 'كشف الحساب' }).click();
+  const statement = page.locator('#finance-statement');
+  await expect(statement.locator('tbody tr')).toHaveCount(5);
+  await expect(statement.locator('tbody tr').first()).toContainText('رصيد افتتاحي');
+  await expect(statement.locator('tfoot')).toContainText('209.56 ج.م عليه');
+  await expect(statement.locator('.finance-voided')).toContainText('شيك مرتجع');
+  // A period start folds earlier entries into the balance brought forward.
+  await page.getByLabel('من تاريخ').fill('2026-11-25');
+  await expect(statement.locator('.finance-statement-brought')).toContainText('300.00 ج.م عليه');
+  await expect(statement.locator('tbody tr')).toHaveCount(4);
+
+  await page.getByRole('button', { name: 'سندات القبض' }).click();
+  await expect(page.locator('#finance-receipts tbody tr')).toHaveCount(2);
+  await expect(page.locator('#finance-receipts')).toContainText('ق-00004');
+  await expect(page.locator('#finance-receipts')).toContainText('استحقاق 2026-12-20');
+  await expect(page.locator('[data-void-receipt]')).toHaveCount(1);
+
+  await page.evaluate(() => {
+    window.accountRequests = [];
+    globalThis.mockBalanceRpc = (name, args) => {
+      window.accountRequests.push({ name, args });
+      return Promise.resolve({ data: 5, error: null });
+    };
+  });
+  await page.getByRole('button', { name: 'سند قبض', exact: true }).click();
+  const form = page.locator('#account-dialog');
+  await expect(form.getByLabel('البنك')).toBeHidden();
+  await form.getByRole('button', { name: 'حفظ السند' }).click();
+  await expect(form.locator('[data-account-feedback]')).toContainText('راجع بيانات السند');
+  await form.getByLabel('المبلغ').fill('١٢٠٫٥');
+  await form.getByLabel('طريقة الدفع').selectOption('cheque');
+  await form.getByLabel('المرجع').fill('CHQ-10');
+  await form.getByLabel('البنك').fill('البنك العربي');
+  await form.getByLabel('تاريخ الاستحقاق').fill('2027-01-15');
+  await form.getByRole('button', { name: 'حفظ السند' }).click();
+  await expect(form).toBeHidden();
+  const [receipt] = await page.evaluate(() => window.accountRequests);
+  expect(receipt.name).toBe('create_finance_receipt');
+  expect(receipt.args).toMatchObject({
+    p_party: customer.id,
+    p_date: '2026-11-26',
+    p_method: 'cheque',
+    p_amount: 120.5,
+    p_reference: 'CHQ-10',
+    p_bank: 'البنك العربي',
+    p_due_date: '2027-01-15',
+    p_note: null,
+  });
+  expect(receipt.args.p_id).toMatch(/^[0-9a-f-]{36}$/);
+
+  await page.locator('[data-void-receipt]').click();
+  await form.getByRole('button', { name: 'تأكيد الإلغاء' }).click();
+  await expect(form.locator('[data-account-feedback]')).toHaveText('اكتب سبب الإلغاء.');
+  await form.getByLabel('سبب الإلغاء').fill('خطأ إدخال');
+  await form.getByRole('button', { name: 'تأكيد الإلغاء' }).click();
+  await expect(form).toBeHidden();
+  expect((await page.evaluate(() => window.accountRequests))[1]).toEqual({
+    name: 'void_finance_receipt',
+    args: { p_id: 'receipt-1', p_reason: 'خطأ إدخال' },
+  });
+
+  await page.getByRole('button', { name: 'الرصيد الافتتاحي' }).click();
+  await expect(form.getByLabel('المبلغ')).toHaveValue('100.00');
+  await form.getByLabel('الاتجاه').selectOption('credit');
+  await form.getByRole('button', { name: 'حفظ الرصيد' }).click();
+  await expect(form).toBeHidden();
+  expect((await page.evaluate(() => window.accountRequests))[2]).toEqual({
+    name: 'set_finance_opening_balance',
+    args: {
+      p_party: customer.id,
+      p_as_of: '2026-10-01',
+      p_amount: -100,
+      p_note: 'رصيد مدور',
+    },
+  });
+});
+
+test('customer account viewers see the statement without recording actions', async ({ page }) => {
+  await mockBackend(page, {
+    role: 'assistant',
+    permissions: { finance_customers: 'read' },
+    tableRows: {
+      business_contacts: [customer],
+      finance_customer_ledger: [
+        { entry_date: '2026-11-26', kind: 'receipt', source_id: 'r', number: '1', amount: -20 },
+      ],
+      finance_receipts: [
+        { id: 'r', number: 1, receipt_date: '2026-11-26', method: 'transfer', amount: 20 },
+      ],
+    },
+  });
+  await page.goto('/finance-customers.html?customer=' + customer.id);
+  await expect(page.locator('#finance-balance')).toHaveText('20.00 ج.م له');
+  await expect(page.getByRole('button', { name: 'سند قبض', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'سندات القبض' }).click();
+  await expect(page.locator('#finance-receipts')).toContainText('تحويل بنكي');
+  await expect(page.locator('[data-void-receipt]')).toHaveCount(0);
+});
+
 const salesTables = {
   stock_entry_groups: [{ id: invoice.id, created_at: '2026-11-24T18:00:00Z', source: 'manual' }],
   stock_moves: [
