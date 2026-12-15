@@ -10,55 +10,43 @@ export function isOpenOrder(order) {
   return OPEN_ORDER_STATES.includes(statusOf(order));
 }
 
-/**
- * Sale invoices with saved prices for the item, approved or not yet approved. `lines` is
- * jsonb, so the filter must be a JSON string: an array would be sent as a Postgres array
- * literal and rejected.
- */
-export function approvedSalesWithItem(supabase, itemId) {
+/** Every sale invoice line with a saved price, approved or not yet approved (returns excluded). */
+export function pricedSaleInvoices(supabase) {
   return supabase
     .from('finance_sales_invoices')
-    .select('id,approved_at,is_return,lines')
+    .select('id,is_return,lines')
     .eq('is_return', false)
-    .contains('lines', JSON.stringify([{ item_id: String(itemId) }]))
     .order('id');
 }
 
-/**
- * Average selling price of each item from saved sale invoice prices, approved or still
- * awaiting approval, like the invoice totals elsewhere (returns excluded).
- * The price is weighted by quantity; the roll size comes only from lines that counted rolls.
- */
-export function averageSalePrices(invoices) {
-  const totals = new Map();
-  for (const invoice of invoices) {
-    if (invoice.is_return) continue;
-    for (const line of invoice.lines || []) {
-      const quantity = Number(line.quantity);
-      const price = line.price == null ? NaN : Number(line.price);
-      if (!line.item_id || !(quantity > 0) || !Number.isFinite(price)) continue;
-      const amount = line.amount == null ? quantity * price : Number(line.amount);
-      const entry = totals.get(line.item_id) || {
-        quantity: 0,
-        amount: 0,
-        rollQuantity: 0,
-        rolls: 0,
-        invoices: new Set(),
-      };
-      entry.quantity += quantity;
-      entry.amount += amount;
-      entry.invoices.add(invoice.id);
-      const rolls = Number(line.rolls);
-      if (rolls > 0) {
-        entry.rolls += rolls;
-        entry.rollQuantity += quantity;
-      }
-      totals.set(line.item_id, entry);
-    }
+/** Items share a sub-group by main group, sub-group and unit; prices of kg and metres never mix. */
+export function subgroupKey(item) {
+  if (!item?.sub_category) return null;
+  return JSON.stringify([item.main_category ?? null, item.sub_category, item.unit_type ?? null]);
+}
+
+function accumulate(totals, key, invoiceId, quantity, amount, rolls) {
+  const entry = totals.get(key) || {
+    quantity: 0,
+    amount: 0,
+    rollQuantity: 0,
+    rolls: 0,
+    invoices: new Set(),
+  };
+  entry.quantity += quantity;
+  entry.amount += amount;
+  entry.invoices.add(invoiceId);
+  if (rolls > 0) {
+    entry.rolls += rolls;
+    entry.rollQuantity += quantity;
   }
+  totals.set(key, entry);
+}
+
+function averages(totals) {
   return new Map(
-    [...totals].map(([id, entry]) => [
-      id,
+    [...totals].map(([key, entry]) => [
+      key,
       {
         price: entry.amount / entry.quantity,
         perRoll: entry.rolls ? entry.rollQuantity / entry.rolls : null,
@@ -68,21 +56,53 @@ export function averageSalePrices(invoices) {
   );
 }
 
-/** Estimate each open order: rolls × usual quantity per roll × average price. */
-export function estimateOpenOrders(orders, averages, items = new Map()) {
+/**
+ * Average selling price of each item, and of each sub-group, from saved sale invoice prices,
+ * approved or still awaiting approval, like the invoice totals elsewhere (returns excluded).
+ * The price is weighted by quantity; the roll size comes only from lines that counted rolls.
+ */
+export function averageSalePrices(invoices, items = new Map()) {
+  const byItem = new Map();
+  const byGroup = new Map();
+  for (const invoice of invoices) {
+    if (invoice.is_return) continue;
+    for (const line of invoice.lines || []) {
+      const quantity = Number(line.quantity);
+      const price = line.price == null ? NaN : Number(line.price);
+      if (!line.item_id || !(quantity > 0) || !Number.isFinite(price)) continue;
+      const amount = line.amount == null ? quantity * price : Number(line.amount);
+      const rolls = Number(line.rolls);
+      accumulate(byItem, String(line.item_id), invoice.id, quantity, amount, rolls);
+      const group = subgroupKey(items.get(String(line.item_id)));
+      if (group) accumulate(byGroup, group, invoice.id, quantity, amount, rolls);
+    }
+  }
+  return { items: averages(byItem), groups: averages(byGroup) };
+}
+
+/**
+ * Estimate each open order: rolls × usual quantity per roll × average price. An item never
+ * sold before takes its sub-group's average until it has a price of its own.
+ */
+export function estimateOpenOrders(orders, prices, items = new Map()) {
   const estimated = orders.filter(isOpenOrder).map((order) => {
     const lines = (order.customer_order_lines || []).map((line) => {
       const rolls = Number(line.qty_rolls) || 0;
-      const average = averages.get(line.item_id);
-      const quantity = average?.perRoll == null ? null : rolls * average.perRoll;
+      const item = items.get(String(line.item_id)) || null;
+      const own = prices.items.get(String(line.item_id));
+      const group = prices.groups.get(subgroupKey(item));
+      const price = own?.price ?? group?.price ?? null;
+      const perRoll = own?.perRoll ?? group?.perRoll ?? null;
+      const quantity = price == null || perRoll == null ? null : rolls * perRoll;
       return {
         ...line,
-        item: items.get(String(line.item_id)) || null,
+        item,
         rolls,
-        price: average?.price ?? null,
-        perRoll: average?.perRoll ?? null,
+        price,
+        priceSource: own ? 'item' : group ? 'subgroup' : null,
+        perRoll,
         quantity,
-        estimate: quantity == null ? null : quantity * average.price,
+        estimate: quantity == null ? null : quantity * price,
       };
     });
     const priced = lines.filter((line) => line.estimate != null);
@@ -127,7 +147,7 @@ export function openOrdersPanel(summary, { money, number, formatDate, orderLink 
           return `<tr>
           <td>${esc(itemLabel(line))}</td>
           <td>${esc(number(line.rolls))}</td>
-          <td>${line.price == null ? '<span class="helper">لا يوجد سعر بيع سابق</span>' : `${esc(money(line.price))}${esc(per)}`}</td>
+          <td>${line.price == null ? '<span class="helper">لا يوجد سعر بيع سابق</span>' : `${esc(money(line.price))}${esc(per)}${line.priceSource === 'subgroup' ? `<div class="helper" data-price-source="subgroup">وسط المجموعة الفرعية${line.item?.sub_category ? ` (${esc(line.item.sub_category)})` : ''}</div>` : ''}`}</td>
           <td>${line.quantity == null ? '—' : `${esc(number(line.quantity))} ${esc(unit)}`}</td>
           <td>${line.estimate == null ? '—' : esc(money(line.estimate))}</td>
         </tr>`;
@@ -147,5 +167,5 @@ export function openOrdersPanel(summary, { money, number, formatDate, orderLink 
     </article>`;
     })
     .join('');
-  return `${totals}<p class="helper">وسط سعر البيع من الأسعار المحفوظة في فواتير البيع لكل العملاء، المعتمدة وغير المعتمدة. الكمية التقديرية = الأتواب × متوسط كمية التوب في المبيعات السابقة.</p>${cards}`;
+  return `${totals}<p class="helper">وسط سعر البيع من الأسعار المحفوظة في فواتير البيع لكل العملاء، المعتمدة وغير المعتمدة. الصنف الذي لم يُبع من قبل يأخذ وسط سعر مجموعته الفرعية حتى يصبح له سعر. الكمية التقديرية = الأتواب × متوسط كمية التوب في المبيعات السابقة.</p>${cards}`;
 }

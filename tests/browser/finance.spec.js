@@ -542,7 +542,9 @@ test('estimates the customer orders that are not executed yet', async ({ page })
     price,
     amount: quantity * price,
   });
+  const fresh = { ...item, id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', item_name: 'خامة جديدة' };
   await mockBackend(page, {
+    materialRows: [item, fresh],
     tableRows: {
       business_contacts: [customer],
       customer_orders: [
@@ -557,7 +559,7 @@ test('estimates the customer orders that are not executed yet', async ({ page })
           id: 'order-bbbb-2',
           created_at: '2026-12-12T09:00:00Z',
           status: null,
-          customer_order_lines: [{ item_id: item.id, qty_rolls: 1 }],
+          customer_order_lines: [{ item_id: fresh.id, qty_rolls: 1 }],
         },
         {
           id: 'order-done-3',
@@ -585,7 +587,11 @@ test('estimates the customer orders that are not executed yet', async ({ page })
   await expect(confirmed).toContainText('مؤكد');
   await expect(confirmed).toContainText('13.00 ج.م / كغ');
   await expect(confirmed).toContainText('1,300.00 ج.م');
-  await expect(panel.locator('[data-open-order="order-bbbb-2"]')).toContainText('مسودة');
+  // The new item was never sold: it takes the cotton sub-group average.
+  const draft = panel.locator('[data-open-order="order-bbbb-2"]');
+  await expect(draft).toContainText('مسودة');
+  await expect(draft).toContainText('وسط المجموعة الفرعية (قطن)');
+  await expect(draft).toContainText('325.00 ج.م');
   await expect(panel).not.toContainText('ORDER-DO');
   await expect(confirmed.getByRole('link')).toHaveAttribute('href', 'orders.html?id=order-aaaa-1');
 });

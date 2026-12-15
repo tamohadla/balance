@@ -41,7 +41,7 @@ import {
 import { salesBreakdown } from './finance-ledger-model.js';
 import {
   OPEN_ORDER_STATES,
-  approvedSalesWithItem,
+  pricedSaleInvoices,
   averageSalePrices,
   estimateOpenOrders,
   openOrdersPanel,
@@ -328,7 +328,7 @@ async function itemsFor(ids) {
     const rows = await readAllRows(() =>
       supabase
         .from('items')
-        .select('id,item_name,color_code,color_name,unit_type')
+        .select('id,item_name,color_code,color_name,unit_type,main_category,sub_category')
         .in('id', ids.slice(start, start + 150))
         .order('id'),
     );
@@ -337,7 +337,7 @@ async function itemsFor(ids) {
   return found;
 }
 
-// Open orders are estimated from each item's average price on approved sale invoices.
+// Open orders are estimated from each item's average sale price, else its sub-group's.
 async function loadOpenOrders() {
   if (!canAccessPage(member, 'orders.html')) return null;
   try {
@@ -357,12 +357,14 @@ async function loadOpenOrders() {
         ),
       ),
     ];
-    const [items, priced] = await Promise.all([
-      itemsFor(ids),
-      Promise.all(ids.map((id) => readAllRows(() => approvedSalesWithItem(supabase, id)))),
-    ]);
-    const unique = new Map(priced.flat().map((invoice) => [invoice.id, invoice]));
-    return estimateOpenOrders(orders, averageSalePrices([...unique.values()]), items);
+    if (!ids.length) return estimateOpenOrders(orders, { items: new Map(), groups: new Map() });
+    // Every priced sale is read once: sub-group averages need items the orders do not name.
+    const invoices = await readAllRows(() => pricedSaleInvoices(supabase));
+    const sold = invoices.flatMap((invoice) =>
+      (invoice.lines || []).map((line) => String(line.item_id)),
+    );
+    const items = await itemsFor([...new Set([...ids, ...sold])]);
+    return estimateOpenOrders(orders, averageSalePrices(invoices, items), items);
   } catch (error) {
     return { error };
   }

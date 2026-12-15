@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  approvedSalesWithItem,
   averageSalePrices,
   estimateOpenOrders,
   isOpenOrder,
   openOrdersPanel,
+  pricedSaleInvoices,
 } from '../js/finance-open-orders.js';
 
 const invoices = [
@@ -55,11 +55,11 @@ test('open orders are drafts, confirmed and pending sale, never executed', () =>
 
 test('average price is weighted by quantity from saved sale prices', () => {
   const averages = averageSalePrices(invoices);
-  assert.equal(averages.get('a').price, 11);
-  assert.equal(averages.get('a').perRoll, 25);
-  assert.equal(averages.get('a').invoiceCount, 3);
-  assert.equal(averages.get('b').price, 7);
-  assert.equal(averages.get('b').perRoll, null);
+  assert.equal(averages.items.get('a').price, 11);
+  assert.equal(averages.items.get('a').perRoll, 25);
+  assert.equal(averages.items.get('a').invoiceCount, 3);
+  assert.equal(averages.items.get('b').price, 7);
+  assert.equal(averages.items.get('b').perRoll, null);
 });
 
 test('estimates each order from rolls, roll size and average price', () => {
@@ -108,11 +108,66 @@ test('estimates each order from rolls, roll size and average price', () => {
 });
 
 test('an empty order list says so', () => {
-  const html = openOrdersPanel(estimateOpenOrders([], new Map()), {});
+  const html = openOrdersPanel(estimateOpenOrders([], { items: new Map(), groups: new Map() }), {});
   assert.match(html, /لا توجد طلبات قيد التنفيذ/);
 });
 
-test('the item filter on invoice lines is sent as JSON, as PostgREST needs for jsonb', async () => {
+test('an item never sold takes its sub-group average until it has its own price', () => {
+  const items = new Map(
+    Object.entries({
+      sold: { id: 'sold', main_category: 'أقمشة', sub_category: 'قطن', unit_type: 'kg' },
+      twin: { id: 'twin', main_category: 'أقمشة', sub_category: 'قطن', unit_type: 'kg' },
+      fresh: { id: 'fresh', main_category: 'أقمشة', sub_category: 'قطن', unit_type: 'kg' },
+      metres: { id: 'metres', main_category: 'أقمشة', sub_category: 'قطن', unit_type: 'm' },
+      other: { id: 'other', main_category: 'أقمشة', sub_category: 'حرير', unit_type: 'kg' },
+      loose: { id: 'loose', main_category: 'أقمشة', sub_category: null, unit_type: 'kg' },
+    }),
+  );
+  const prices = averageSalePrices(
+    [
+      {
+        id: 'inv',
+        is_return: false,
+        lines: [
+          { item_id: 'sold', quantity: 40, rolls: 2, price: 10, amount: 400 },
+          { item_id: 'twin', quantity: 60, rolls: 2, price: 20, amount: 1200 },
+          { item_id: 'metres', quantity: 100, rolls: 1, price: 99, amount: 9900 },
+        ],
+      },
+    ],
+    items,
+  );
+  const [order] = estimateOpenOrders(
+    [
+      {
+        id: 'o',
+        status: 'draft',
+        customer_order_lines: ['sold', 'fresh', 'other', 'loose'].map((item_id) => ({
+          item_id,
+          qty_rolls: 2,
+        })),
+      },
+    ],
+    prices,
+    items,
+  ).orders;
+  const [sold, fresh, other, loose] = order.lines;
+  assert.equal(sold.priceSource, 'item');
+  assert.equal(sold.price, 10);
+  // Kg cotton average: (400 + 1200) / 100 = 16, 25 kg per roll; metres stay out.
+  assert.equal(fresh.priceSource, 'subgroup');
+  assert.equal(fresh.price, 16);
+  assert.equal(fresh.estimate, 2 * 25 * 16);
+  assert.equal(other.price, null);
+  assert.equal(loose.price, null);
+  const html = openOrdersPanel(
+    { orders: [order], rolls: order.rolls, estimate: order.estimate, unpriced: order.unpriced },
+    { money: String, number: String, formatDate: String, orderLink: String },
+  );
+  assert.match(html, /وسط المجموعة الفرعية \(قطن\)/);
+});
+
+test('sale prices are read from non-return invoices', async () => {
   const { PostgrestClient } = await import('@supabase/postgrest-js');
   let requested;
   const client = new PostgrestClient('https://example.invalid/rest/v1', {
@@ -121,7 +176,8 @@ test('the item filter on invoice lines is sent as JSON, as PostgREST needs for j
       return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
     },
   });
-  await approvedSalesWithItem(client, 'item-1');
-  assert.equal(requested.searchParams.get('lines'), 'cs.[{"item_id":"item-1"}]');
+  await pricedSaleInvoices(client);
+  assert.equal(requested.pathname, '/rest/v1/finance_sales_invoices');
   assert.equal(requested.searchParams.get('is_return'), 'eq.false');
+  assert.equal(requested.searchParams.get('select'), 'id,is_return,lines');
 });
