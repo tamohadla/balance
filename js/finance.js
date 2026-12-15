@@ -41,6 +41,7 @@ import {
 import { salesBreakdown } from './finance-ledger-model.js';
 import {
   OPEN_ORDER_STATES,
+  approvedSalesWithItem,
   averageSalePrices,
   estimateOpenOrders,
   openOrdersPanel,
@@ -358,19 +359,7 @@ async function loadOpenOrders() {
     ];
     const [items, priced] = await Promise.all([
       itemsFor(ids),
-      Promise.all(
-        ids.map((id) =>
-          readAllRows(() =>
-            supabase
-              .from('finance_sales_invoices')
-              .select('id,approved_at,is_return,lines')
-              .not('approved_at', 'is', null)
-              .eq('is_return', false)
-              .contains('lines', [{ item_id: id }])
-              .order('id'),
-          ),
-        ),
-      ),
+      Promise.all(ids.map((id) => readAllRows(() => approvedSalesWithItem(supabase, id)))),
     ]);
     const unique = new Map(priced.flat().map((invoice) => [invoice.id, invoice]));
     return estimateOpenOrders(orders, averageSalePrices([...unique.values()]), items);

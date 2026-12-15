@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  approvedSalesWithItem,
   averageSalePrices,
   estimateOpenOrders,
   isOpenOrder,
@@ -23,7 +24,7 @@ const invoices = [
     is_return: false,
     lines: [{ item_id: 'a', quantity: 50, rolls: 2, price: 12, amount: 600 }],
   },
-  // Returns, drafts and unpriced lines never shape the average.
+  // Returns and unpriced lines never shape the average; saved draft prices do.
   {
     id: 'ret',
     approved_at: '2026-11-12',
@@ -34,7 +35,7 @@ const invoices = [
     id: 'draft',
     approved_at: null,
     is_return: false,
-    lines: [{ item_id: 'a', quantity: 5, rolls: 1, price: 1, amount: 5 }],
+    lines: [{ item_id: 'a', quantity: 50, rolls: 2, price: 11, amount: 550 }],
   },
   {
     id: 'bare',
@@ -52,11 +53,11 @@ test('open orders are drafts, confirmed and pending sale, never executed', () =>
   assert.equal(isOpenOrder({ status: 'executed' }), false);
 });
 
-test('average price is weighted by quantity from approved sales only', () => {
+test('average price is weighted by quantity from saved sale prices', () => {
   const averages = averageSalePrices(invoices);
   assert.equal(averages.get('a').price, 11);
   assert.equal(averages.get('a').perRoll, 25);
-  assert.equal(averages.get('a').invoiceCount, 2);
+  assert.equal(averages.get('a').invoiceCount, 3);
   assert.equal(averages.get('b').price, 7);
   assert.equal(averages.get('b').perRoll, null);
 });
@@ -109,4 +110,18 @@ test('estimates each order from rolls, roll size and average price', () => {
 test('an empty order list says so', () => {
   const html = openOrdersPanel(estimateOpenOrders([], new Map()), {});
   assert.match(html, /لا توجد طلبات قيد التنفيذ/);
+});
+
+test('the item filter on invoice lines is sent as JSON, as PostgREST needs for jsonb', async () => {
+  const { PostgrestClient } = await import('@supabase/postgrest-js');
+  let requested;
+  const client = new PostgrestClient('https://example.invalid/rest/v1', {
+    fetch: async (url) => {
+      requested = new URL(url);
+      return new Response('[]', { status: 200, headers: { 'content-type': 'application/json' } });
+    },
+  });
+  await approvedSalesWithItem(client, 'item-1');
+  assert.equal(requested.searchParams.get('lines'), 'cs.[{"item_id":"item-1"}]');
+  assert.equal(requested.searchParams.get('is_return'), 'eq.false');
 });
