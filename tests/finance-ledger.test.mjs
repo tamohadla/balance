@@ -5,6 +5,7 @@ import {
   accountStatement,
   accountTree,
   cashEntryNumber,
+  salesBreakdown,
 } from '../js/finance-ledger-model.js';
 
 const accounts = [
@@ -57,4 +58,50 @@ test('a statement keeps a running balance from the opening', () => {
 test('cash entries number as payment or journal vouchers', () => {
   assert.equal(cashEntryNumber({ kind: 'expense', number: 7 }), 'PV-00007');
   assert.equal(cashEntryNumber({ kind: 'transfer', number: 12 }), 'JV-00012');
+});
+
+test('a customer breakdown separates goods, returns, charges and discounts', () => {
+  const chart = [
+    { id: 'r', system_key: 'receivables' },
+    { id: 'g', system_key: 'sales_goods' },
+    { id: 'x', system_key: 'sales_returns' },
+    { id: 'c', system_key: 'invoice_charges' },
+    { id: 'd', system_key: 'invoice_discounts' },
+    { id: 'gd', system_key: 'general_discount', parent_id: 'd', name: 'خصم عام' },
+    { id: 'st', parent_id: 'c', name: 'شبلونة' },
+    { id: 'pd', parent_id: 'd', name: 'خصم مواسير' },
+  ];
+  const line = (source, account_id, amount, entry_date = '2026-12-02') => ({
+    source,
+    account_id,
+    amount,
+    entry_date,
+  });
+  const result = salesBreakdown(
+    chart,
+    [
+      line('invoice', 'r', 480),
+      line('invoice', 'g', -500),
+      line('invoice', 'st', -30),
+      line('invoice', 'pd', 40),
+      line('invoice', 'gd', 10),
+      line('return', 'r', -100),
+      line('return', 'x', 100),
+      line('receipt', 'r', -300),
+      line('invoice', 'g', -999, '2026-11-01'),
+    ],
+    '2026-12-01',
+    '2026-12-31',
+  );
+  assert.equal(result.goods, 50000n);
+  assert.equal(result.returns, 10000n);
+  assert.deepEqual([...result.charges], [['شبلونة', 3000n]]);
+  assert.deepEqual(
+    [...result.discounts],
+    [
+      ['خصم مواسير', 4000n],
+      ['خصم عام', 1000n],
+    ],
+  );
+  assert.equal(result.net, 38000n);
 });

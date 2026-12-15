@@ -507,10 +507,25 @@ test('customer account viewers see the statement without recording actions', asy
       finance_receipts: [
         { id: 'r', number: 1, receipt_date: '2026-11-26', method: 'transfer', amount: 20 },
       ],
+      finance_accounts: [
+        { id: 'ar', name: 'ذمم العملاء', system_key: 'receivables' },
+        { id: 'goods', name: 'مبيعات البضائع', system_key: 'sales_goods' },
+        { id: 'disc', name: 'خصومات', system_key: 'invoice_discounts' },
+        { id: 'pipes', name: 'خصم مواسير', parent_id: 'disc' },
+      ],
+      finance_journal: [
+        { entry_date: '2026-11-20', source: 'invoice', account_id: 'ar', amount: 460 },
+        { entry_date: '2026-11-20', source: 'invoice', account_id: 'goods', amount: -500 },
+        { entry_date: '2026-11-20', source: 'invoice', account_id: 'pipes', amount: 40 },
+      ],
     },
   });
   await page.goto('/finance-customers.html?customer=' + customer.id);
   await expect(page.locator('#finance-balance')).toHaveText('20.00 ج.م له');
+  const breakdown = page.locator('#finance-breakdown');
+  await expect(breakdown).toContainText('صافي ثمن البضائع');
+  await expect(breakdown.locator('tr', { hasText: 'خصم مواسير' })).toContainText('− 40.00 ج.م');
+  await expect(breakdown.locator('tr', { hasText: 'صافي الفواتير' })).toContainText('460.00 ج.م');
   await expect(page.getByRole('button', { name: 'سند قبض', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'سندات القبض' }).click();
   await expect(page.locator('#finance-receipts')).toContainText('تحويل بنكي');
