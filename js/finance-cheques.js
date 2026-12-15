@@ -29,6 +29,9 @@ const errors = {
   CHEQUE_INVALID: 'الشيك غير موجود أو ملغى.',
   CHEQUE_NO_EVENTS: 'لا توجد حركة للتراجع عنها.',
   SUPPLIER_MISSING: 'اختر المورد من القائمة.',
+  CUSTOMER_MISSING: 'اختر العميل من القائمة.',
+  RECEIPT_INVALID: 'تحقق من العميل والتاريخ والمبلغ. لا يُقبل تاريخ في المستقبل.',
+  FINANCE_INVALID_VALUES: 'اكتب المبلغ بالأرقام، بخانتين عشريتين على الأكثر.',
   FINANCE_FORBIDDEN: 'لا تملك صلاحية التسجيل في الحسابات.',
 };
 const errorText = (error) => {
@@ -47,6 +50,7 @@ const accountName = (id) => accounts.find((account) => account.id === id)?.name 
 const cashAccounts = () =>
   accounts.filter((account) => account.cash && !account.is_group && account.active);
 const suppliers = () => contacts.filter((contact) => contact.kind === 'suppliers');
+const customers = () => contacts.filter((contact) => contact.kind !== 'suppliers');
 
 async function readResult(request) {
   const { data, error } = await request;
@@ -132,7 +136,7 @@ function renderTable() {
         const actions = canRecord ? nextActions(cheque.status) : [];
         return `<tr data-cheque="${esc(cheque.id)}"${dueLabels[due] ? ` data-due="${due}"` : ''}>
         <td><button type="button" class="finance-link-button" data-history="${esc(cheque.id)}"><bdi>${esc(receiptNumber(cheque.number))}</bdi></button></td>
-        <td><bdi>${esc(cheque.due_date || '—')}</bdi>${dueLabels[due] ? ` <span class="finance-due-label">${dueLabels[due]}</span>` : ''}</td>
+        <td><bdi>${esc(cheque.due_date || '—')}</bdi>${cheque.is_opening ? ' <span class="finance-due-label" data-opening>أول المدة</span>' : ''}${dueLabels[due] ? ` <span class="finance-due-label">${dueLabels[due]}</span>` : ''}</td>
         <td><a href="finance-customers.html?customer=${encodeURIComponent(cheque.party_id)}#receipts">${esc(contactName(cheque.party_id))}</a></td>
         <td>${esc([cheque.bank, cheque.reference].filter(Boolean).join(' · ') || '—')}</td>
         <td><bdi>${esc(amountText(cheque.amount))}</bdi></td>
@@ -164,6 +168,7 @@ function renderShell() {
   content.innerHTML = `<section class="finance-cheques" aria-label="الشيكات">
     <p class="helper">كل شيك يُسجَّل كسند قبض من العميل يظهر هنا. تابِع إيداعه وتحصيله أو تظهيره لمورد أو ارتداده، وتُرحَّل القيود إلى الحسابات تلقائيًا.</p>
     <div id="cheque-totals"></div>
+    ${canRecord ? '<div class="finance-actions"><button type="button" class="secondary" data-opening-cheque>إضافة شيك أول المدة</button></div>' : ''}
     <section class="entry-panel" aria-labelledby="cheque-list-title">
       <h2 id="cheque-list-title">قائمة الشيكات</h2>
       <form id="cheque-filters" class="finance-home-toolbar" role="search">
@@ -199,6 +204,27 @@ function renderShell() {
       <div class="finance-actions">
         <button type="submit" value="confirm">حفظ</button>
         <button type="submit" value="cancel" class="secondary" formnovalidate>رجوع</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="cheque-opening" class="entry-dialog finance-dialog" aria-labelledby="cheque-opening-title">
+    <form method="dialog" novalidate>
+      <h2 id="cheque-opening-title">شيك أول المدة</h2>
+      <p class="helper">شيك استلمته قبل بدء التسجيل في النظام وما زال في يدك. يدخل حساب الشيكات مقابل أرصدة افتتاحية، ولا يغيّر رصيد العميل. إن ارتد لاحقًا يعود المبلغ على العميل.</p>
+      <div class="finance-form-grid">
+        <label>العميل<input type="text" name="customer" list="cheque-customers" autocomplete="off" required></label>
+        <label>المبلغ<input type="text" name="amount" inputmode="decimal" autocomplete="off" required></label>
+        <label>تاريخ البدء<input type="date" name="date" max="${today}" required></label>
+        <label>تاريخ الاستحقاق<input type="date" name="due"></label>
+        <label>رقم الشيك<input type="text" name="reference" maxlength="80"></label>
+        <label>البنك<input type="text" name="bank" maxlength="80"></label>
+        <label class="finance-form-wide">ملاحظة<input type="text" name="note" maxlength="300"></label>
+      </div>
+      <datalist id="cheque-customers"></datalist>
+      <p class="stock-message" role="status"></p>
+      <div class="finance-actions">
+        <button type="submit" value="confirm">حفظ والتالي</button>
+        <button type="submit" value="cancel" class="secondary" formnovalidate>إغلاق</button>
       </div>
     </form>
   </dialog>
@@ -307,6 +333,63 @@ async function undo(id) {
   }
 }
 
+function amountValue(value) {
+  const text = String(value || '')
+    .trim()
+    .replace(/,/g, '');
+  if (!/^\d{1,10}(\.\d{1,2})?$/.test(text) || Number(text) <= 0)
+    throw new Error('FINANCE_INVALID_VALUES');
+  return Number(text);
+}
+
+function askOpeningCheque() {
+  const dialog = content.querySelector('#cheque-opening');
+  const form = dialog.querySelector('form');
+  const message = form.querySelector('.stock-message');
+  content.querySelector('#cheque-customers').innerHTML = customers()
+    .map((customer) => `<option value="${esc(customer.name)}"></option>`)
+    .join('');
+  if (!form.date.value)
+    form.date.value = cheques.find((cheque) => cheque.is_opening)?.receipt_date || today;
+  message.textContent = '';
+  message.classList.remove('error');
+  pendingId = crypto.randomUUID();
+  dialog.returnValue = '';
+  dialog.showModal();
+  // eslint-disable-next-line no-restricted-syntax -- the dialog keeps one handler for a run of cheques
+  form.onsubmit = async (event) => {
+    if (event.submitter?.value !== 'confirm') return;
+    event.preventDefault();
+    try {
+      const name = form.customer.value.trim();
+      const party = customers().find((customer) => customer.name === name)?.id;
+      if (!party) throw new Error('CUSTOMER_MISSING');
+      const number = await readResult(
+        supabase.rpc('create_finance_opening_cheque', {
+          p_id: pendingId,
+          p_party: party,
+          p_date: form.date.value,
+          p_amount: amountValue(form.amount.value),
+          p_reference: form.reference.value.trim() || null,
+          p_bank: form.bank.value.trim() || null,
+          p_due_date: form.due.value || null,
+          p_note: form.note.value.trim() || null,
+        }),
+      );
+      pendingId = crypto.randomUUID();
+      message.textContent = `حُفظ الشيك ${receiptNumber(number)}. أدخل التالي.`;
+      message.classList.remove('error');
+      for (const field of ['customer', 'amount', 'due', 'reference', 'note'])
+        form[field].value = '';
+      form.customer.focus();
+      await refresh();
+    } catch (error) {
+      message.textContent = errorText(error);
+      message.classList.add('error');
+    }
+  };
+}
+
 async function showHistory(id) {
   const cheque = cheques.find((item) => item.id === id);
   const dialog = content.querySelector('#cheque-history');
@@ -322,7 +405,7 @@ async function showHistory(id) {
         .order('seq'),
     );
     const rows = [
-      `<li><bdi>${esc(cheque.receipt_date)}</bdi> · استلام من ${esc(contactName(cheque.party_id))}</li>`,
+      `<li><bdi>${esc(cheque.receipt_date)}</bdi> · ${cheque.is_opening ? 'شيك أول المدة من' : 'استلام من'} ${esc(contactName(cheque.party_id))}</li>`,
       ...events.map(
         (event) =>
           `<li${event.voided_at ? ' data-voided' : ''}><bdi>${esc(event.event_date)}</bdi> · ${esc(
@@ -378,4 +461,5 @@ content.addEventListener('click', (event) => {
   if (button.dataset.action) askAction(button.dataset.action, button.dataset.id);
   else if (button.dataset.undo) undo(button.dataset.undo);
   else if (button.dataset.history) showHistory(button.dataset.history);
+  else if (button.hasAttribute('data-opening-cheque')) askOpeningCheque();
 });
