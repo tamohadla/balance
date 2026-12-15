@@ -310,6 +310,21 @@ html[data-auth-pending] body > :not(#authGate) {
   margin-block-end: 1rem;
 }
 
+.finance-profile-name {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.finance-profile-name h2 {
+  margin: 0;
+  font-size: var(--ui-font-3xl);
+}
+
+.finance-profile-heading .finance-actions {
+  margin-block: 0;
+  margin-inline-start: auto;
+}
+
 .finance-profile-tabs {
   margin-block: 1rem;
 }

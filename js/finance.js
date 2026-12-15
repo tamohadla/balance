@@ -766,13 +766,15 @@ function render() {
     content.innerHTML = '<p>العميل غير موجود. <a href="finance-customers.html">كل العملاء</a></p>';
     return;
   }
-  if (contact && customerId) document.getElementById('page-title').textContent = contact.name;
   const profile = customerPage && customerId;
   content.innerHTML = `
     ${
       profile
         ? `<div class="finance-profile-heading">
-      ${contact.brand_name ? `<span class="helper">${esc(contact.brand_name)}</span>` : ''}
+      <div class="finance-profile-name">
+        <h2>${esc(contact.name)}</h2>
+        ${contact.brand_name ? `<span class="helper">${esc(contact.brand_name)}</span>` : ''}
+      </div>
       <div class="finance-actions">
         ${
           canRecord
@@ -780,7 +782,7 @@ function render() {
         <button type="button" class="secondary" data-account-action="opening">الرصيد الافتتاحي</button>`
             : ''
         }
-        <a href="finance-customers.html" class="secondary">كل العملاء</a>
+        <a href="finance-customers.html" class="button secondary">كل العملاء</a>
       </div>
     </div>
     <section class="entry-panel finance-profile-period">
