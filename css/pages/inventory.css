@@ -650,3 +650,23 @@ body.ui-page .inventory-controls .stock-heading-actions button.secondary {
     font-size: clamp(10px, calc(5vw - 6px), 12px);
   }
 }
+
+.inventory-controls .stock-sort-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inventory-controls .stock-sort-row select {
+  flex: 1 1 auto;
+}
+body.ui-page .inventory-controls .stock-sort-row button.secondary {
+  flex: none;
+  width: auto;
+  white-space: nowrap;
+  padding-inline: 14px;
+}
+.inventory-controls .stock-sort-row button[aria-pressed='true'] {
+  color: var(--ui-white);
+  background: #145653;
+  border-color: #145653;
+}

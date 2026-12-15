@@ -284,6 +284,20 @@
     border-color 0.15s,
     box-shadow 0.15s;
 }
+.product-card.out-of-stock .product-photo img {
+  opacity: 0.55;
+}
+.stock-out-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: #a17a45;
+  color: white;
+  font-size: var(--ui-font-xs);
+  border-radius: var(--ui-radius-xs);
+  padding: 4px 7px;
+  pointer-events: none;
+}
 .product-card.selected {
   border-color: #54a99b;
   box-shadow: 0 0 0 1px #54a99b;

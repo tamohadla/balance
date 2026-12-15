@@ -13,6 +13,9 @@ export function selectInventoryRows(rows, filters, materialLabel = () => '') {
     if (filters.item && row.id !== filters.item) return false;
     if (filters.main && (row.main_category || '').trim() !== filters.main) return false;
     if (filters.sub && (row.sub_category || '').trim() !== filters.sub) return false;
+    // A search or an opened item link always reaches materials with no rolls left.
+    if (filters.inStock && !search && !filters.item && !(Number(row.balance_rolls) > 0))
+      return false;
     if (!stockMatches(row, filters.quickFilter, filters.threshold)) return false;
     if (!search) return true;
     return [

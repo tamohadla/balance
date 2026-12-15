@@ -221,3 +221,19 @@ test('inventory actions fit left of the heading on mobile and desktop', async ({
     ).toBe(true);
   }
 });
+
+test('materials with no rolls stay hidden until the in-stock toggle is switched off', async ({
+  page,
+}) => {
+  await mockBackend(page, { materialRows, tableRows });
+  await page.goto('/inventory.html');
+  const toggle = page.locator('#inStockOnly');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => names(page)).toEqual(['إيتا', 'الفا', 'بيتا']);
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => names(page)).toEqual(['إيتا', 'الفا', 'بيتا', 'جاما', 'دلتا']);
+  await toggle.click();
+  await page.locator('#search').fill('REF-307');
+  await expect.poll(() => names(page)).toEqual(['جاما']);
+});
