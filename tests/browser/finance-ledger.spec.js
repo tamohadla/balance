@@ -238,3 +238,52 @@ test('the chart of accounts rolls sub-accounts up and lists each discount', asyn
     args: { p_parent: 'general', p_name: 'صيانة' },
   });
 });
+
+test('the journal table records movements row after row with Enter', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00Z'));
+  await mockBackend(page, { tableRows: tables });
+  await page.goto('/finance-journal.html');
+  await page.getByRole('button', { name: 'جدول لعدة حركات' }).click();
+  await expect(page.locator('#journal-entry')).toBeHidden();
+  await page.evaluate(() => {
+    window.calls = [];
+    globalThis.mockBalanceRpc = (name, args) => {
+      window.calls.push({ name, args });
+      return Promise.resolve({ data: 21, error: null });
+    };
+  });
+  const row = page.locator('#journal-row');
+  await row.getByLabel('العميل').fill('عميل تجريبي');
+  await row.getByLabel('المبلغ').fill('٢٠٠');
+  await row.getByLabel('المبلغ').press('Enter');
+  await expect(page.locator('#journal-row-feedback')).toContainText('RV-00021');
+  const calls = await page.evaluate(() => window.calls);
+  expect(calls[0]).toMatchObject({
+    name: 'record_finance_receipt',
+    args: { p_party: customer.id, p_method: 'cash', p_amount: 200, p_account: 'cash' },
+  });
+  expect(calls[1].args.p_allocations).toEqual([{ season: 'winter', amount: 200 }]);
+  await expect(row.getByLabel('العميل')).toBeFocused();
+  await expect(row.getByLabel('العميل')).toHaveValue('');
+
+  await row.getByLabel('النوع').selectOption('expense');
+  await expect(row.getByLabel('الحساب')).toHaveValue('transport');
+  await row.getByLabel('المبلغ').fill('35');
+  await row.getByLabel('البيان').fill('أجرة');
+  await row.getByLabel('البيان').press('Enter');
+  await expect(page.locator('#journal-row-feedback')).toContainText('PV-00021');
+  expect((await page.evaluate(() => window.calls))[2]).toMatchObject({
+    name: 'create_finance_cash_entry',
+    args: {
+      p_kind: 'expense',
+      p_cash_account: 'cash',
+      p_account: 'transport',
+      p_amount: 35,
+      p_note: 'أجرة',
+    },
+  });
+  await expect(row.getByLabel('النوع')).toHaveValue('expense');
+
+  await page.reload();
+  await expect(page.locator('#journal-row')).toBeVisible();
+});

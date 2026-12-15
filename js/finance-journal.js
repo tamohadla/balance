@@ -52,6 +52,33 @@ let entries = [];
 let lines = [];
 let pendingId = crypto.randomUUID();
 let saving = false;
+// One movement uses the form; a run of them goes faster as a row in the table.
+const modeKey = 'balance:journal-entry-mode';
+let entryMode = 'form';
+try {
+  entryMode = localStorage.getItem(modeKey) === 'table' ? 'table' : 'form';
+} catch {
+  /* Optional. */
+}
+// Clearing the row also drops its fields, so the next render cannot read them back.
+const resetRow = () => {
+  rowDraft = emptyRow();
+  content.querySelector('#journal-row')?.remove();
+};
+const emptyRow = () => ({
+  type: rowDraft?.type || 'receipt:cash',
+  date: rowDraft?.date || today,
+  customer: '',
+  account: rowDraft?.account || '',
+  box: rowDraft?.box || '',
+  amount: '',
+  reference: '',
+  bank: '',
+  due: '',
+  note: '',
+});
+let rowDraft = null;
+rowDraft = emptyRow();
 
 const accountName = (id) => accounts.find((account) => account.id === id)?.name || '—';
 const customerName = (id) => customers.find((customer) => customer.id === id)?.name || 'عميل';
@@ -233,7 +260,14 @@ const options = (list, selected) =>
 
 function entryForm() {
   if (!canRecord) return '';
-  return `<form id="journal-entry" class="entry-panel finance-journal-entry" novalidate>
+  return `<div class="finance-view-switch finance-journal-modes" role="group" aria-label="طريقة الإدخال">
+      <button type="button" class="secondary" data-entry-mode="form" aria-pressed="${entryMode === 'form'}">نموذج لحركة واحدة</button>
+      <button type="button" class="secondary" data-entry-mode="table" aria-pressed="${entryMode === 'table'}">جدول لعدة حركات</button>
+    </div>
+    <datalist id="journal-customers">${customers
+      .map((customer) => `<option value="${esc(customerLabel(customer))}"></option>`)
+      .join('')}</datalist>
+    <form id="journal-entry" class="entry-panel finance-journal-entry" novalidate${entryMode === 'table' ? ' hidden' : ''}>
     <h2>تسجيل حركة</h2>
     <div class="finance-form-grid">
       <label>النوع<select name="kind">
@@ -244,9 +278,6 @@ function entryForm() {
       </select></label>
       <label>التاريخ<input type="date" name="date" value="${today}" max="${today}" required></label>
       <label data-for="receipt">العميل<input type="text" name="customer" list="journal-customers" autocomplete="off" placeholder="ابحث بالاسم"></label>
-      <datalist id="journal-customers">${customers
-        .map((customer) => `<option value="${esc(customerLabel(customer))}"></option>`)
-        .join('')}</datalist>
       <label data-for="receipt">طريقة الدفع<select name="method">${Object.entries(receiptMethods)
         .map(([value, label]) => `<option value="${value}">${label}</option>`)
         .join('')}</select></label>
@@ -262,6 +293,101 @@ function entryForm() {
     <p id="journal-feedback" class="stock-message" role="status"></p>
     <div class="finance-actions"><button type="submit">حفظ والتالي</button></div>
   </form>`;
+}
+
+function accountChoices(kind, box) {
+  const groups = adjustmentGroups();
+  if (kind === 'expense') return leafAccounts((account) => account.kind === 'expense');
+  if (kind === 'income')
+    return leafAccounts(
+      (account) =>
+        (account.kind === 'revenue' && !account.system_key && !groups.has(account.parent_id)) ||
+        account.system_key === 'other_income',
+    );
+  if (kind === 'transfer') return leafAccounts((account) => account.cash && account.id !== box);
+  return [];
+}
+
+const boxChoices = (kind) =>
+  kind === 'receipt'
+    ? leafAccounts((account) => account.cash || account.system_key === 'cheques')
+    : leafAccounts((account) => account.cash);
+
+const defaultBox = (kind, method) =>
+  systemAccount(
+    kind === 'receipt' && method === 'transfer'
+      ? 'bank'
+      : kind === 'receipt' && method === 'cheque'
+        ? 'cheques'
+        : 'cash',
+  )?.id;
+
+const rowTypes = [
+  ['receipt:cash', 'قبض نقدًا'],
+  ['receipt:transfer', 'قبض تحويل'],
+  ['receipt:cheque', 'قبض شيك'],
+  ['receipt:other', 'قبض بطريقة أخرى'],
+  ['expense', 'مصروف'],
+  ['income', 'إيراد آخر'],
+  ['transfer', 'تحويل بين الصناديق'],
+];
+
+const nameOptions = (list, selected) =>
+  list
+    .map(
+      (account) =>
+        `<option value="${esc(account.id)}"${account.id === selected ? ' selected' : ''}>${esc(account.name)}</option>`,
+    )
+    .join('');
+
+function entryRow() {
+  const [kind, method] = rowDraft.type.split(':');
+  const incoming = kind === 'receipt' || kind === 'income';
+  const box = boxChoices(kind).some(({ id }) => id === rowDraft.box)
+    ? rowDraft.box
+    : defaultBox(kind, method);
+  rowDraft.box = box;
+  const choices = accountChoices(kind, box);
+  if (kind !== 'receipt' && !choices.some(({ id }) => id === rowDraft.account))
+    rowDraft.account = choices[0]?.id || '';
+  const amount = `<input type="text" name="row-amount" inputmode="decimal" autocomplete="off" aria-label="المبلغ" placeholder="0.00" value="${esc(rowDraft.amount)}">`;
+  return `<tr id="journal-row" class="finance-journal-new">
+    <td>سطر جديد</td>
+    <td><input type="date" name="row-date" aria-label="التاريخ" max="${today}" value="${esc(rowDraft.date)}"></td>
+    <td><select name="row-type" aria-label="النوع">${rowTypes
+      .map(
+        ([value, label]) =>
+          `<option value="${value}"${value === rowDraft.type ? ' selected' : ''}>${label}</option>`,
+      )
+      .join('')}</select></td>
+    <td>${
+      kind === 'receipt'
+        ? `<input type="text" name="row-customer" list="journal-customers" autocomplete="off" aria-label="العميل" placeholder="ابحث باسم العميل" value="${esc(rowDraft.customer)}">`
+        : `<select name="row-account" aria-label="${kind === 'transfer' ? 'إلى' : 'الحساب'}">${nameOptions(choices, rowDraft.account)}</select>`
+    }</td>
+    <td><select name="row-box" aria-label="${kind === 'transfer' ? 'من' : 'الصندوق'}">${nameOptions(boxChoices(kind), box)}</select></td>
+    <td>${incoming ? amount : ''}</td>
+    <td>${incoming ? '' : amount}</td>
+    <td><div class="finance-journal-note">
+      <input type="text" name="row-note" maxlength="300" aria-label="البيان" value="${esc(rowDraft.note)}">
+      ${
+        method === 'cheque'
+          ? `<input type="text" name="row-reference" maxlength="80" aria-label="رقم الشيك" placeholder="رقم الشيك" value="${esc(rowDraft.reference)}">
+        <input type="text" name="row-bank" maxlength="80" aria-label="البنك" placeholder="البنك" value="${esc(rowDraft.bank)}">
+        <input type="date" name="row-due" aria-label="تاريخ الاستحقاق" value="${esc(rowDraft.due)}">`
+          : ''
+      }
+    </div></td>
+    <td></td>
+    <td><button type="button" data-row-save>حفظ</button></td>
+  </tr>`;
+}
+
+function readRow() {
+  const row = content.querySelector('#journal-row');
+  if (!row) return;
+  for (const field of row.querySelectorAll('[name^="row-"]'))
+    rowDraft[field.name.slice(4)] = field.value;
 }
 
 function syncForm() {
@@ -346,6 +472,7 @@ function renderBoxes() {
 }
 
 function renderMovements() {
+  readRow();
   const box = content.querySelector('[name="filter-box"]').value;
   const review = content.querySelector('[name="filter-review"]').value;
   const rows = movements().filter(
@@ -361,7 +488,8 @@ function renderMovements() {
     if (row.outgoing != null) outgoing += cents(row.outgoing);
   }
   const target = content.querySelector('#journal-movements');
-  if (!rows.length) {
+  const withRow = canRecord && entryMode === 'table';
+  if (!rows.length && !withRow) {
     target.innerHTML = '<p class="entry-panel helper">لا توجد حركات في هذه الفترة.</p>';
     return;
   }
@@ -372,7 +500,7 @@ function renderMovements() {
       <th scope="col">داخل</th><th scope="col">خارج</th><th scope="col">البيان</th>
       <th scope="col">مراجعة</th>${canRecord ? '<th scope="col">إجراء</th>' : ''}
     </tr></thead>
-    <tbody>${rows
+    <tbody>${withRow ? entryRow() : ''}${rows
       .map(
         (row) => `<tr${row.voided ? ' data-voided' : ''}>
         <td><bdi>${esc(row.number)}</bdi></td>
@@ -436,6 +564,7 @@ function renderShell() {
           <option value="done">تمت مراجعتها</option>
         </select></label>
       </div>
+      <p id="journal-row-feedback" class="stock-message" role="status"></p>
       <div id="journal-movements"></div>
     </section>
   </section>
@@ -479,78 +608,142 @@ function shiftDay(offset) {
   refresh();
 }
 
+// One movement, from the form or from the table's entry row.
+async function submit(values) {
+  const amount = decimal(values.amount);
+  const id = pendingId;
+  if (values.kind === 'receipt') {
+    const customer = findCustomer(values.customer);
+    if (!customer) throw new Error('CUSTOMER_MISSING');
+    const cheque = values.method === 'cheque';
+    const number = await readResult(
+      supabase.rpc('record_finance_receipt', {
+        p_id: id,
+        p_party: customer.id,
+        p_date: values.date,
+        p_method: values.method,
+        p_amount: amount,
+        p_account: values.box || null,
+        p_reference: values.reference?.trim() || null,
+        p_bank: cheque ? values.bank?.trim() || null : null,
+        p_due_date: cheque ? values.due || null : null,
+        p_note: values.note?.trim() || null,
+      }),
+    );
+    pendingId = crypto.randomUUID();
+    // The table row has no season field: it takes the customer's usual one.
+    const season =
+      values.season ??
+      defaultReceiptSeason(seasons.filter((item) => item.party_id === customer.id));
+    if (season) {
+      try {
+        await readResult(
+          supabase.rpc('set_finance_receipt_allocations', {
+            p_receipt: id,
+            p_allocations: [{ season, amount }],
+          }),
+        );
+      } catch {
+        throw new Error('RECEIPT_SAVED_UNALLOCATED');
+      }
+    }
+    return `حُفظ ${receiptNumber(number)} لـ ${customer.name}.`;
+  }
+  const number = await readResult(
+    supabase.rpc('create_finance_cash_entry', {
+      p_id: id,
+      p_date: values.date,
+      p_kind: values.kind,
+      p_cash_account: values.box,
+      p_account: values.account,
+      p_amount: amount,
+      p_reference: values.reference?.trim() || null,
+      p_note: values.note?.trim() || null,
+    }),
+  );
+  pendingId = crypto.randomUUID();
+  return `حُفظ ${cashEntryNumber({ kind: values.kind, number })}.`;
+}
+
 async function save(form) {
   if (saving) return;
   const feedback = form.querySelector('#journal-feedback');
   feedback.classList.remove('error');
   saving = true;
   form.querySelector('[type="submit"]').disabled = true;
+  const kind = form.kind.value;
   try {
-    const kind = form.kind.value;
-    const amount = decimal(form.amount.value);
-    const id = pendingId;
-    if (kind === 'receipt') {
-      const customer = findCustomer(form.customer.value);
-      if (!customer) throw new Error('CUSTOMER_MISSING');
-      const number = await readResult(
-        supabase.rpc('record_finance_receipt', {
-          p_id: id,
-          p_party: customer.id,
-          p_date: form.date.value,
-          p_method: form.method.value,
-          p_amount: amount,
-          p_account: form.box.value || null,
-          p_reference: form.reference.value.trim() || null,
-          p_bank: form.method.value === 'cheque' ? form.bank.value.trim() || null : null,
-          p_due_date: form.method.value === 'cheque' ? form.due.value || null : null,
-          p_note: form.note.value.trim() || null,
-        }),
-      );
-      if (form.season.value) {
-        try {
-          await readResult(
-            supabase.rpc('set_finance_receipt_allocations', {
-              p_receipt: id,
-              p_allocations: [{ season: form.season.value, amount }],
-            }),
-          );
-        } catch {
-          throw new Error('RECEIPT_SAVED_UNALLOCATED');
-        }
-      }
-      feedback.textContent = `حُفظ ${receiptNumber(number)} لـ ${customer.name}.`;
-    } else {
-      const number = await readResult(
-        supabase.rpc('create_finance_cash_entry', {
-          p_id: id,
-          p_date: form.date.value,
-          p_kind: kind,
-          p_cash_account: form.box.value,
-          p_account: form.account.value,
-          p_amount: amount,
-          p_reference: form.reference.value.trim() || null,
-          p_note: form.note.value.trim() || null,
-        }),
-      );
-      feedback.textContent = `حُفظ ${cashEntryNumber({ kind, number })}.`;
-    }
-    pendingId = crypto.randomUUID();
+    feedback.textContent = await submit({
+      kind,
+      method: form.method.value,
+      date: form.date.value,
+      customer: form.customer.value,
+      season: form.season.value,
+      account: form.account.value,
+      box: form.box.value,
+      amount: form.amount.value,
+      reference: form.reference.value,
+      bank: form.bank.value,
+      due: form.due.value,
+      note: form.note.value,
+    });
     for (const name of ['customer', 'amount', 'reference', 'bank', 'due', 'note'])
       form[name].value = '';
     syncSeasons();
     (kind === 'receipt' ? form.customer : form.amount).focus();
     await refresh();
   } catch (error) {
-    if (String(error?.message).includes('RECEIPT_SAVED_UNALLOCATED')) {
-      pendingId = crypto.randomUUID();
-      await refresh();
-    }
+    if (String(error?.message).includes('RECEIPT_SAVED_UNALLOCATED')) await refresh();
     feedback.textContent = errorText(error);
     feedback.classList.add('error');
   } finally {
     saving = false;
     form.querySelector('[type="submit"]').disabled = false;
   }
+}
+
+async function saveRow() {
+  if (saving) return;
+  readRow();
+  const feedback = content.querySelector('#journal-row-feedback');
+  feedback.classList.remove('error');
+  const [kind, method] = rowDraft.type.split(':');
+  saving = true;
+  try {
+    feedback.textContent = await submit({ ...rowDraft, kind, method });
+    resetRow();
+    await refresh();
+  } catch (error) {
+    if (String(error?.message).includes('RECEIPT_SAVED_UNALLOCATED')) {
+      resetRow();
+      await refresh();
+    }
+    feedback.textContent = errorText(error);
+    feedback.classList.add('error');
+  } finally {
+    saving = false;
+    focusRow();
+  }
+}
+
+function focusRow() {
+  content
+    .querySelector('#journal-row [name="row-customer"], #journal-row [name="row-account"]')
+    ?.focus();
+}
+
+function setEntryMode(mode) {
+  entryMode = mode;
+  try {
+    localStorage.setItem(modeKey, mode);
+  } catch {
+    /* Optional. */
+  }
+  for (const button of content.querySelectorAll('[data-entry-mode]'))
+    button.setAttribute('aria-pressed', String(button.dataset.entryMode === mode));
+  content.querySelector('#journal-entry').hidden = mode === 'table';
+  renderMovements();
+  if (mode === 'table') focusRow();
 }
 
 function askVoid(target) {
@@ -598,6 +791,14 @@ try {
 
 content.addEventListener('change', async (event) => {
   const { name } = event.target;
+  if (name === 'row-type' || name === 'row-box') {
+    readRow();
+    if (name === 'row-type') rowDraft.box = '';
+    renderMovements();
+    content.querySelector(`#journal-row [name="${name}"]`)?.focus();
+    return;
+  }
+  if (name?.startsWith('row-')) return;
   if (['from', 'to'].includes(name)) await refresh();
   else if (['filter-box', 'filter-review'].includes(name)) renderMovements();
   else if (name === 'kind' || name === 'method') syncForm();
@@ -626,6 +827,17 @@ content.addEventListener('change', async (event) => {
 content.addEventListener('input', (event) => {
   if (event.target.name === 'customer') syncSeasons();
 });
+content.addEventListener('keydown', (event) => {
+  if (!event.target.closest('#journal-row')) return;
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    saveRow();
+  } else if (event.key === 'Escape') {
+    resetRow();
+    renderMovements();
+    focusRow();
+  }
+});
 content.addEventListener('submit', (event) => {
   if (event.target.id !== 'journal-entry') return;
   event.preventDefault();
@@ -636,4 +848,6 @@ content.addEventListener('click', (event) => {
   if (!button) return;
   if (button.dataset.day != null) shiftDay(Number(button.dataset.day));
   else if (button.dataset.void) askVoid(button.dataset.void);
+  else if (button.dataset.entryMode) setEntryMode(button.dataset.entryMode);
+  else if (button.hasAttribute('data-row-save')) saveRow();
 });
