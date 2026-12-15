@@ -2,16 +2,19 @@
   display: flex;
   gap: 4px;
   margin-block: 0 12px;
+  /* Six tabs do not fit a phone; they scroll sideways instead of wrapping. */
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 .finance-section-nav[hidden] {
   display: none;
 }
 .finance-section-nav a {
-  flex: 1 1 0;
-  min-width: 0;
+  flex: 1 0 auto;
   display: grid;
   place-items: center;
-  padding: 6px 3px;
+  padding: 6px 10px;
+  white-space: nowrap;
   border-bottom: 3px solid var(--ui-line);
   color: #687d8a;
   font-size: var(--ui-font-base);

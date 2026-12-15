@@ -405,9 +405,7 @@ function renderPermissions(prefix, values = {}) {
   const pageValues = pageEditorValues(values);
   const groups = PAGE_GROUPS.map(([name, , pages]) => [
     name,
-    pages
-      .filter(([, , , section]) => section !== 'finance_home')
-      .map(([, label, key]) => [key, label]),
+    pages.filter(([, , key]) => key).map(([, label, key]) => [key, label]),
   ]);
   groups.push(['العمليات الحساسة', SENSITIVE_ACTIONS]);
   for (const [groupLabel, entries] of groups) {

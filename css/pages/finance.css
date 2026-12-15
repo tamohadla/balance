@@ -893,3 +893,136 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-season-state[data-selling='false'] {
   color: var(--ui-warning);
 }
+
+/* Daily cash journal */
+.finance-journal-boxes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.finance-journal-boxes > div {
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+}
+
+.finance-journal-boxes > div > span {
+  color: var(--ui-muted);
+}
+
+.finance-journal-boxes strong {
+  display: block;
+  margin: 0.2rem 0 0.5rem;
+  font-size: var(--ui-font-2xl);
+}
+
+.finance-journal-boxes dl,
+.finance-account-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.finance-journal-boxes dl div,
+.finance-account-summary div {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.finance-journal-boxes dt,
+.finance-account-summary dt {
+  color: var(--ui-muted);
+}
+
+.finance-journal-boxes dd,
+.finance-account-summary dd {
+  margin: 0;
+}
+
+.finance-journal-boxes [data-tone='in'] {
+  color: var(--ui-success);
+}
+
+.finance-journal-boxes [data-tone='out'] {
+  color: var(--ui-danger);
+}
+
+.finance-journal-entry h2 {
+  margin-top: 0;
+}
+
+.finance-journal-table tr[data-voided] td {
+  color: var(--ui-muted);
+  text-decoration: line-through;
+}
+
+.finance-journal-table tr[data-voided] .finance-void-label {
+  display: inline-block;
+  text-decoration: none;
+  color: var(--ui-danger);
+}
+
+.finance-journal-table tfoot th,
+.finance-journal-table tfoot td,
+.finance-accounts-table tfoot th,
+.finance-accounts-table tfoot td {
+  font-weight: 700;
+}
+
+.finance-inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Chart of accounts */
+.finance-accounts-table tr[data-group] td {
+  font-weight: 700;
+}
+
+#finance-content .finance-accounts-table tr[data-depth='1'] .finance-link-button {
+  padding-inline-start: 1.25rem;
+}
+
+#finance-content .finance-accounts-table tr[data-depth='2'] .finance-link-button {
+  padding-inline-start: 2.5rem;
+}
+
+#finance-content .finance-accounts-table tr[data-depth='3'] .finance-link-button {
+  padding-inline-start: 3.75rem;
+}
+
+.finance-accounts-table tr[data-inactive] td {
+  color: var(--ui-muted);
+}
+
+.finance-accounts-table tr[aria-current='true'] td {
+  background: var(--ui-surface-muted, #eef5f3);
+}
+
+#accounts-statement {
+  margin-top: 1rem;
+}
+
+#finance-content .finance-journal-table input[type='checkbox'],
+#finance-content .finance-inline-check input[type='checkbox'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  padding: 0;
+}
+
+.finance-accounts-table .finance-row-actions {
+  flex-wrap: nowrap;
+}
+
+.finance-accounts-table .finance-row-actions button,
+.finance-journal-table button {
+  min-height: 0;
+  padding: 0.25rem 0.6rem;
+  font-size: var(--ui-font-sm, 13px);
+}

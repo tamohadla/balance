@@ -14,6 +14,8 @@ const entities = {
   invoice_quantity_review: 'تدقيق كميات الفواتير',
   finance_sales_invoices: 'الفواتير المالية',
   finance_receipts: 'سندات القبض',
+  finance_cash_entries: 'حركات اليومية',
+  finance_accounts: 'دليل الحسابات',
   finance_opening_balances: 'الأرصدة الافتتاحية',
   finance_customer_seasons: 'مواسم العملاء',
   finance_invoice_seasons: 'مواسم الفواتير',

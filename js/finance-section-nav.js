@@ -5,9 +5,11 @@ import { canAccessPage } from './permissions.js';
 // Order follows the RTL reading direction in the finance section.
 const pages = [
   'finance-home.html',
+  'finance-journal.html',
   'invoice-audit.html',
   'finance-customers.html',
   'finance-invoices.html',
+  'finance-accounts.html',
 ];
 const nav = document.getElementById('finance-section-nav');
 const { member } = await requireAccess();
@@ -26,3 +28,5 @@ for (const href of pages) {
   nav.append(link);
 }
 nav.hidden = !nav.childElementCount;
+// On a phone the tabs scroll sideways; keep the current one in view.
+nav.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });

@@ -66,8 +66,10 @@ export const PAGE_GROUPS = [
     'الحسابات',
     'group',
     [
-      // Access follows the other finance pages, so it has no permission of its own.
-      ['finance-home.html', 'ملخص الحسابات', null, 'finance_home', true, true],
+      // These follow the other finance pages, so they have no permission of their own.
+      ['finance-home.html', 'ملخص الحسابات', null, 'finance_shared', true, true],
+      ['finance-journal.html', 'اليومية', null, 'finance_shared', true, true],
+      ['finance-accounts.html', 'دليل الحسابات', null, 'finance_shared', true, true],
       [
         'invoice-audit.html',
         'تدقيق الفواتير',
