@@ -6,6 +6,7 @@ import { canAccessPage } from './permissions.js';
 const pages = [
   'finance-home.html',
   'finance-journal.html',
+  'finance-cheques.html',
   'invoice-audit.html',
   'finance-customers.html',
   'finance-invoices.html',

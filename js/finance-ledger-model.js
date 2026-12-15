@@ -103,3 +103,29 @@ export function accountStatement(accounts, lines, accountId, from, to) {
   const opening = rows.length ? rows[0].balance - rows[0].cents : balance;
   return { opening, rows, closing: balance };
 }
+
+/**
+ * A customer's invoices split the way the ledger posts them: goods before
+ * charges and discounts, then each charge and discount type on its own.
+ * Every figure is positive; the net is what the customer was invoiced.
+ */
+export function salesBreakdown(accounts, lines, from, to) {
+  const byId = new Map(accounts.map((account) => [account.id, account]));
+  const parentKey = (account) => byId.get(account?.parent_id)?.system_key;
+  const result = { goods: 0n, returns: 0n, charges: new Map(), discounts: new Map(), net: 0n };
+  for (const line of lines) {
+    if (!['invoice', 'return'].includes(line.source)) continue;
+    if ((from && line.entry_date < from) || (to && line.entry_date > to)) continue;
+    const account = byId.get(line.account_id);
+    const amount = cents(line.amount);
+    const key = account?.system_key;
+    if (key === 'receivables') result.net += amount;
+    else if (key === 'sales_goods') result.goods -= amount;
+    else if (key === 'sales_returns') result.returns += amount;
+    else if (key === 'general_discount' || parentKey(account) === 'invoice_discounts')
+      result.discounts.set(account.name, (result.discounts.get(account.name) || 0n) + amount);
+    else if (parentKey(account) === 'invoice_charges')
+      result.charges.set(account.name, (result.charges.get(account.name) || 0n) - amount);
+  }
+  return result;
+}

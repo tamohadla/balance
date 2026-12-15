@@ -1056,3 +1056,62 @@ html[data-auth-pending] body > :not(#authGate) {
   display: grid;
   gap: 0.35rem;
 }
+
+/* Cheques */
+.finance-cheques-table {
+  min-width: 900px;
+}
+
+.finance-cheques-table tfoot th,
+.finance-cheques-table tfoot td {
+  font-weight: 700;
+}
+
+.finance-cheques-table .finance-row-actions {
+  flex-wrap: nowrap;
+}
+
+.finance-cheques-table button {
+  min-height: 0;
+  padding: 0.25rem 0.6rem;
+  font-size: var(--ui-font-sm, 13px);
+}
+
+#finance-content .finance-cheques-table .finance-link-button {
+  padding: 0;
+}
+
+.finance-due-label {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  font-size: var(--ui-font-sm, 13px);
+  background: #fdf1e3;
+  color: #8a4b08;
+}
+
+.finance-cheques-table tr[data-due='overdue'] .finance-due-label {
+  background: #fde8e8;
+  color: var(--ui-danger);
+}
+
+.finance-cheques-table [data-status='bounce'] {
+  color: var(--ui-danger);
+  font-weight: 600;
+}
+
+.finance-cheques-table [data-status='collect'] {
+  color: var(--ui-success);
+}
+
+.finance-cheque-history {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.finance-cheque-history [data-voided] {
+  color: var(--ui-muted);
+  text-decoration: line-through;
+}

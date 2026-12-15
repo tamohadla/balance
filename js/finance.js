@@ -38,6 +38,7 @@ import {
   statementTable,
   voidForm,
 } from './finance-account.js';
+import { salesBreakdown } from './finance-ledger-model.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabase-client.js';
 import { waitForImages, downloadBlob } from './ui/image-export.js';
@@ -118,6 +119,9 @@ let seasons = [];
 let invoiceSeasons = new Map();
 let allocations = new Map();
 let seasonsReady = false;
+// Approved invoice postings and the chart, for goods versus charges and discounts.
+let salesLines = [];
+let chart = [];
 let directoryView = 'cards';
 let opened;
 let adjustmentTypes = [];
@@ -160,6 +164,8 @@ const errorMessages = {
     'راجع بيانات السند: المبلغ أكبر من صفر بمنزلتين عشريتين، والتاريخ ليس في المستقبل، وتاريخ الاستحقاق للشيكات فقط.',
   RECEIPT_REASON: 'اكتب سبب الإلغاء.',
   RECEIPT_ALREADY_VOIDED: 'هذا السند ملغى بالفعل. أعد تحميل الصفحة.',
+  CHEQUE_HAS_EVENTS:
+    'لهذا الشيك حركات (إيداع أو تحصيل أو تظهير). تراجع عنها من صفحة الشيكات أولًا.',
   OPENING_INVALID: 'راجع المبلغ والتاريخ. يقبل المبلغ منزلتين عشريتين.',
   SEASON_INVALID: 'اكتب اسم الموسم وتاريخ بدايته.',
   SEASON_START: 'يجب أن يبدأ الموسم الجديد بعد بداية آخر موسم لهذا العميل.',
@@ -255,6 +261,30 @@ async function loadSeasons() {
   }
 }
 
+async function loadBreakdown() {
+  try {
+    [salesLines, chart] = await Promise.all([
+      readAllRows(() =>
+        supabase
+          .from('finance_journal')
+          .select('entry_date,source,source_id,account_id,amount')
+          .eq('party_id', customerId)
+          .in('source', ['invoice', 'return'])
+          .order('entry_date')
+          .order('source_id')
+          .order('account_id'),
+      ),
+      readAllRows(() =>
+        supabase.from('finance_accounts').select('id,name,parent_id,system_key').order('code'),
+      ),
+    ]);
+  } catch (error) {
+    if (!missingTable(error)) throw error;
+    salesLines = [];
+    chart = [];
+  }
+}
+
 async function loadAccount() {
   try {
     await loadSeasons();
@@ -317,6 +347,7 @@ async function load() {
         query.eq('party_id', customerId),
       ),
       loadAccount(),
+      loadBreakdown(),
     ]);
     [ledger, receipts] = account;
   } else {
@@ -365,7 +396,35 @@ function periodRange() {
   };
 }
 
+function renderBreakdown(invalid) {
+  const target = content.querySelector('#finance-breakdown');
+  if (!target) return;
+  if (invalid) {
+    target.innerHTML = '';
+    return;
+  }
+  const { from, to } = periodRange();
+  const sales = salesBreakdown(chart, salesLines, from, to);
+  const amount = (value, sign = '') => `<bdi>${sign}${esc(money(decimalAmount(value)))}</bdi>`;
+  const rows = [
+    ['مبيعات البضائع', amount(sales.goods)],
+    ...(sales.returns ? [['المرتجعات', amount(sales.returns, '− ')]] : []),
+    [
+      '<strong>صافي ثمن البضائع</strong>',
+      `<strong>${amount(sales.goods - sales.returns)}</strong>`,
+    ],
+    ...[...sales.charges].map(([name, value]) => [esc(name), amount(value, '+ ')]),
+    ...[...sales.discounts].map(([name, value]) => [esc(name), amount(value, '− ')]),
+    ['<strong>صافي الفواتير</strong>', `<strong>${amount(sales.net)}</strong>`],
+  ];
+  target.innerHTML =
+    sales.goods || sales.returns || sales.net
+      ? table(['البند', 'المبلغ'], rows, '')
+      : '<p class="helper">لا توجد فواتير معتمدة في هذه الفترة.</p>';
+}
+
 function renderAccount(invalid = false) {
+  renderBreakdown(invalid);
   const statementTarget = content.querySelector('#finance-statement');
   if (!statementTarget) return;
   const overall = buildStatement(ledger);
@@ -756,6 +815,11 @@ function render() {
         <div><span class="helper">آخر فاتورة بيع</span><strong id="finance-last-sale" dir="ltr"></strong>
           <button type="button" class="secondary" id="finance-last-sale-link" hidden>عرض آخر فاتورة</button></div>
       </div>
+      <section class="entry-panel">
+        <h2>تفصيل المبيعات</h2>
+        <p class="helper">من الفواتير المعتمدة في الفترة المختارة: ثمن البضائع وحده، ثم كل إضافة وخصم حسب نوعه.</p>
+        <div id="finance-breakdown"></div>
+      </section>
       <section class="entry-panel">
         <h2>الاستجرار والمرتجعات شهريًا</h2>
         <div id="finance-months"></div>

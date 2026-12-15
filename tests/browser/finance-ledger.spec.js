@@ -287,3 +287,36 @@ test('the journal table records movements row after row with Enter', async ({ pa
   await page.reload();
   await expect(page.locator('#journal-row')).toBeVisible();
 });
+
+test('cheque collections appear in the journal and come into the receiving bank', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00Z'));
+  await mockBackend(page, {
+    tableRows: {
+      ...tables,
+      finance_cheque_events: [
+        {
+          id: 'ev1',
+          seq: 1,
+          event_date: '2026-12-15',
+          kind: 'collect',
+          debit_account_id: 'bank',
+          credit_account_id: 'cheques',
+          party_id: null,
+          note: null,
+          created_at: '2026-12-15T09:00:00Z',
+          finance_receipts: { number: 9, party_id: customer.id, amount: 120, reference: 'CH-9' },
+        },
+      ],
+    },
+  });
+  await page.goto('/finance-journal.html');
+  const row = page.locator('#journal-movements tbody tr', { hasText: 'تحصيل شيك' });
+  await expect(row).toContainText('RV-00009');
+  await expect(row).toContainText('إلى البنك');
+  await expect(row.getByRole('link', { name: 'الشيكات' })).toBeVisible();
+  await expect(row.locator('[data-review]')).toHaveCount(0);
+  await page.locator('[name="filter-box"]').selectOption('bank');
+  await expect(row.locator('td').nth(5)).toContainText('120.00 ج.م');
+});

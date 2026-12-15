@@ -69,6 +69,7 @@ export const PAGE_GROUPS = [
       // These follow the other finance pages, so they have no permission of their own.
       ['finance-home.html', 'ملخص الحسابات', null, 'finance_shared', true, true],
       ['finance-journal.html', 'اليومية', null, 'finance_shared', true, true],
+      ['finance-cheques.html', 'الشيكات', null, 'finance_shared', true, true],
       ['finance-accounts.html', 'دليل الحسابات', null, 'finance_shared', true, true],
       [
         'invoice-audit.html',

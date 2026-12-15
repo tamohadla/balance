@@ -15,6 +15,7 @@ const entities = {
   finance_sales_invoices: 'الفواتير المالية',
   finance_receipts: 'سندات القبض',
   finance_cash_entries: 'حركات اليومية',
+  finance_cheque_events: 'حركات الشيكات',
   finance_accounts: 'دليل الحسابات',
   finance_opening_balances: 'الأرصدة الافتتاحية',
   finance_customer_seasons: 'مواسم العملاء',

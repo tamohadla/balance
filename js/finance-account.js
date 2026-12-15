@@ -17,8 +17,9 @@ const kindLabels = {
   invoice: 'فاتورة بيع',
   return: 'مرتجع مبيعات',
   receipt: 'سند قبض',
+  bounce: 'شيك مرتد',
 };
-const kindOrder = { opening: 0, invoice: 1, return: 2, receipt: 3 };
+const kindOrder = { opening: 0, invoice: 1, return: 2, receipt: 3, bounce: 4 };
 
 export const receiptNumber = (number) => `RV-${String(number).padStart(5, '0')}`;
 
@@ -63,6 +64,8 @@ function entryTitle(row) {
     const method = receiptMethods[row.method] || '';
     return `${kindLabels.receipt} <bdi>${receiptNumber(row.number)}</bdi>${method ? ` · ${method}` : ''}`;
   }
+  if (row.kind === 'bounce')
+    return `${kindLabels.bounce} · سند <bdi>${receiptNumber(row.number)}</bdi>`;
   if (row.kind === 'opening') return kindLabels.opening;
   return `${kindLabels[row.kind]} <bdi>${esc(row.number || '—')}</bdi>`;
 }

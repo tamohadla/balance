@@ -115,16 +115,19 @@ export function receiptsSummary(receipts, from, to, today) {
 }
 
 /**
- * Cheques taken as receipts, by due date. Until the cheques module tracks
- * deposit and collection, a cheque past its due date is listed for follow-up.
+ * Open cheques (in the portfolio or deposited) by due date, and bounced
+ * cheques not yet handed back. Rows without a status are treated as open.
  */
 export function chequeSummary(receipts, today, days = 7) {
   const soon = new Date(Date.parse(`${today}T00:00:00Z`) + days * 86_400_000)
     .toISOString()
     .slice(0, 10);
-  const summary = { upcoming: 0n, upcomingCount: 0, dueSoon: [], overdue: [] };
+  const summary = { upcoming: 0n, upcomingCount: 0, dueSoon: [], overdue: [], bounced: [] };
   for (const receipt of receipts) {
-    if (receipt.voided_at || receipt.method !== 'cheque' || !receipt.due_date) continue;
+    if (receipt.voided_at || (receipt.method && receipt.method !== 'cheque')) continue;
+    const state = receipt.status || 'portfolio';
+    if (state === 'bounce') summary.bounced.push(receipt);
+    if (!['portfolio', 'deposit'].includes(state) || !receipt.due_date) continue;
     if (receipt.due_date < today) summary.overdue.push(receipt);
     else {
       summary.upcoming += moneyCents(receipt.amount);
