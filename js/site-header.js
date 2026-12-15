@@ -201,7 +201,12 @@ export function buildHeader(access, logout) {
     [reportHome, 'التقارير', 'chart'],
     [firstAllowed(['orders.html', 'preorders.html']), 'الطلبات', 'orders'],
     [
-      firstAllowed(['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html']),
+      firstAllowed([
+        'finance-home.html',
+        'finance-invoices.html',
+        'invoice-audit.html',
+        'finance-customers.html',
+      ]),
       'الحسابات',
       'wallet',
     ],
@@ -214,7 +219,12 @@ export function buildHeader(access, logout) {
       (label === 'التقارير' && ['sales-report.html', 'purchases-report.html'].includes(page)) ||
       (label === 'الطلبات' && ['orders.html', 'preorders.html'].includes(page)) ||
       (label === 'الحسابات' &&
-        ['finance-invoices.html', 'invoice-audit.html', 'finance-customers.html'].includes(page))
+        [
+          'finance-home.html',
+          'finance-invoices.html',
+          'invoice-audit.html',
+          'finance-customers.html',
+        ].includes(page))
     )
       a.setAttribute('aria-current', 'page');
     quick.append(a);

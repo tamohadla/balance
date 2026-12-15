@@ -788,3 +788,108 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-season-estimate dd {
   color: var(--ui-muted);
 }
+
+/* Finance home */
+.finance-home-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem 1rem;
+}
+
+.finance-home-toolbar .helper {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+.finance-home-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.finance-home-stats > div {
+  min-width: 0;
+}
+
+.finance-home-stats > div > span {
+  color: var(--ui-muted);
+}
+
+.finance-home-stats strong {
+  margin: 0.25rem 0;
+  font-size: var(--ui-font-2xl);
+}
+
+.finance-home-stats [data-tone='good'] strong {
+  color: var(--ui-success);
+}
+
+.finance-home-stats [data-tone='warn'] strong {
+  color: var(--ui-warning);
+}
+
+.finance-home-alerts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.finance-home-alerts li {
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--ui-line);
+  border-inline-start: 4px solid var(--ui-warning);
+  border-radius: var(--ui-radius-lg, 8px);
+  background: var(--ui-surface);
+}
+
+.finance-home-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+.finance-home-section h2 {
+  margin-top: 0;
+}
+
+.finance-home-section h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: var(--ui-font-base);
+}
+
+.finance-aging-buckets,
+.finance-home-methods {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.finance-aging-buckets > div,
+.finance-home-methods li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-lg, 8px);
+}
+
+.finance-aging-buckets [data-bucket='days90'] strong {
+  color: var(--ui-warning);
+}
+
+.finance-aging-buckets [data-bucket='older'] strong {
+  color: var(--ui-danger);
+}
+
+.finance-season-state[data-selling='true'] {
+  color: var(--ui-success);
+}
+
+.finance-season-state[data-selling='false'] {
+  color: var(--ui-warning);
+}
