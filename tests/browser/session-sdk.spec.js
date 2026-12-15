@@ -242,11 +242,10 @@ test('moving between pages shows each page at once and verifies membership in th
     await expect(page.locator('.site-header')).toBeVisible();
     await expect.poll(() => held.length).toBeGreaterThan(0);
   }
+  // The background check of the open page still applies a deactivation.
+  state.active = false;
   await context.unroute(membership);
   for (const route of held) await route.fallback().catch(() => {});
-  // The background check still applies a deactivation on the next page.
-  state.active = false;
-  await page.goto('/inventory.html');
   await expect(page.locator('#loginForm')).toBeVisible();
   await expect(page.locator('#authMessage')).toContainText('الحساب غير مفعّل');
 });
