@@ -208,9 +208,12 @@ function legacyCanAccessPage(member, page) {
 }
 export function canAccessPage(member, page) {
   if (
-    ['finance-home.html', 'finance-journal.html', 'finance-accounts.html'].includes(
-      page.split('?')[0],
-    )
+    [
+      'finance-home.html',
+      'finance-journal.html',
+      'finance-cheques.html',
+      'finance-accounts.html',
+    ].includes(page.split('?')[0])
   )
     return (
       canAccessPage(member, 'finance-customers.html') ||

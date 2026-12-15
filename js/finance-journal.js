@@ -34,6 +34,7 @@ const errors = {
   CASH_ENTRY_ALREADY_VOIDED: 'الحركة ملغاة من قبل.',
   RECEIPT_REASON: 'اكتب سبب الإلغاء.',
   RECEIPT_ALREADY_VOIDED: 'السند ملغى من قبل.',
+  CHEQUE_HAS_EVENTS: 'لهذا الشيك حركات. تراجع عنها من صفحة الشيكات أولًا.',
   RECEIPT_SAVED_UNALLOCATED: 'حُفظ السند، لكن لم يُربط بالموسم. اربطه من صفحة العميل.',
   FINANCE_INVALID_VALUES: 'اكتب المبلغ بالأرقام، بخانتين عشريتين على الأكثر.',
   CUSTOMER_MISSING: 'اختر العميل من القائمة.',
@@ -46,10 +47,12 @@ const errorText = (error) => {
 
 let accounts = [];
 let customers = [];
+let suppliers = [];
 let seasons = [];
 let receipts = [];
 let entries = [];
 let lines = [];
+let chequeEvents = [];
 let pendingId = crypto.randomUUID();
 let saving = false;
 // One movement uses the form; a run of them goes faster as a row in the table.
@@ -121,13 +124,13 @@ const period = () => {
 };
 
 async function loadReference() {
-  [accounts, customers, seasons] = await Promise.all([
+  let contacts;
+  [accounts, contacts, seasons] = await Promise.all([
     readAllRows(() => supabase.from('finance_accounts').select('*').order('code')),
     readAllRows(() =>
       supabase
         .rpc('finance_contact_directory')
-        .select('id,name,brand_name')
-        .eq('kind', 'customers')
+        .select('id,name,brand_name,kind')
         .order('name')
         .order('id'),
     ),
@@ -140,6 +143,9 @@ async function loadReference() {
         .order('id'),
     ),
   ]);
+  // The mock and older rows may lack a kind; anything not a supplier is a customer.
+  suppliers = contacts.filter((contact) => contact.kind === 'suppliers');
+  customers = contacts.filter((contact) => contact.kind !== 'suppliers');
 }
 
 async function loadPeriod() {
@@ -147,7 +153,7 @@ async function loadPeriod() {
   const cashIds = [...cashAccounts().map(({ id }) => id), systemAccount('cheques')?.id].filter(
     Boolean,
   );
-  [receipts, entries, lines] = await Promise.all([
+  [receipts, entries, lines, chequeEvents] = await Promise.all([
     readAllRows(() =>
       supabase
         .from('finance_receipts')
@@ -176,6 +182,22 @@ async function loadPeriod() {
         .order('source_id')
         .order('account_id'),
     ),
+    // Cheque collections, endorsements and bounces move money out of the cheques box.
+    readAllRows(() =>
+      supabase
+        .from('finance_cheque_events')
+        .select(
+          'id,seq,event_date,kind,debit_account_id,credit_account_id,party_id,note,created_at,finance_receipts(number,party_id,amount,reference)',
+        )
+        .is('voided_at', null)
+        .not('debit_account_id', 'is', null)
+        .gte('event_date', from)
+        .lte('event_date', to)
+        .order('seq'),
+    ).catch((error) => {
+      if (['42P01', 'PGRST205', 'PGRST200'].includes(error?.code)) return [];
+      throw error;
+    }),
   ]);
 }
 
@@ -197,7 +219,17 @@ function boxSummary() {
 }
 
 /** Receipts and cash entries of the period as one list of movements. */
+const chequeEventKinds = {
+  collect: 'تحصيل شيك',
+  endorse: 'تظهير شيك',
+  bounce: 'ارتداد شيك',
+};
+const supplierName = (id) => suppliers.find((supplier) => supplier.id === id)?.name || 'مورد';
+
 function movements() {
+  const boxIds = new Set(
+    [...cashAccounts(), systemAccount('cheques')].filter(Boolean).map(({ id }) => id),
+  );
   const rows = [
     ...receipts.map((receipt) => ({
       source: 'receipt',
@@ -236,6 +268,7 @@ function movements() {
           : accountName(entry.account_id),
       ),
       box: entry.cash_account_id,
+      to: entry.kind === 'transfer' ? entry.account_id : null,
       incoming: entry.kind === 'income' ? entry.amount : null,
       outgoing: entry.kind === 'income' ? null : entry.amount,
       note: [entry.reference, entry.note].filter(Boolean).join(' · '),
@@ -244,6 +277,32 @@ function movements() {
       reviewed: entry.reviewed_at,
       kind: entry.kind,
     })),
+    ...chequeEvents
+      .filter((event) => boxIds.has(event.credit_account_id))
+      .map((event) => {
+        const receipt = event.finance_receipts || {};
+        const target =
+          event.kind === 'collect'
+            ? `إلى ${accountName(event.debit_account_id)}`
+            : event.kind === 'endorse'
+              ? `تظهير إلى ${supplierName(event.party_id)}`
+              : 'ارتد على العميل';
+        return {
+          source: 'cheque',
+          id: event.id,
+          date: event.event_date,
+          number: receiptNumber(receipt.number),
+          order: event.created_at,
+          type: chequeEventKinds[event.kind] || event.kind,
+          party: `<a href="finance-cheques.html?status=all">${esc(customerName(receipt.party_id))}</a> · ${esc(target)}`,
+          box: event.credit_account_id,
+          to: event.kind === 'collect' ? event.debit_account_id : null,
+          incoming: null,
+          outgoing: receipt.amount,
+          note: [receipt.reference, event.note].filter(Boolean).join(' · '),
+          kind: event.kind,
+        };
+      }),
   ];
   return rows.sort(
     (a, b) => b.date.localeCompare(a.date) || String(b.order).localeCompare(String(a.order)),
@@ -475,11 +534,18 @@ function renderMovements() {
   readRow();
   const box = content.querySelector('[name="filter-box"]').value;
   const review = content.querySelector('[name="filter-review"]').value;
-  const rows = movements().filter(
-    (row) =>
-      (!box || row.box === box) &&
-      (!review || (review === 'pending' ? !row.reviewed && !row.voided : Boolean(row.reviewed))),
-  );
+  const rows = movements()
+    .filter(
+      (row) =>
+        (!box || row.box === box || row.to === box) &&
+        (!review ||
+          (row.source !== 'cheque' &&
+            (review === 'pending' ? !row.reviewed && !row.voided : Boolean(row.reviewed)))),
+    )
+    // Seen from the receiving box, a transfer or a cheque collection comes in.
+    .map((row) =>
+      box && row.to === box ? { ...row, incoming: row.outgoing, outgoing: null } : row,
+    );
   let incoming = 0n;
   let outgoing = 0n;
   for (const row of rows) {
@@ -512,13 +578,13 @@ function renderMovements() {
         <td>${row.outgoing != null ? `<bdi>${esc(amountText(row.outgoing))}</bdi>` : ''}</td>
         <td>${esc(row.note || '')}</td>
         <td>${
-          row.voided
+          row.voided || row.source === 'cheque'
             ? ''
             : `<input type="checkbox" aria-label="تمت مراجعة ${esc(row.number)}" data-review="${row.source}:${esc(row.id)}"${row.reviewed ? ' checked' : ''}${canRecord ? '' : ' disabled'}>`
         }</td>
         ${
           canRecord
-            ? `<td>${row.voided ? '' : `<button type="button" class="secondary" data-void="${row.source}:${esc(row.id)}">إلغاء</button>`}</td>`
+            ? `<td>${row.voided ? '' : row.source === 'cheque' ? '<a href="finance-cheques.html?status=all">الشيكات</a>' : `<button type="button" class="secondary" data-void="${row.source}:${esc(row.id)}">إلغاء</button>`}</td>`
             : ''
         }
       </tr>`,

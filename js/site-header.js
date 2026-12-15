@@ -225,6 +225,7 @@ export function buildHeader(access, logout) {
           'invoice-audit.html',
           'finance-customers.html',
           'finance-journal.html',
+          'finance-cheques.html',
           'finance-accounts.html',
         ].includes(page))
     )

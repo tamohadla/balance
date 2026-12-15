@@ -52,7 +52,7 @@ async function rows(name, columns, order, filter) {
 }
 
 async function load() {
-  const [contacts, register, receipts, balances, ledger, seasons] = await Promise.all([
+  const [contacts, register, receipts, balances, ledger, seasons, cheques] = await Promise.all([
     rows('finance_contact_directory', 'id,name,brand_name', ['name', 'id'], (query) =>
       query.eq('kind', 'customers'),
     ),
@@ -74,6 +74,10 @@ async function load() {
       (query) => query.is('voided_at', null),
     ),
     rows('finance_season_summary', '*', ['starts_on', 'id']),
+    rows('finance_cheques', 'id,party_id,number,amount,reference,bank,due_date,voided_at,status', [
+      'due_date',
+      'id',
+    ]),
   ]);
   return {
     names: new Map(contacts.map((contact) => [contact.id, contact.name])),
@@ -82,6 +86,8 @@ async function load() {
     balances,
     ledger,
     seasons,
+    // Before the cheques module is installed, cheque receipts stand in as open cheques.
+    cheques: cheques.length ? cheques : receipts,
   };
 }
 
@@ -126,7 +132,13 @@ function alerts(sales, cheques) {
   if (sales.approving)
     items.push(invoiceLink('priced', `${sales.approving} فاتورة مسعّرة بانتظار الاعتماد`));
   if (cheques.overdue.length)
-    items.push(`<a href="#home-cheques">${cheques.overdue.length} شيك تجاوز تاريخ استحقاقه</a>`);
+    items.push(
+      `<a href="finance-cheques.html?due=overdue">${cheques.overdue.length} شيك تجاوز تاريخ استحقاقه</a>`,
+    );
+  if (cheques.bounced.length)
+    items.push(
+      `<a href="finance-cheques.html?status=bounce">${cheques.bounced.length} شيك مرتد لم يُسوَّ</a>`,
+    );
   if (!items.length) return '';
   return `<ul class="finance-home-alerts" aria-label="تنبيهات">${items
     .map((item) => `<li>${item}</li>`)
@@ -230,10 +242,11 @@ function chequesSection(cheques) {
   const columns = ['الاستحقاق', 'العميل', 'البنك والرقم', 'المبلغ'];
   return `<section id="home-cheques" class="entry-panel finance-home-section" aria-labelledby="home-cheques-title">
     <h2 id="home-cheques-title">الشيكات</h2>
-    <p class="helper">من سندات القبض بالشيكات. متابعة الإيداع والتحصيل والارتداد تأتي مع وحدة الشيكات.</p>
+    <p class="helper">الشيكات المفتوحة في المحفظة أو المودعة في البنك. <a href="finance-cheques.html">إدارة الشيكات</a></p>
     <h3>تستحق خلال 7 أيام</h3>
     ${table(columns, cheques.dueSoon.map(row), 'لا توجد شيكات تستحق خلال الأيام السبعة القادمة.')}
     ${cheques.overdue.length ? `<h3>تجاوزت تاريخ الاستحقاق</h3>${table(columns, cheques.overdue.map(row), '')}` : ''}
+    ${cheques.bounced.length ? `<h3>مرتدة لم تُسوَّ</h3>${table(columns, cheques.bounced.map(row), '')}` : ''}
   </section>`;
 }
 
@@ -247,7 +260,7 @@ function render() {
   const invalid = Boolean(from && to && from > to);
   const sales = salesSummary(data.register, from, to);
   const received = receiptsSummary(data.receipts, from, to, today);
-  const cheques = chequeSummary(data.receipts, today);
+  const cheques = chequeSummary(data.cheques, today);
   const aging = agingByCustomer(data.ledger, today);
   const totals = agingTotals(aging);
   const results = content.querySelector('#home-results');
