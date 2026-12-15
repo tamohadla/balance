@@ -1115,3 +1115,18 @@ html[data-auth-pending] body > :not(#authGate) {
   color: var(--ui-muted);
   text-decoration: line-through;
 }
+
+/* Opening balances */
+#accounts-openings {
+  margin: 1rem 0;
+}
+
+.finance-openings-table input {
+  width: 100%;
+  min-width: 7rem;
+}
+
+.finance-due-label[data-opening] {
+  background: #e8f0fb;
+  color: #1d4f8f;
+}

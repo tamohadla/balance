@@ -231,30 +231,32 @@ function movements() {
     [...cashAccounts(), systemAccount('cheques')].filter(Boolean).map(({ id }) => id),
   );
   const rows = [
-    ...receipts.map((receipt) => ({
-      source: 'receipt',
-      id: receipt.id,
-      date: receipt.receipt_date,
-      number: receiptNumber(receipt.number),
-      order: receipt.created_at,
-      type: `قبض · ${receiptMethods[receipt.method] || receipt.method}`,
-      party: `<a href="finance-customers.html?customer=${encodeURIComponent(receipt.party_id)}#receipts">${esc(customerName(receipt.party_id))}</a>`,
-      box: receiptAccount(receipt),
-      incoming: receipt.amount,
-      outgoing: null,
-      note: [
-        receipt.reference,
-        receipt.bank,
-        receipt.due_date && `استحقاق ${receipt.due_date}`,
-        receipt.note,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      voided: receipt.voided_at,
-      voidReason: receipt.void_reason,
-      reviewed: receipt.reviewed_at,
-      kind: 'receipt',
-    })),
+    ...receipts
+      .filter((receipt) => !receipt.is_opening)
+      .map((receipt) => ({
+        source: 'receipt',
+        id: receipt.id,
+        date: receipt.receipt_date,
+        number: receiptNumber(receipt.number),
+        order: receipt.created_at,
+        type: `قبض · ${receiptMethods[receipt.method] || receipt.method}`,
+        party: `<a href="finance-customers.html?customer=${encodeURIComponent(receipt.party_id)}#receipts">${esc(customerName(receipt.party_id))}</a>`,
+        box: receiptAccount(receipt),
+        incoming: receipt.amount,
+        outgoing: null,
+        note: [
+          receipt.reference,
+          receipt.bank,
+          receipt.due_date && `استحقاق ${receipt.due_date}`,
+          receipt.note,
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        voided: receipt.voided_at,
+        voidReason: receipt.void_reason,
+        reviewed: receipt.reviewed_at,
+        kind: 'receipt',
+      })),
     ...entries.map((entry) => ({
       source: 'cash',
       id: entry.id,

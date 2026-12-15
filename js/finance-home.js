@@ -61,11 +61,7 @@ async function load() {
       'id,party_id,issue_date,is_return,status,approved_at,total,priced_total,needs_reprice',
       ['issue_date', 'id'],
     ),
-    rows(
-      'finance_receipts',
-      'id,party_id,number,receipt_date,method,amount,reference,bank,due_date,voided_at',
-      ['receipt_date', 'id'],
-    ),
+    rows('finance_receipts', '*', ['receipt_date', 'id']),
     rows('finance_customer_balances', 'party_id,balance,last_receipt', ['party_id']),
     rows(
       'finance_customer_ledger',
@@ -82,7 +78,8 @@ async function load() {
   return {
     names: new Map(contacts.map((contact) => [contact.id, contact.name])),
     register,
-    receipts,
+    // Opening cheques were received before the system started.
+    receipts: receipts.filter((receipt) => !receipt.is_opening),
     balances,
     ledger,
     seasons,

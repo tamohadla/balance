@@ -320,3 +320,48 @@ test('cheque collections appear in the journal and come into the receiving bank'
   await page.locator('[name="filter-box"]').selectOption('bank');
   await expect(row.locator('td').nth(5)).toContainText('120.00 ج.م');
 });
+
+test('opening balances post each account against opening balances', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00Z'));
+  await mockBackend(page, {
+    tableRows: {
+      ...tables,
+      finance_account_openings: [
+        { id: 'o1', account_id: 'bank', as_of: '2026-01-01', amount: 2500 },
+      ],
+    },
+  });
+  await page.goto('/finance-accounts.html');
+  await page.getByRole('button', { name: 'أرصدة أول المدة' }).click();
+  const section = page.locator('#accounts-openings');
+  await expect(section.getByLabel('تاريخ البدء')).toHaveValue('2026-01-01');
+  await expect(section.getByLabel('مدين البنك')).toHaveValue('2500.00');
+  // Customers and cheques have their own screens.
+  await expect(section.locator('tr', { hasText: 'ذمم العملاء' })).toHaveCount(0);
+  await expect(section.locator('tr', { hasText: 'شيكات تحت التحصيل' })).toHaveCount(0);
+  await section.getByLabel('مدين الصندوق الرئيسي').fill('1000');
+  await section.getByLabel('دائن نقل وشحن').fill('100.5');
+  await expect(section.locator('[data-opening-difference]')).toContainText('3,399.50');
+
+  await page.evaluate(() => {
+    window.calls = [];
+    globalThis.mockBalanceRpc = (name, args) => {
+      window.calls.push({ name, args });
+      return Promise.resolve({ data: null, error: null });
+    };
+  });
+  await section.getByRole('button', { name: 'حفظ أرصدة أول المدة' }).click();
+  await expect
+    .poll(async () => (await page.evaluate(() => window.calls))[0])
+    .toEqual({
+      name: 'set_finance_account_openings',
+      args: {
+        p_as_of: '2026-01-01',
+        p_rows: [
+          { account: 'cash', amount: 1000 },
+          { account: 'bank', amount: 2500 },
+          { account: 'transport', amount: -100.5 },
+        ],
+      },
+    });
+});

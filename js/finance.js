@@ -302,12 +302,10 @@ async function loadAccount() {
       readAllRows(() =>
         supabase
           .from('finance_receipts')
-          .select(
-            'id,number,receipt_date,method,amount,reference,bank,due_date,note,voided_at,void_reason',
-          )
+          .select('*')
           .eq('party_id', customerId)
           .order('number', { ascending: false }),
-      ),
+      ).then((rows) => rows.filter((receipt) => !receipt.is_opening)),
     ]);
   } catch (error) {
     if (missingTable(error)) return [[], []];

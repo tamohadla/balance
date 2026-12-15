@@ -134,3 +134,42 @@ test('the home page links overdue and bounced cheques to the cheques page', asyn
     'finance-cheques.html?status=bounce',
   );
 });
+
+test('opening cheques enter the cheques page without a receipt', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00Z'));
+  await mockBackend(page, {
+    tableRows: {
+      ...tables,
+      finance_cheques: [cheque('c9', 19, '2026-12-30', 300, 'portfolio', { is_opening: true })],
+    },
+  });
+  await page.goto('/finance-cheques.html');
+  await expect(page.locator('.finance-cheques-table tbody tr').first()).toContainText('أول المدة');
+  await page.evaluate(() => {
+    window.calls = [];
+    globalThis.mockBalanceRpc = (name, args) => {
+      window.calls.push({ name, args });
+      return Promise.resolve({ data: 31, error: null });
+    };
+  });
+  await page.getByRole('button', { name: 'إضافة شيك أول المدة' }).click();
+  const dialog = page.locator('#cheque-opening');
+  await expect(dialog.getByLabel('تاريخ البدء')).toHaveValue('2026-12-01');
+  await dialog.getByLabel('العميل').fill('عميل الشيكات');
+  await dialog.getByLabel('المبلغ').fill('750');
+  await dialog.getByLabel('تاريخ الاستحقاق').fill('2027-01-10');
+  await dialog.getByLabel('رقم الشيك').fill('A-77');
+  await dialog.getByRole('button', { name: 'حفظ والتالي' }).click();
+  await expect(dialog.locator('.stock-message')).toContainText('RV-00031');
+  await expect(dialog.getByLabel('العميل')).toHaveValue('');
+  expect((await page.evaluate(() => window.calls))[0]).toMatchObject({
+    name: 'create_finance_opening_cheque',
+    args: {
+      p_party: customer.id,
+      p_date: '2026-12-01',
+      p_amount: 750,
+      p_reference: 'A-77',
+      p_due_date: '2027-01-10',
+    },
+  });
+});
