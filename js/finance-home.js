@@ -35,8 +35,13 @@ let data;
 async function rows(name, columns, order, filter) {
   try {
     return await readAllRows(() => {
+      // Archived invoices are left out, as on the financial invoices page.
       const source =
-        name === 'finance_contact_directory' ? supabase.rpc(name) : supabase.from(name);
+        name === 'finance_contact_directory'
+          ? supabase.rpc(name)
+          : name === 'archive_finance_register'
+            ? supabase.rpc(name, { p_scope: 'active' })
+            : supabase.from(name);
       const query = order.reduce((result, column) => result.order(column), source.select(columns));
       return filter ? filter(query) : query;
     });
@@ -52,7 +57,7 @@ async function load() {
       query.eq('kind', 'customers'),
     ),
     rows(
-      'finance_sales_register',
+      'archive_finance_register',
       'id,party_id,issue_date,is_return,status,approved_at,total,priced_total,needs_reprice',
       ['issue_date', 'id'],
     ),
