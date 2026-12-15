@@ -215,6 +215,8 @@ test('membership connection failure gates access without deleting the session', 
   await page.goto('/login.html');
   await signIn(page, 'A', true);
   state.membershipStatus = 503;
+  // A new tab has no verified membership yet, so it must wait for the full check.
+  await page.evaluate(() => sessionStorage.removeItem('balance.auth.member'));
   await page.goto('/inventory.html');
   // Allow the SDK's bounded PostgREST retries to finish.
   await expect(page.locator('#authGate')).toContainText('لم تُحذف جلسة دخولك', { timeout: 15000 });
@@ -222,6 +224,31 @@ test('membership connection failure gates access without deleting the session', 
   state.membershipStatus = 200;
   await page.getByRole('button', { name: 'إعادة المحاولة', exact: true }).click();
   await expect(page.locator('.site-header')).toBeVisible();
+});
+
+test('moving between pages shows each page at once and verifies membership in the background', async ({
+  page,
+  context,
+}) => {
+  const state = await backend(context);
+  await page.goto('/login.html');
+  await signIn(page, 'A', true);
+  // Hold every membership query: pages must not wait behind the sign-in gate for it.
+  const held = [];
+  const membership = 'https://*.supabase.co/rest/v1/app_members**';
+  await context.route(membership, (route) => held.push(route));
+  for (const name of ['inventory', 'items']) {
+    await page.goto(`/${name}.html`);
+    await expect(page.locator('.site-header')).toBeVisible();
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+  }
+  await context.unroute(membership);
+  for (const route of held) await route.fallback().catch(() => {});
+  // The background check still applies a deactivation on the next page.
+  state.active = false;
+  await page.goto('/inventory.html');
+  await expect(page.locator('#loginForm')).toBeVisible();
+  await expect(page.locator('#authMessage')).toContainText('الحساب غير مفعّل');
 });
 
 test('deactivating a member gates the active session on recheck', async ({ page, context }) => {

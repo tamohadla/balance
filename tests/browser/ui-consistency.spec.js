@@ -218,6 +218,8 @@ test('inventory actions keep existing viewer and assistant visibility', async ({
   await expect(page.getByRole('button', { name: 'طباعة ستيكر' })).toBeVisible();
   await expect(page.locator('[data-action-menu]')).toHaveCount(0);
   await mockBackend(page, { role: 'assistant', permissions: { inventory: 'manage' } });
+  // Open as a new tab would, without the membership verified for the viewer.
+  await page.evaluate(() => sessionStorage.removeItem('balance.auth.member'));
   await ready(page, 'inventory');
   await page.locator('[data-action-menu]').click();
   const menu = page.locator('.inventory-actions-menu');
