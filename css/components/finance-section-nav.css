@@ -1,7 +1,8 @@
 .finance-section-nav {
   display: flex;
   gap: 4px;
-  margin-block: 0 12px;
+  margin-block: 0 16px;
+  border-bottom: 1px solid var(--ui-line);
   /* Six tabs do not fit a phone; they scroll sideways instead of wrapping. */
   overflow-x: auto;
   scrollbar-width: none;
@@ -15,12 +16,18 @@
   place-items: center;
   padding: 6px 10px;
   white-space: nowrap;
-  border-bottom: 3px solid var(--ui-line);
+  margin-bottom: -1px;
+  padding-block: 8px;
+  border-bottom: 3px solid transparent;
   color: #687d8a;
   font-size: var(--ui-font-base);
   font-weight: 700;
   text-align: center;
   text-decoration: none;
+}
+.finance-section-nav a:hover {
+  color: var(--ui-ink);
+  border-bottom-color: var(--ui-line-strong);
 }
 .finance-section-nav a[aria-current='page'] {
   color: var(--ui-accent);

@@ -316,9 +316,9 @@ html[data-auth-pending] body > :not(#authGate) {
 
 .finance-view-switch button[aria-pressed='true'],
 .finance-profile-tabs button[aria-pressed='true'] {
-  color: var(--ui-white);
-  background: #344685;
-  border-color: #344685;
+  color: var(--ui-accent-strong);
+  background: var(--ui-accent-soft);
+  border-color: #a6ccc8;
 }
 
 .finance-customer-grid {
@@ -513,7 +513,13 @@ html[data-auth-pending] body > :not(#authGate) {
   /* The lines never widen the invoice table; they scroll inside it instead. */
   contain: inline-size;
 }
-.finance-invoice-detail .finance-table {
+.finance-invoice-detail /* The site-wide 1080px table minimum is wider than a finance panel; let the
+   content decide, and keep the page-specific minimums above. */
+:where(.finance-table) table {
+  min-width: 0;
+}
+
+.finance-table {
   background: var(--ui-surface);
 }
 .finance-detail-meta,
@@ -838,11 +844,28 @@ html[data-auth-pending] body > :not(#authGate) {
 }
 
 .finance-home-alerts li {
-  padding: 0.4rem 0.75rem;
-  border: 1px solid var(--ui-line);
-  border-inline-start: 4px solid var(--ui-warning);
-  border-radius: var(--ui-radius-lg, 8px);
-  background: var(--ui-surface);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid #f0d9c2;
+  border-radius: var(--ui-radius-pill);
+  background: #fdf6ee;
+  color: var(--ui-warning);
+  font-size: var(--ui-font-base);
+  font-weight: 600;
+}
+
+.finance-home-alerts li::before {
+  content: '';
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+#finance-content .finance-home-alerts a {
+  color: inherit;
 }
 
 .finance-home-grid {
@@ -1129,4 +1152,168 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-due-label[data-opening] {
   background: #e8f0fb;
   color: #1d4f8f;
+}
+
+/* Shared polish for every finance page: one link colour, readable tables and
+   cards that keep each amount on one line. */
+#finance-content {
+  --finance-link: #344685;
+}
+
+#finance-content a:not(.button, .secondary) {
+  color: var(--finance-link);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+#finance-content a:not(.button, .secondary):hover,
+#finance-content a:not(.button, .secondary):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+#finance-content .finance-link-button {
+  color: var(--finance-link);
+}
+
+#finance-content a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-md);
+  background: var(--ui-surface);
+  color: #284854;
+  font-size: var(--ui-font-base);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+#finance-content a.button:hover {
+  border-color: var(--ui-accent);
+  color: var(--ui-accent-strong);
+}
+
+/* The site-wide 1080px table minimum is wider than a finance panel; let the
+   content decide, and keep the page-specific minimums above. */
+:where(.finance-table) table {
+  min-width: 0;
+}
+
+.finance-table {
+  background: var(--ui-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-table th {
+  color: var(--ui-ink-soft);
+  font-size: var(--ui-font-sm);
+  font-weight: 700;
+}
+
+.finance-table tbody tr:hover > td {
+  background: #f5faf9;
+}
+
+.finance-table tfoot :is(th, td) {
+  background: var(--ui-bg);
+}
+
+.finance-filters label,
+.finance-home-toolbar label {
+  flex: 0 1 12rem;
+}
+
+.finance-home-toolbar label:has(input[type='search'], input[name='q']) {
+  flex: 1 1 16rem;
+}
+
+/* Text columns wrap so the action buttons stay inside the table. */
+.finance-journal-table td:nth-child(8),
+.finance-cheques-table td:nth-child(4),
+.finance-cheques-table td[data-status] {
+  min-width: 9rem;
+  white-space: normal;
+}
+
+.finance-journal-table td:has(> input[type='checkbox']) {
+  text-align: center;
+}
+
+/* Stat cards */
+.finance-home-stats {
+  gap: 0.75rem;
+}
+
+.finance-home-stats > div,
+.finance-journal-boxes > div {
+  display: flex;
+  flex-direction: column;
+  padding: 0.9rem 1rem;
+  border-radius: var(--ui-radius-xl);
+}
+
+.finance-home-stats > div > span,
+.finance-journal-boxes > div > span {
+  font-size: var(--ui-font-base);
+  font-weight: 600;
+}
+
+.finance-home-stats strong,
+.finance-journal-boxes strong {
+  font-size: var(--ui-font-3xl);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.finance-home-stats bdi,
+.finance-journal-boxes bdi {
+  white-space: nowrap;
+}
+
+.finance-journal-boxes dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--ui-line-soft);
+}
+
+.finance-journal-boxes dl div {
+  display: grid;
+  gap: 0;
+}
+
+.finance-journal-boxes dt {
+  font-size: var(--ui-font-sm);
+}
+
+.finance-journal-boxes dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-aging-buckets strong,
+.finance-home-methods strong {
+  font-size: var(--ui-font-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 640px) {
+  .finance-filters label,
+  .finance-home-toolbar label {
+    flex: 1 1 100%;
+  }
+
+  .finance-home-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .finance-home-stats strong,
+  .finance-journal-boxes strong {
+    font-size: var(--ui-font-2xl);
+  }
 }
