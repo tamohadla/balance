@@ -11,13 +11,28 @@ export function isOpenOrder(order) {
 }
 
 /**
- * Average selling price of each item from approved sale invoices (returns excluded).
+ * Sale invoices with saved prices for the item, approved or not yet approved. `lines` is
+ * jsonb, so the filter must be a JSON string: an array would be sent as a Postgres array
+ * literal and rejected.
+ */
+export function approvedSalesWithItem(supabase, itemId) {
+  return supabase
+    .from('finance_sales_invoices')
+    .select('id,approved_at,is_return,lines')
+    .eq('is_return', false)
+    .contains('lines', JSON.stringify([{ item_id: String(itemId) }]))
+    .order('id');
+}
+
+/**
+ * Average selling price of each item from saved sale invoice prices, approved or still
+ * awaiting approval, like the invoice totals elsewhere (returns excluded).
  * The price is weighted by quantity; the roll size comes only from lines that counted rolls.
  */
 export function averageSalePrices(invoices) {
   const totals = new Map();
   for (const invoice of invoices) {
-    if (!invoice.approved_at || invoice.is_return) continue;
+    if (invoice.is_return) continue;
     for (const line of invoice.lines || []) {
       const quantity = Number(line.quantity);
       const price = line.price == null ? NaN : Number(line.price);
@@ -132,5 +147,5 @@ export function openOrdersPanel(summary, { money, number, formatDate, orderLink 
     </article>`;
     })
     .join('');
-  return `${totals}<p class="helper">وسط سعر البيع من فواتير البيع المعتمدة لكل العملاء. الكمية التقديرية = الأتواب × متوسط كمية التوب في المبيعات السابقة.</p>${cards}`;
+  return `${totals}<p class="helper">وسط سعر البيع من الأسعار المحفوظة في فواتير البيع لكل العملاء، المعتمدة وغير المعتمدة. الكمية التقديرية = الأتواب × متوسط كمية التوب في المبيعات السابقة.</p>${cards}`;
 }
