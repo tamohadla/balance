@@ -207,7 +207,11 @@ function legacyCanAccessPage(member, page) {
   return !!PAGE_SECTIONS[page] && canView(member, PAGE_SECTIONS[page]);
 }
 export function canAccessPage(member, page) {
-  if (page.split('?')[0] === 'finance-home.html')
+  if (
+    ['finance-home.html', 'finance-journal.html', 'finance-accounts.html'].includes(
+      page.split('?')[0],
+    )
+  )
     return (
       canAccessPage(member, 'finance-customers.html') ||
       canAccessPage(member, 'finance-invoices.html')

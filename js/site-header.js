@@ -224,6 +224,8 @@ export function buildHeader(access, logout) {
           'finance-invoices.html',
           'invoice-audit.html',
           'finance-customers.html',
+          'finance-journal.html',
+          'finance-accounts.html',
         ].includes(page))
     )
       a.setAttribute('aria-current', 'page');
