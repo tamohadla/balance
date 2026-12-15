@@ -39,5 +39,6 @@ export function inventoryViewUrl(href, filters) {
     sort: 'preset',
   }))
     url.searchParams.set(param, filters[field] ?? '');
+  url.searchParams.set('instock', filters.inStock === false ? '0' : '1');
   return url;
 }

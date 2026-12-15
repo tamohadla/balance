@@ -77,6 +77,25 @@ test('inventory selectors compose filters without mutating the loaded snapshot',
   assert.deepEqual(selectInventoryRows(rows, { sub: 'missing' }), []);
 });
 
+test('the in-stock toggle hides zero-roll materials unless one item is opened', () => {
+  const rows = [
+    row('a', { balance_rolls: 8 }),
+    row('b', { balance_rolls: 0, balance_main: 12 }),
+    row('c', { balance_rolls: -1 }),
+  ];
+  const ids = (filters) => selectInventoryRows(rows, filters).map((r) => r.id);
+  assert.deepEqual(ids({ inStock: true }), ['a']);
+  assert.deepEqual(ids({ inStock: false }), ['a', 'b', 'c']);
+  assert.deepEqual(ids({ inStock: true, item: 'b' }), ['b']);
+  assert.deepEqual(ids({ inStock: true, search: 'b' }), ['b']);
+  assert.equal(
+    inventoryViewUrl('https://example.test/inventory.html', { inStock: false }).searchParams.get(
+      'instock',
+    ),
+    '0',
+  );
+});
+
 test('category choices are unique, trimmed and constrained by selected main category', () => {
   const options = categoryOptions(
     [

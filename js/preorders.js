@@ -66,7 +66,7 @@ const filters = {
   main: '',
   sub: '',
   sort: 'purchase_newest',
-  available: false,
+  available: true,
   selected: false,
   pending: false,
 };
@@ -171,7 +171,7 @@ function renderCatalog() {
     filters.search ||
     filters.main ||
     filters.sub ||
-    filters.available ||
+    !filters.available ||
     filters.selected ||
     filters.pending;
   $('resetFilters').hidden = !active;
@@ -585,13 +585,13 @@ async function downloadSaved() {
     $('lastOrderImage').disabled = false;
   }
 }
-function resetFilters() {
+function resetFilters(available = true) {
   Object.assign(filters, {
     search: '',
     main: '',
     sub: '',
     sort: 'purchase_newest',
-    available: false,
+    available,
     selected: false,
     pending: false,
   });
@@ -632,8 +632,9 @@ $('quickFilters').addEventListener('click', (e) => {
   limit = 24;
   renderCatalog();
 });
-$('resetFilters').addEventListener('click', resetFilters);
-$('emptyReset').addEventListener('click', resetFilters);
+$('resetFilters').addEventListener('click', () => resetFilters());
+// The empty state offers every material, including out-of-stock ones.
+$('emptyReset').addEventListener('click', () => resetFilters(false));
 $('reloadCatalog').addEventListener('click', () => {
   msg();
   load();

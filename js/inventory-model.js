@@ -12,6 +12,13 @@ export const STOCK_FILTERS = [
   'idle_60',
   'idle_90',
 ];
+/** Filters that look for empty or leftover stock, so the in-stock toggle must step aside. */
+export function stockFilterNeedsEmpty(filter) {
+  return (
+    ['zero_rolls', 'negative', 'shortage', 'inactive_stock'].includes(filter) ||
+    /^idle_(30|60|90)$/.test(filter)
+  );
+}
 export function stockMatches(row, filter, threshold = 10) {
   const rolls = Number(row.balance_rolls) || 0;
   if (filter === 'inactive_stock')

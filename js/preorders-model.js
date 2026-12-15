@@ -29,7 +29,8 @@ export function filterCatalog(rows, filters, cart) {
         r.is_active &&
         (!filters.main || r.main_category === filters.main) &&
         (!filters.sub || r.sub_category === filters.sub) &&
-        (!filters.available || r.balance_rolls > 0) &&
+        // A search always reaches out-of-stock materials; only browsing hides them.
+        (!filters.available || r.balance_rolls > 0 || words.length > 0) &&
         (!filters.selected || cart[r.id] > 0) &&
         (!filters.pending || r.pending_rolls > 0) &&
         words.every((word) =>

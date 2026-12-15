@@ -22,6 +22,13 @@ test('cart accepts Arabic integers but rejects negative, fractional, huge or mal
   ];
   assert.equal(filterCatalog(rows, { search: 'ابيض قطن', available: true }, {}).length, 1);
   assert.equal(filterCatalog(rows, { selected: true }, {}).length, 0);
+  const stock = [
+    { id: item, is_active: true, item_name: 'قطن', balance_rolls: 2 },
+    { id: item2, is_active: true, item_name: 'قطن', balance_rolls: 0 },
+  ];
+  assert.equal(filterCatalog(stock, { available: true }, {}).length, 1);
+  assert.equal(filterCatalog(stock, { available: false }, {}).length, 2);
+  assert.equal(filterCatalog(stock, { available: true, search: 'قطن' }, {}).length, 2);
 });
 test('checkout is atomic, idempotent, caller-owned and preserves administrator-only writes', async () => {
   const db = new PGlite();

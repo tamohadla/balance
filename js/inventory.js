@@ -18,7 +18,7 @@ import {
 import { canManage, canManagePage, canAccessPage, allowed, explicitPages } from './permissions.js';
 import { openImageViewer } from './image-viewer.js';
 import { readStock, readItemMoves } from './inventory-data.js';
-import { STOCK_FILTERS } from './inventory-model.js';
+import { STOCK_FILTERS, stockFilterNeedsEmpty } from './inventory-model.js';
 import { requireAccess } from './auth-guard.js';
 const access = await requireAccess();
 const canWrite = explicitPages(access.member)
@@ -88,6 +88,12 @@ let allRows = [];
 const stockFilter = $('stockFilter');
 const initialFilter = initialParams.get('filter');
 stockFilter.value = STOCK_FILTERS.includes(initialFilter) ? initialFilter : 'all';
+// Out-of-stock materials stay hidden by default; the toggle shows them again.
+const inStockOnly = $('inStockOnly');
+function setInStockOnly(on) {
+  inStockOnly.setAttribute('aria-pressed', String(on));
+}
+setInStockOnly(initialParams.get('instock') !== '0' && !stockFilterNeedsEmpty(stockFilter.value));
 let preordersByItem = new Map();
 let preorderDetailsByItem = new Map();
 
@@ -155,6 +161,7 @@ function currentFilters() {
     unit: $('stockUnit').value,
     item: new URL(location.href).searchParams.get('item'),
     quickFilter: stockFilter.value,
+    inStock: inStockOnly.getAttribute('aria-pressed') === 'true',
     threshold: lowStockThreshold,
   };
 }
@@ -346,6 +353,12 @@ $('search').addEventListener('input', () => {
   searchTimer = setTimeout(applyFiltersAndRender, 200);
 });
 $('preset').addEventListener('change', applyFiltersAndRender);
+inStockOnly.addEventListener('click', () => {
+  const on = inStockOnly.getAttribute('aria-pressed') !== 'true';
+  setInStockOnly(on);
+  if (on && stockFilterNeedsEmpty(stockFilter.value)) stockFilter.value = 'all';
+  applyFiltersAndRender();
+});
 $('scope').addEventListener('change', () => {
   if ($('scope').value === 'active' && stockFilter.value === 'inactive_stock')
     stockFilter.value = 'all';
@@ -370,6 +383,7 @@ subGroups.addEventListener('click', (event) => {
 
 stockFilter.addEventListener('change', () => {
   if (stockFilter.value === 'inactive_stock') $('scope').value = 'inactive';
+  if (stockFilterNeedsEmpty(stockFilter.value)) setInStockOnly(false);
   applyFiltersAndRender();
 });
 
@@ -392,6 +406,7 @@ $('btnClearFilters').addEventListener('click', () => {
   selectedSub = '';
   buildSubGroups();
   stockFilter.value = 'all';
+  setInStockOnly(true);
   lowStockThreshold = 10;
   $('stockThreshold').value = 10;
   applyFiltersAndRender();
