@@ -1,4 +1,4 @@
-import { cairoDay, formatMoney, formatNumber } from './core/format.js';
+import { cairoDay, formatDate, formatMoney, formatNumber } from './core/format.js';
 import {
   invoiceCards,
   invoiceWorkspace,
@@ -39,6 +39,12 @@ import {
   voidForm,
 } from './finance-account.js';
 import { salesBreakdown } from './finance-ledger-model.js';
+import {
+  OPEN_ORDER_STATES,
+  averageSalePrices,
+  estimateOpenOrders,
+  openOrdersPanel,
+} from './finance-open-orders.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabase-client.js';
 import { waitForImages, downloadBlob } from './ui/image-export.js';
@@ -118,6 +124,8 @@ let receipts = [];
 let seasons = [];
 let invoiceSeasons = new Map();
 let allocations = new Map();
+// null when this account cannot read orders; { error } when loading failed.
+let openOrders = null;
 let seasonsReady = false;
 // Approved invoice postings and the chart, for goods versus charges and discounts.
 let salesLines = [];
@@ -313,6 +321,84 @@ async function loadAccount() {
   }
 }
 
+async function itemsFor(ids) {
+  const found = new Map();
+  for (let start = 0; start < ids.length; start += 150) {
+    const rows = await readAllRows(() =>
+      supabase
+        .from('items')
+        .select('id,item_name,color_code,color_name,unit_type')
+        .in('id', ids.slice(start, start + 150))
+        .order('id'),
+    );
+    for (const row of rows) found.set(String(row.id), row);
+  }
+  return found;
+}
+
+// Open orders are estimated from each item's average price on approved sale invoices.
+async function loadOpenOrders() {
+  if (!canAccessPage(member, 'orders.html')) return null;
+  try {
+    const orders = await readAllRows(() =>
+      supabase
+        .from('customer_orders')
+        .select('id,created_at,status,note,customer_order_lines(item_id,qty_rolls)')
+        .eq('customer_id', customerId)
+        .or(`status.is.null,status.in.(${OPEN_ORDER_STATES.join(',')})`)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false }),
+    );
+    const ids = [
+      ...new Set(
+        orders.flatMap((order) =>
+          (order.customer_order_lines || []).map((line) => String(line.item_id)),
+        ),
+      ),
+    ];
+    const [items, priced] = await Promise.all([
+      itemsFor(ids),
+      Promise.all(
+        ids.map((id) =>
+          readAllRows(() =>
+            supabase
+              .from('finance_sales_invoices')
+              .select('id,approved_at,is_return,lines')
+              .not('approved_at', 'is', null)
+              .eq('is_return', false)
+              .contains('lines', [{ item_id: id }])
+              .order('id'),
+          ),
+        ),
+      ),
+    ]);
+    const unique = new Map(priced.flat().map((invoice) => [invoice.id, invoice]));
+    return estimateOpenOrders(orders, averageSalePrices([...unique.values()]), items);
+  } catch (error) {
+    return { error };
+  }
+}
+
+function renderOpenOrders() {
+  const target = content.querySelector('#finance-open-orders');
+  if (!target) return;
+  const stat = content.querySelector('#finance-open-orders-stat');
+  if (openOrders?.error) {
+    target.innerHTML = `<p class="stock-message error">${esc(errorText(openOrders.error))}</p>`;
+    stat.textContent = '—';
+    return;
+  }
+  target.innerHTML = openOrdersPanel(openOrders, {
+    money,
+    number: quantity,
+    formatDate: (value) => formatDate(value),
+    orderLink: (id) => `orders.html?id=${encodeURIComponent(id)}`,
+  });
+  stat.textContent = openOrders.orders.length
+    ? `${money(openOrders.estimate)} · ${formatNumber(openOrders.orders.length, 0)} طلب`
+    : 'لا يوجد';
+}
+
 async function load() {
   if (customerPage && !customerId) {
     const [directory, sales] = await Promise.all([
@@ -346,6 +432,9 @@ async function load() {
       ),
       loadAccount(),
       loadBreakdown(),
+      loadOpenOrders().then((result) => {
+        openOrders = result;
+      }),
     ]);
     [ledger, receipts] = account;
   } else {
@@ -802,6 +891,7 @@ function render() {
       <button type="button" class="secondary" data-profile-tab="statement" aria-controls="finance-statement-panel" aria-pressed="false">كشف الحساب</button>
       <button type="button" class="secondary" data-profile-tab="receipts" aria-controls="finance-receipts-panel" aria-pressed="false">سندات القبض</button>
       <button type="button" class="secondary" data-profile-tab="seasons" aria-controls="finance-seasons-panel" aria-pressed="false">المواسم</button>
+      ${openOrders ? '<button type="button" class="secondary" data-profile-tab="orders" aria-controls="finance-orders-panel" aria-pressed="false">طلبات قيد التنفيذ</button>' : ''}
     </nav>
     <div id="finance-overview" data-profile-panel="overview">
       <div class="review-stats finance-profile-stats">
@@ -814,6 +904,12 @@ function render() {
         <div><span class="helper">المرتجعات</span><strong data-period-total="returns"></strong></div>
         <div><span class="helper">آخر فاتورة بيع</span><strong id="finance-last-sale" dir="ltr"></strong>
           <button type="button" class="secondary" id="finance-last-sale-link" hidden>عرض آخر فاتورة</button></div>
+        ${
+          openOrders
+            ? `<div><span class="helper">طلبات قيد التنفيذ (تقديري)</span><strong id="finance-open-orders-stat"></strong>
+          <button type="button" class="secondary" data-profile-tab-link="orders">عرض الطلبات</button></div>`
+            : ''
+        }
       </div>
       <section class="entry-panel">
         <h2>تفصيل المبيعات</h2>
@@ -843,7 +939,16 @@ function render() {
         ${canRecord ? '<button type="button" class="secondary" data-account-action="season">بدء موسم جديد</button>' : ''}
       </div>
       <div id="finance-seasons"></div>
+    </section>
+    ${
+      openOrders
+        ? `<section class="entry-panel" id="finance-orders-panel" data-profile-panel="orders" hidden>
+      <h2>طلبات قيد التنفيذ</h2>
+      <p class="helper">طلبات العميل في قسم الطلبات التي لم تُنفَّذ بعد (مسودة، مؤكد، بانتظار تسجيل المبيعات). لا تتبع الفترة المختارة.</p>
+      <div id="finance-open-orders"></div>
     </section>`
+        : ''
+    }`
         : ''
     }
     <section class="entry-panel" id="finance-invoice-panel" data-profile-panel="invoices" ${profile ? 'hidden' : ''}>
@@ -872,6 +977,7 @@ function render() {
       <div id="finance-results"></div>
       <div class="finance-actions"><button type="button" class="secondary" id="finance-more">إظهار المزيد</button></div>
     </section>`;
+  if (openOrders) renderOpenOrders();
   refreshList();
 }
 
@@ -1359,6 +1465,12 @@ content.addEventListener('click', async (event) => {
       choice.setAttribute('aria-pressed', String(choice === button));
     }
     renderCustomerList();
+    return;
+  }
+  if (button.dataset.profileTabLink) {
+    content
+      .querySelector(`[data-profile-tab="${CSS.escape(button.dataset.profileTabLink)}"]`)
+      ?.click();
     return;
   }
   if (button.dataset.profileTab) {
