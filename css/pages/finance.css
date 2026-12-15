@@ -1026,3 +1026,33 @@ html[data-auth-pending] body > :not(#authGate) {
   padding: 0.25rem 0.6rem;
   font-size: var(--ui-font-sm, 13px);
 }
+
+.finance-journal-modes {
+  margin: 1rem 0 0;
+}
+
+.finance-journal-new td {
+  background: #eef7f5;
+  vertical-align: top;
+}
+
+#finance-content .finance-journal-new input,
+#finance-content .finance-journal-new select {
+  width: 100%;
+  min-width: 7rem;
+}
+
+#finance-content .finance-journal-new [name='row-customer'],
+#finance-content .finance-journal-new [name='row-account'],
+#finance-content .finance-journal-new [name='row-note'] {
+  min-width: 12rem;
+}
+
+.finance-journal-table:has(#journal-row) {
+  min-width: 1150px;
+}
+
+.finance-journal-note {
+  display: grid;
+  gap: 0.35rem;
+}
