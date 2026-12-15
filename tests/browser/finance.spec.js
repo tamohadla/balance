@@ -823,3 +823,90 @@ test('repricing opens all deliveries with old prices and one discount', async ({
   await expect(dialog.getByRole('button', { name: 'اعتماد مالي' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'حفظ مسودة' })).toHaveCount(0);
 });
+
+test('the finance home summarises sales, receipts, debt aging, seasons and cheques', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-15T10:00:00Z'));
+  await mockBackend(page, {
+    role: 'assistant',
+    permissions: { finance_customers: 'read' },
+    tableRows: {
+      business_contacts: [customer],
+      finance_sales_register: [
+        { ...invoice, status: 'approved', approved_at: 'x', total: 1000, issue_date: '2026-12-02' },
+        {
+          ...invoice,
+          id: 'old',
+          status: 'approved',
+          approved_at: 'x',
+          total: 400,
+          issue_date: '2026-08-01',
+        },
+        { ...invoice, id: 'draft', status: 'priced', priced_total: 250, issue_date: '2026-12-05' },
+      ],
+      finance_receipts: [
+        {
+          id: 'r1',
+          party_id: customer.id,
+          number: 1,
+          receipt_date: '2026-12-15',
+          method: 'cash',
+          amount: 300,
+        },
+        {
+          id: 'r2',
+          party_id: customer.id,
+          number: 2,
+          receipt_date: '2026-12-10',
+          method: 'cheque',
+          amount: 200,
+          bank: 'بنك تجريبي',
+          due_date: '2026-12-18',
+        },
+      ],
+      finance_customer_balances: [
+        { party_id: customer.id, balance: 900, last_receipt: '2026-12-15' },
+      ],
+      finance_customer_ledger: [
+        { party_id: customer.id, entry_date: '2026-08-01', amount: 400 },
+        { party_id: customer.id, entry_date: '2026-12-02', amount: 1000 },
+        { party_id: customer.id, entry_date: '2026-12-10', amount: -200 },
+        { party_id: customer.id, entry_date: '2026-12-15', amount: -300 },
+      ],
+      finance_season_summary: [
+        {
+          id: 's1',
+          party_id: customer.id,
+          name: 'شتوي 26',
+          starts_on: '2026-09-01',
+          sales: 1000,
+          paid: 500,
+          balance: 500,
+          draft_count: 1,
+          estimate: 250,
+        },
+      ],
+    },
+  });
+  await page.goto('/finance-home.html');
+  await expect(page.getByRole('heading', { name: 'ملخص الحسابات', level: 1 })).toBeVisible();
+  const stats = page.locator('.finance-home-stats');
+  await expect(stats).toContainText('1,000.00 ج.م');
+  await expect(stats).toContainText('500.00 ج.م');
+  await expect(stats).toContainText('900.00 ج.م');
+  // 500 paid settles the August invoice and 100 of December's.
+  await expect(page.locator('[data-bucket="current"]')).toContainText('900.00 ج.م');
+  await expect(page.locator('[data-bucket="older"]')).toContainText('0.00 ج.م');
+  await expect(page.locator('.finance-home-alerts')).toContainText(
+    '1 فاتورة مسعّرة بانتظار الاعتماد',
+  );
+  await expect(page.locator('#home-seasons-title + .finance-table')).toContainText('مبيعات جارية');
+  await expect(page.locator('#home-cheques')).toContainText('بنك تجريبي');
+  await expect(page.getByRole('link', { name: 'تسجيل دفعة من صفحة العميل' })).toHaveCount(0);
+  await page.getByLabel('الفترة').selectOption('last-month');
+  await expect(stats).toContainText('0 سند');
+  await expect(page.locator('#finance-section-nav [aria-current="page"]')).toHaveText(
+    'ملخص الحسابات',
+  );
+});

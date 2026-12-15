@@ -207,6 +207,11 @@ function legacyCanAccessPage(member, page) {
   return !!PAGE_SECTIONS[page] && canView(member, PAGE_SECTIONS[page]);
 }
 export function canAccessPage(member, page) {
+  if (page.split('?')[0] === 'finance-home.html')
+    return (
+      canAccessPage(member, 'finance-customers.html') ||
+      canAccessPage(member, 'finance-invoices.html')
+    );
   if (!explicitPages(member)) return legacyCanAccessPage(member, page);
   if (!member.is_active) return false;
   const name = page.split('?')[0];

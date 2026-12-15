@@ -698,8 +698,8 @@ function renderCustomerList() {
 function render() {
   if (!customerPage) {
     content.innerHTML = invoiceWorkspace(states);
-    if (params.get('status') === 'pricing')
-      content.querySelector('[name="status"]').value = 'pricing';
+    if (Object.hasOwn(states, params.get('status')))
+      content.querySelector('[name="status"]').value = params.get('status');
     refreshList();
     return;
   }
@@ -1847,6 +1847,9 @@ if (!customerPage) {
     await load();
     render();
     showStatus('');
+    // Links from the finance home page open a tab directly, e.g. #receipts.
+    if (customerId && location.hash)
+      content.querySelector(`[data-profile-tab="${CSS.escape(location.hash.slice(1))}"]`)?.click();
   } catch (error) {
     showStatus(errorText(error), true);
   }
