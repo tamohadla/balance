@@ -530,6 +530,64 @@ test('customer account viewers see the statement without recording actions', asy
   await page.getByRole('button', { name: 'سندات القبض' }).click();
   await expect(page.locator('#finance-receipts')).toContainText('تحويل بنكي');
   await expect(page.locator('[data-void-receipt]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'طلبات قيد التنفيذ' })).toHaveCount(0);
+});
+
+test('estimates the customer orders that are not executed yet', async ({ page }) => {
+  const line = (quantity, rolls, price) => ({
+    id: `line-${price}`,
+    item_id: item.id,
+    quantity,
+    rolls,
+    price,
+    amount: quantity * price,
+  });
+  await mockBackend(page, {
+    tableRows: {
+      business_contacts: [customer],
+      customer_orders: [
+        {
+          id: 'order-aaaa-1',
+          created_at: '2026-12-10T09:00:00Z',
+          status: 'confirmed',
+          note: 'تسليم الأسبوع القادم',
+          customer_order_lines: [{ item_id: item.id, qty_rolls: 4 }],
+        },
+        {
+          id: 'order-bbbb-2',
+          created_at: '2026-12-12T09:00:00Z',
+          status: null,
+          customer_order_lines: [{ item_id: item.id, qty_rolls: 1 }],
+        },
+        {
+          id: 'order-done-3',
+          created_at: '2026-12-01T09:00:00Z',
+          status: 'executed',
+          customer_order_lines: [{ item_id: item.id, qty_rolls: 50 }],
+        },
+      ],
+      finance_sales_invoices: [
+        { id: 'inv-1', approved_at: '2026-11-01', is_return: false, lines: [line(40, 2, 10)] },
+        { id: 'inv-2', approved_at: '2026-11-05', is_return: false, lines: [line(60, 2, 15)] },
+        { id: 'ret-1', approved_at: '2026-11-06', is_return: true, lines: [line(5, 1, 1)] },
+      ],
+    },
+  });
+  await page.goto('/finance-customers.html?customer=' + customer.id);
+  // Average price (400 + 900) / 100 = 13 per kg, 25 kg per roll: 5 rolls ≈ 1,625.
+  await expect(page.locator('#finance-open-orders-stat')).toHaveText('1,625.00 ج.م · 2 طلب');
+  await page.getByRole('button', { name: 'عرض الطلبات' }).click();
+  const panel = page.locator('#finance-orders-panel');
+  await expect(panel).toBeVisible();
+  await expect(panel.locator('[data-open-order]')).toHaveCount(2);
+  await expect(panel.locator('[data-open-orders-total]')).toHaveText('1,625.00 ج.م');
+  const confirmed = panel.locator('[data-open-order="order-aaaa-1"]');
+  await expect(confirmed).toContainText('مؤكد');
+  await expect(confirmed).toContainText('13.00 ج.م / كغ');
+  await expect(confirmed).toContainText('1,300.00 ج.م');
+  await expect(panel.locator('[data-open-order="order-bbbb-2"]')).toContainText('مسودة');
+  await expect(panel).not.toContainText('ORDER-DO');
+  await expect(confirmed.getByRole('link')).toHaveAttribute('href', 'orders.html?id=order-aaaa-1');
 });
 
 test('splits the customer account into seasons', async ({ page }) => {
