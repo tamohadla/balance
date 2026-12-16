@@ -139,6 +139,31 @@
   flex-wrap: wrap;
   flex-shrink: 0;
 }
+.group-title {
+  flex: 1;
+  min-width: 0;
+}
+.move-buttons {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.groups-shell .move-group {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--ui-line);
+  border-radius: var(--ui-radius-xl);
+  background: var(--ui-surface);
+  color: #34505b;
+  font: 600 16px system-ui;
+  line-height: 1;
+  cursor: pointer;
+}
+.groups-shell .move-group:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
 .group-badge {
   display: inline-block;
   padding: 3px 8px;

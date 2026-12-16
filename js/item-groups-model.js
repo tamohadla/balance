@@ -1,3 +1,4 @@
+import { compareMain, compareSub } from './group-order-model.js';
 export function materialGroups(items) {
   const mains = new Map();
   for (const item of items) {
@@ -10,12 +11,10 @@ export function materialGroups(items) {
     group.subs.get(sub).items.push(item);
   }
   return [...mains.values()]
-    .sort((a, b) => String(a.main || '').localeCompare(String(b.main || ''), 'ar'))
+    .sort((a, b) => compareMain(a.main, b.main))
     .map((g) => ({
       ...g,
-      subs: [...g.subs.values()].sort((a, b) =>
-        String(a.sub || '').localeCompare(String(b.sub || ''), 'ar'),
-      ),
+      subs: [...g.subs.values()].sort((a, b) => compareSub(a.sub, b.sub, g.main)),
     }));
 }
 export function groupCounts(items) {

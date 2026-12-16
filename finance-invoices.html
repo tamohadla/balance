@@ -4,17 +4,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>الفواتير المالية | BALANCE</title>
-    <link rel="stylesheet" href="css/auth.css?v=2026-12-15g" />
-    <link rel="stylesheet" href="css/base.css?v=2026-12-15g" />
-    <link rel="stylesheet" href="css/components.css?v=2026-12-15g" />
-    <link rel="stylesheet" href="css/tokens.css?v=2026-12-15g" />
-    <link rel="stylesheet" href="css/layout.css?v=2026-12-15g" />
+    <link rel="stylesheet" href="css/auth.css?v=2026-12-16a" />
+    <link rel="stylesheet" href="css/base.css?v=2026-12-16a" />
+    <link rel="stylesheet" href="css/components.css?v=2026-12-16a" />
+    <link rel="stylesheet" href="css/tokens.css?v=2026-12-16a" />
+    <link rel="stylesheet" href="css/layout.css?v=2026-12-16a" />
     <link
       rel="stylesheet"
-      href="css/desktop.css?v=2026-12-15g"
+      href="css/desktop.css?v=2026-12-16a"
       media="screen and (min-width: 1200px)"
     />
-    <link rel="stylesheet" href="css/common.css?v=2026-12-15g" />
+    <link rel="stylesheet" href="css/common.css?v=2026-12-16a" />
     <!-- font-preload:start -->
     <link
       rel="preload"
@@ -65,10 +65,10 @@
       media="screen and (min-width: 1200px)"
     />
     <!-- font-preload:end -->
-    <link rel="stylesheet" href="css/pages/stock-entries.css?v=2026-12-15g" />
-    <link rel="stylesheet" href="css/pages/finance.css?v=2026-12-15g" />
-    <link rel="stylesheet" href="css/components/finance-section-nav.css?v=2026-12-15g" />
-    <link rel="stylesheet" href="css/pages/finance-invoice-list.css?v=2026-12-15g" />
+    <link rel="stylesheet" href="css/pages/stock-entries.css?v=2026-12-16a" />
+    <link rel="stylesheet" href="css/pages/finance.css?v=2026-12-16a" />
+    <link rel="stylesheet" href="css/components/finance-section-nav.css?v=2026-12-16a" />
+    <link rel="stylesheet" href="css/pages/finance-invoice-list.css?v=2026-12-16a" />
   </head>
   <body class="stock-page ui-page" data-finance-page="finance-invoices">
     <div id="authGate" role="status">
@@ -96,83 +96,87 @@
     <script type="importmap">
       {
         "imports": {
-          "./js/accountant-invoice-number.js": "./js/accountant-invoice-number.js?v=2026-12-15g",
-          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-15g",
-          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-15g",
-          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-15g",
-          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-15g",
-          "./js/core/format.js": "./js/core/format.js?v=2026-12-15g",
-          "./js/core/pagination.js": "./js/core/pagination.js?v=2026-12-15g",
-          "./js/core/text-utils.js": "./js/core/text-utils.js?v=2026-12-15g",
-          "./js/finance-account.js": "./js/finance-account.js?v=2026-12-15g",
-          "./js/finance-customers-view.js": "./js/finance-customers-view.js?v=2026-12-15g",
-          "./js/finance-invoice-list.js": "./js/finance-invoice-list.js?v=2026-12-15g",
-          "./js/finance-invoice-pdf.js": "./js/finance-invoice-pdf.js?v=2026-12-15g",
-          "./js/finance-ledger-model.js": "./js/finance-ledger-model.js?v=2026-12-15g",
-          "./js/finance-open-orders.js": "./js/finance-open-orders.js?v=2026-12-15g",
-          "./js/finance-section-nav.js": "./js/finance-section-nav.js?v=2026-12-15g",
-          "./js/finance.js": "./js/finance.js?v=2026-12-15g",
-          "./js/image-cache.js": "./js/image-cache.js?v=2026-12-15g",
-          "./js/image-thumbnails.js": "./js/image-thumbnails.js?v=2026-12-15g",
-          "./js/image-variants.js": "./js/image-variants.js?v=2026-12-15g",
-          "./js/image-viewer.js": "./js/image-viewer.js?v=2026-12-15g",
-          "./js/inventory-model.js": "./js/inventory-model.js?v=2026-12-15g",
-          "./js/inventory/model.js": "./js/inventory/model.js?v=2026-12-15g",
-          "./js/invoice-catalog.js": "./js/invoice-catalog.js?v=2026-12-15g",
-          "./js/orders-model.js": "./js/orders-model.js?v=2026-12-15g",
-          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-15g",
-          "./js/permission-ui.js": "./js/permission-ui.js?v=2026-12-15g",
-          "./js/permissions.js": "./js/permissions.js?v=2026-12-15g",
-          "./js/purchase-sort.js": "./js/purchase-sort.js?v=2026-12-15g",
-          "./js/sale-reference.js": "./js/sale-reference.js?v=2026-12-15g",
-          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-15g",
-          "./js/shared.js": "./js/shared.js?v=2026-12-15g",
-          "./js/site-header.js": "./js/site-header.js?v=2026-12-15g",
-          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-15g",
-          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-15g",
-          "./js/ui/image-export.js": "./js/ui/image-export.js?v=2026-12-15g",
-          "./js/ui/latin-digits.js": "./js/ui/latin-digits.js?v=2026-12-15g",
-          "./js/ui/script-loader.js": "./js/ui/script-loader.js?v=2026-12-15g"
+          "./js/accountant-invoice-number.js": "./js/accountant-invoice-number.js?v=2026-12-16a",
+          "./js/auth-core.js": "./js/auth-core.js?v=2026-12-16a",
+          "./js/auth-guard.js": "./js/auth-guard.js?v=2026-12-16a",
+          "./js/auth-storage.js": "./js/auth-storage.js?v=2026-12-16a",
+          "./js/check-limiter.js": "./js/check-limiter.js?v=2026-12-16a",
+          "./js/core/format.js": "./js/core/format.js?v=2026-12-16a",
+          "./js/core/pagination.js": "./js/core/pagination.js?v=2026-12-16a",
+          "./js/core/text-utils.js": "./js/core/text-utils.js?v=2026-12-16a",
+          "./js/finance-account.js": "./js/finance-account.js?v=2026-12-16a",
+          "./js/finance-customers-view.js": "./js/finance-customers-view.js?v=2026-12-16a",
+          "./js/finance-invoice-list.js": "./js/finance-invoice-list.js?v=2026-12-16a",
+          "./js/finance-invoice-pdf.js": "./js/finance-invoice-pdf.js?v=2026-12-16a",
+          "./js/finance-ledger-model.js": "./js/finance-ledger-model.js?v=2026-12-16a",
+          "./js/finance-open-orders.js": "./js/finance-open-orders.js?v=2026-12-16a",
+          "./js/finance-section-nav.js": "./js/finance-section-nav.js?v=2026-12-16a",
+          "./js/finance.js": "./js/finance.js?v=2026-12-16a",
+          "./js/group-order-model.js": "./js/group-order-model.js?v=2026-12-16a",
+          "./js/group-order.js": "./js/group-order.js?v=2026-12-16a",
+          "./js/image-cache.js": "./js/image-cache.js?v=2026-12-16a",
+          "./js/image-thumbnails.js": "./js/image-thumbnails.js?v=2026-12-16a",
+          "./js/image-variants.js": "./js/image-variants.js?v=2026-12-16a",
+          "./js/image-viewer.js": "./js/image-viewer.js?v=2026-12-16a",
+          "./js/inventory-model.js": "./js/inventory-model.js?v=2026-12-16a",
+          "./js/inventory/model.js": "./js/inventory/model.js?v=2026-12-16a",
+          "./js/invoice-catalog.js": "./js/invoice-catalog.js?v=2026-12-16a",
+          "./js/orders-model.js": "./js/orders-model.js?v=2026-12-16a",
+          "./js/page-catalog.js": "./js/page-catalog.js?v=2026-12-16a",
+          "./js/permission-ui.js": "./js/permission-ui.js?v=2026-12-16a",
+          "./js/permissions.js": "./js/permissions.js?v=2026-12-16a",
+          "./js/purchase-sort.js": "./js/purchase-sort.js?v=2026-12-16a",
+          "./js/sale-reference.js": "./js/sale-reference.js?v=2026-12-16a",
+          "./js/session-ui.js": "./js/session-ui.js?v=2026-12-16a",
+          "./js/shared.js": "./js/shared.js?v=2026-12-16a",
+          "./js/site-header.js": "./js/site-header.js?v=2026-12-16a",
+          "./js/supabase-client.js": "./js/supabase-client.js?v=2026-12-16a",
+          "./js/supabase-raw.js": "./js/supabase-raw.js?v=2026-12-16a",
+          "./js/ui/image-export.js": "./js/ui/image-export.js?v=2026-12-16a",
+          "./js/ui/latin-digits.js": "./js/ui/latin-digits.js?v=2026-12-16a",
+          "./js/ui/script-loader.js": "./js/ui/script-loader.js?v=2026-12-16a"
         }
       }
     </script>
     <!-- module-preload:start -->
-    <link rel="modulepreload" href="./js/accountant-invoice-number.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/auth-core.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/auth-guard.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/auth-storage.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/check-limiter.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/core/format.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/core/pagination.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/core/text-utils.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/finance-account.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/finance-customers-view.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/finance-invoice-list.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/finance-ledger-model.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/finance-open-orders.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/image-cache.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/image-thumbnails.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/image-variants.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/image-viewer.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/inventory-model.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/inventory/model.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/invoice-catalog.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/orders-model.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/page-catalog.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/permission-ui.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/permissions.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/purchase-sort.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/sale-reference.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/shared.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/site-header.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/supabase-client.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/supabase-raw.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/ui/image-export.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/ui/latin-digits.js?v=2026-12-15g" />
-    <link rel="modulepreload" href="./js/ui/script-loader.js?v=2026-12-15g" />
+    <link rel="modulepreload" href="./js/accountant-invoice-number.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/auth-core.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/auth-guard.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/auth-storage.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/check-limiter.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/core/format.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/core/pagination.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/core/text-utils.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/finance-account.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/finance-customers-view.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/finance-invoice-list.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/finance-ledger-model.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/finance-open-orders.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/group-order-model.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/group-order.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/image-cache.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/image-thumbnails.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/image-variants.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/image-viewer.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/inventory-model.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/inventory/model.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/invoice-catalog.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/orders-model.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/page-catalog.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/permission-ui.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/permissions.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/purchase-sort.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/sale-reference.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/shared.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/site-header.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/supabase-client.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/supabase-raw.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/ui/image-export.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/ui/latin-digits.js?v=2026-12-16a" />
+    <link rel="modulepreload" href="./js/ui/script-loader.js?v=2026-12-16a" />
     <!-- module-preload:end -->
-    <script type="module" src="js/finance-section-nav.js?v=2026-12-15g"></script>
-    <script type="module" src="js/session-ui.js?v=2026-12-15g"></script>
-    <script type="module" src="js/finance.js?v=2026-12-15g"></script>
+    <script type="module" src="js/finance-section-nav.js?v=2026-12-16a"></script>
+    <script type="module" src="js/session-ui.js?v=2026-12-16a"></script>
+    <script type="module" src="js/finance.js?v=2026-12-16a"></script>
   </body>
 </html>

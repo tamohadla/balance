@@ -26,6 +26,9 @@ import {
 import { datalistOptions, categoryOptions, itemRowsHtml } from './items/view.js';
 import { createItemsService } from './items/service.js';
 import { createItemEditor } from './items/editor.js';
+import { loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 
 const itemsService = createItemsService(supabase, readAllRows);
 

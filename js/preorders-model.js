@@ -1,5 +1,6 @@
 import { comparePurchases } from './purchase-sort.js';
 import { normalizeSearch } from './orders-model.js';
+import { compareGroupRows } from './group-order-model.js';
 export function quantity(value) {
   const text = normalizeSearch(value);
   if (!/^\d+$/.test(text)) return null;
@@ -44,10 +45,11 @@ export function filterCatalog(rows, filters, cart) {
         return comparePurchases(a, b, filters.sort);
       if (filters.sort === 'stock')
         return b.balance_rolls - a.balance_rolls || String(a.id).localeCompare(String(b.id));
-      const fields =
-        filters.sort === 'name'
-          ? ['item_name', 'color_code', 'id']
-          : ['main_category', 'sub_category', 'item_name', 'color_code', 'id'];
+      if (filters.sort !== 'name') {
+        const groups = compareGroupRows(a, b);
+        if (groups) return groups;
+      }
+      const fields = ['item_name', 'color_code', 'id'];
       for (const key of fields) {
         const c = String(a[key] || '').localeCompare(String(b[key] || ''), 'ar', { numeric: true });
         if (c) return c;

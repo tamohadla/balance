@@ -31,6 +31,9 @@ import {
   sameLines,
   releaseOwnLines,
 } from './preorders-model.js';
+import { compareMain, compareSub, loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 const access = await requireAccess();
 // ?edit=<order id> opens an existing draft or confirmed order in the catalog, so lines can
 // be added, changed or removed like a new order, then saved over the order's lines.
@@ -136,7 +139,7 @@ function categories() {
   $('mainCategories').innerHTML =
     `<button data-main="" aria-pressed="${!filters.main}">كل المجموعات <small>${items.filter((i) => i.is_active).length}</small></button>` +
     [...counts]
-      .sort(([a], [b]) => a.localeCompare(b, 'ar'))
+      .sort(([a], [b]) => compareMain(a, b))
       .map(
         ([name, count]) =>
           `<button data-main="${esc(name)}" aria-pressed="${filters.main === name}">${esc(name)} <small>${count}</small></button>`,
@@ -149,7 +152,7 @@ function categories() {
         .map((i) => i.sub_category)
         .filter(Boolean),
     ),
-  ].sort((a, b) => a.localeCompare(b, 'ar'));
+  ].sort((a, b) => compareSub(a, b, filters.main || undefined));
   if (!subs.includes(filters.sub)) filters.sub = '';
   $('filterSub').innerHTML =
     '<option value="">كل الخامات</option>' +

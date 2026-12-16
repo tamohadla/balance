@@ -1,6 +1,7 @@
 import { DATE_LOCALE, formatNumber } from '../core/format.js';
 import { escapeHtml as esc, materialLabel } from '../core/text-utils.js';
 import { STATUS, statusOf, totalRolls } from '../orders-model.js';
+import { compareGroupRows } from '../group-order-model.js';
 const dateFormat = new Intl.DateTimeFormat(DATE_LOCALE, {
   day: 'numeric',
   month: 'short',
@@ -60,7 +61,9 @@ export function sortOrderLines(lines, items) {
       right = items.get(String(b.item_id));
     if (!left || !right)
       return Number(!left) - Number(!right) || String(a.id).localeCompare(String(b.id));
-    for (const field of ['main_category', 'sub_category', 'item_name', 'color_code']) {
+    const groups = compareGroupRows(left, right);
+    if (groups) return groups;
+    for (const field of ['item_name', 'color_code']) {
       const cmp = orderItemCollator.compare(
         String(left[field] ?? '').trim(),
         String(right[field] ?? '').trim(),

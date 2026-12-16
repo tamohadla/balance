@@ -15,6 +15,9 @@ import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { $, explainSupabaseError, getThumbnailImageUrl } from './shared.js';
 import { statusOf, filterOrders, transferOrder, SALES_PREFILL_KEY } from './orders-model.js';
+import { loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 
 const access = await requireAccess();
 const canWrite = canManagePage(access.member, 'orders.html');

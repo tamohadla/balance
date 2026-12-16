@@ -54,6 +54,9 @@ import { readAllRows } from './core/pagination.js';
 import { escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
 
 import { canAccessPage, canManage, canManagePage, allowed, explicitPages } from './permissions.js';
+import { loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 
 const { member } = await requireAccess();
 const writable = explicitPages(member)

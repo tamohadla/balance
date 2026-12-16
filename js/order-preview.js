@@ -3,6 +3,9 @@ import { createOrderService } from './orders/service.js';
 import { orderDetails, sortOrderLines } from './orders/views.js';
 import { getThumbnailImageUrl } from './shared.js';
 import { supabase } from './supabase-client.js';
+import { loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 
 await requireAccess();
 

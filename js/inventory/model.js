@@ -1,5 +1,6 @@
 import { comparePurchases } from '../purchase-sort.js';
 import { stockMatches } from '../inventory-model.js';
+import { compareGroupRows, compareMain, compareSub } from '../group-order-model.js';
 
 /** Return a new array; filtering/sorting must not mutate the loaded snapshot. */
 export function selectInventoryRows(rows, filters, materialLabel = () => '') {
@@ -40,16 +41,15 @@ export function selectInventoryRows(rows, filters, materialLabel = () => '') {
 }
 
 export function categoryOptions(rows, main = '') {
-  const values = (field, input) =>
-    [...new Set(input.map((row) => (row[field] || '').trim()).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'ar'),
-    );
+  const values = (field, input) => [
+    ...new Set(input.map((row) => (row[field] || '').trim()).filter(Boolean)),
+  ];
   return {
-    mains: values('main_category', rows),
+    mains: values('main_category', rows).sort(compareMain),
     subs: values(
       'sub_category',
       rows.filter((row) => !main || (row.main_category || '').trim() === main),
-    ),
+    ).sort((a, b) => compareSub(a, b, main || undefined)),
   };
 }
 
@@ -75,8 +75,7 @@ export function sortInventoryRows(input, preset) {
   if (preset === 'default') {
     rows.sort(
       (x, y) =>
-        byText(x.main_category, y.main_category) ||
-        byText(x.sub_category, y.sub_category) ||
+        compareGroupRows(x, y) ||
         byText(x.item_name, y.item_name) ||
         byText(x.color_code, y.color_code),
     );
@@ -86,8 +85,7 @@ export function sortInventoryRows(input, preset) {
   if (preset === 'most_qty_in_item') {
     rows.sort(
       (x, y) =>
-        byText(x.main_category, y.main_category) ||
-        byText(x.sub_category, y.sub_category) ||
+        compareGroupRows(x, y) ||
         byText(x.item_name, y.item_name) ||
         byNum(y.balance_main, x.balance_main) ||
         byText(x.color_code, y.color_code),
