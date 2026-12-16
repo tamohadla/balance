@@ -11,6 +11,9 @@ import { supabase } from './supabase-client.js';
 import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
 import { $, escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
+import { loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 
 const { member } = await requireAccess();
 const admin = member.role === 'admin';

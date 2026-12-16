@@ -46,3 +46,44 @@ test('subgroup updates always scope by parent; whole group updates do not scope 
     ['eq', 'sub_category', ''],
   ]);
 });
+test('stored group order wins over alphabetical order, new groups go last', async () => {
+  const { setGroupOrder, compareMain, compareGroupRows } =
+    await import('../js/group-order-model.js');
+  setGroupOrder([
+    { level: 'main', main_category: 'صيفي محلي', position: 1 },
+    { level: 'main', main_category: 'مستورد صيفي', position: 2 },
+    { level: 'main', main_category: 'شتوي محلي', position: 3 },
+    { level: 'sub', main_category: 'صيفي محلي', sub_category: 'قطن', position: 1 },
+    { level: 'sub', main_category: 'صيفي محلي', sub_category: 'بوليستر', position: 2 },
+    { level: 'sub', main_category: 'صيفي محلي', sub_category: '', position: 3 },
+  ]);
+  try {
+    assert.deepEqual(['شتوي محلي', 'جديد', 'مستورد صيفي', 'صيفي محلي'].sort(compareMain), [
+      'صيفي محلي',
+      'مستورد صيفي',
+      'شتوي محلي',
+      'جديد',
+    ]);
+    const rows = [
+      { main_category: 'صيفي محلي', sub_category: null, is_active: true },
+      { main_category: 'شتوي محلي', sub_category: 'صوف', is_active: true },
+      { main_category: 'صيفي محلي', sub_category: 'بوليستر', is_active: true },
+      { main_category: 'صيفي محلي', sub_category: 'قطن', is_active: true },
+    ];
+    const groups = materialGroups(rows);
+    assert.deepEqual(
+      groups.map((g) => g.main),
+      ['صيفي محلي', 'شتوي محلي'],
+    );
+    assert.deepEqual(
+      groups[0].subs.map((s) => s.sub),
+      ['قطن', 'بوليستر', null],
+    );
+    assert.deepEqual(
+      [...rows].sort(compareGroupRows).map((r) => r.sub_category),
+      ['قطن', 'بوليستر', null, 'صوف'],
+    );
+  } finally {
+    setGroupOrder([]);
+  }
+});

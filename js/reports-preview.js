@@ -4,6 +4,9 @@ import { renderReportCards, renderReportCardDetail } from './report-cards.js';
 import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
 import { requireAccess } from './auth-guard.js';
 import { allowed, canAccessPage } from './permissions.js';
+import { compareMain, compareSub, loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 let partyLabels = new Map();
 import { supabase } from './supabase-client.js';
 import { escapeHtml as esc, materialLabel } from './core/text-utils.js';
@@ -287,7 +290,7 @@ function fillOptions() {
     selectedParty = $('partyFilter').value;
   const categories = [
     ...new Set(reportOptions.categories.map((m) => m.main_category).filter(Boolean)),
-  ].sort((a, b) => a.localeCompare(b, 'ar'));
+  ].sort(compareMain);
   $('mainCategory').innerHTML =
     '<option value="">كل المجموعات</option>' +
     categories.map((x) => '<option value="' + safe(x) + '">' + safe(x) + '</option>').join('');
@@ -349,7 +352,7 @@ function fillSubs(wanted = '') {
         .map((m) => m.sub_category)
         .filter(Boolean),
     ),
-  ].sort((a, b) => a.localeCompare(b, 'ar'));
+  ].sort((a, b) => compareSub(a, b, cat || undefined));
   $('subCategory').innerHTML =
     '<option value="">كل الفروع</option>' +
     subs.map((x) => '<option value="' + safe(x) + '">' + safe(x) + '</option>').join('');

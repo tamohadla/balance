@@ -1,4 +1,5 @@
 import { cleanText, normalizeArabicDigits } from '../core/text-utils.js';
+import { compareGroupRows, compareMain, compareSub } from '../group-order-model.js';
 
 export const ITEM_FIELDS = [
   'main_category',
@@ -15,7 +16,9 @@ export function byText(a, b) {
 }
 
 export function compareItems(a, b) {
-  for (const field of ['main_category', 'sub_category', 'item_name', 'color_code']) {
+  const groups = compareGroupRows(a, b);
+  if (groups) return groups;
+  for (const field of ['item_name', 'color_code']) {
     const comparison = byText(a[field], b[field]);
     if (comparison) return comparison;
   }
@@ -31,7 +34,13 @@ export function distinctValues(items, field, { mainCategory = '', clean = false 
         .map((row) => (clean ? cleanText(row[field]) : row[field]))
         .filter(Boolean),
     ),
-  ].sort(byText);
+  ].sort(
+    field === 'main_category'
+      ? compareMain
+      : field === 'sub_category'
+        ? (a, b) => compareSub(a, b, selectedMain || undefined)
+        : byText,
+  );
 }
 
 export function filterItems(

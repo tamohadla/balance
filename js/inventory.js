@@ -20,6 +20,9 @@ import { openImageViewer } from './image-viewer.js';
 import { readStock, readItemMoves } from './inventory-data.js';
 import { STOCK_FILTERS, stockFilterNeedsEmpty } from './inventory-model.js';
 import { requireAccess } from './auth-guard.js';
+import { loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 const access = await requireAccess();
 const canWrite = explicitPages(access.member)
   ? canManagePage(access.member, 'inventory.html')

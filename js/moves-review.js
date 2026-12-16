@@ -8,6 +8,9 @@ import { requireAccess } from './auth-guard.js';
 import { escapeHtml as esc, materialLabel, unitLabel, getThumbnailImageUrl } from './shared.js';
 import { allRows, changeEntry, entryError, quantities } from './stock-entries.js';
 import { bindOriginalPicker } from './stock-entry/original-picker.js';
+import { loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 const $ = (id) => document.getElementById(id),
   type = document.body.dataset.moveType,
   { member } = await requireAccess(),

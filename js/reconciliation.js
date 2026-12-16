@@ -22,6 +22,9 @@ import {
   explainSupabaseError,
 } from './shared.js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './supabase-client.js';
+import { compareMain, compareSub, loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 
 const access = await requireAccess();
 const canWrite = canManagePage(access.member, 'reconciliation.html');
@@ -61,8 +64,8 @@ function updateGroups() {
   ]) {
     const select = $(id),
       value = select.value;
-    const values = [...new Set(stateRows.map((r) => r.item[field]).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'ar'),
+    const values = [...new Set(stateRows.map((r) => r.item[field]).filter(Boolean))].sort(
+      field === 'main_category' ? compareMain : (a, b) => compareSub(a, b),
     );
     select.innerHTML =
       '<option value="">' +

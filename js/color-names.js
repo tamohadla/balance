@@ -7,6 +7,9 @@ import {
   getThumbnailImageUrl,
   explainSupabaseError,
 } from './shared.js';
+import { compareMain, loadGroupOrder } from './group-order.js';
+// Group lists follow the order set on the item groups page.
+await loadGroupOrder();
 
 const msg = $('msg');
 const tbody = $('tbody');
@@ -123,7 +126,7 @@ async function loadMainGroups() {
   const groups = Array.from(
     new Set((data || []).map((r) => norm(r.main_category)).filter(Boolean)),
   );
-  groups.sort((a, b) => a.localeCompare(b, 'ar'));
+  groups.sort(compareMain);
 
   mainGroupSel.innerHTML = groups
     .map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`)
