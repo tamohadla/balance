@@ -1,8 +1,4 @@
-import { canvasToBlob, imageExportScale } from './ui/image-export.js';
-import { createScriptLoader, HTML2CANVAS_INTEGRITY } from './ui/script-loader.js';
-
-const loadScript = createScriptLoader();
-const a4 = [595.28, 841.89];
+import { createA4Pdf } from './ui/a4-pdf.js';
 
 function paginate(sheet, stage) {
   const table = sheet.querySelector('.finance-table');
@@ -50,23 +46,8 @@ function paginate(sheet, stage) {
 }
 
 export async function exportInvoicePdf(sheet, title) {
-  const [render, { PDFDocument }] = await Promise.all([
-    loadScript({
-      src: new URL('../vendor/html2canvas-1.4.1.min.js', import.meta.url).href,
-      integrity: HTML2CANVAS_INTEGRITY,
-      globalName: 'html2canvas',
-      validate: (renderer) => typeof renderer === 'function',
-    }),
-    loadScript({
-      src: new URL('../vendor/pdf-lib-1.17.1.min.js', import.meta.url).href,
-      integrity: 'sha384-weMABwrltA6jWR8DDe9Jp5blk+tZQh7ugpCsF3JwSA53WZM9/14PjS5LAJNHNjAI',
-      globalName: 'PDFLib',
-      validate: (library) => typeof library?.PDFDocument?.create === 'function',
-    }),
-  ]);
+  const pdf = await createA4Pdf(title);
   await document.fonts.ready;
-  const pdf = await PDFDocument.create();
-  pdf.setTitle(title);
   const stage = document.createElement('div');
   stage.className = 'finance-pdf-stage';
   stage.setAttribute('aria-hidden', 'true');
@@ -87,25 +68,10 @@ export async function exportInvoicePdf(sheet, title) {
         `Page ${index + 1} of ${pages.length}`,
       );
       page.append(footer);
-      const canvas = await render(page, {
-        backgroundColor: '#fff',
-        useCORS: true,
-        logging: false,
-        scale: imageExportScale(page.offsetWidth, page.offsetHeight),
-        windowWidth: 1200,
-        scrollX: 0,
-        scrollY: 0,
-      });
-      try {
-        const image = await canvasToBlob(canvas, { type: 'image/jpeg', quality: 0.94 });
-        const jpeg = await pdf.embedJpg(await image.arrayBuffer());
-        pdf.addPage(a4).drawImage(jpeg, { x: 0, y: 0, width: a4[0], height: a4[1] });
-      } finally {
-        canvas.width = canvas.height = 0;
-      }
+      await pdf.addPage(page);
       page.remove();
     }
-    return new Blob([await pdf.save()], { type: 'application/pdf' });
+    return await pdf.toBlob();
   } finally {
     stage.remove();
   }

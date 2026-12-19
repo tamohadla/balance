@@ -1,0 +1,122 @@
+.sales-pdf-stage {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sales-pdf-page {
+  box-sizing: border-box;
+  width: 210mm;
+  height: 297mm;
+  padding: 14mm;
+  overflow: hidden;
+  background: #fff;
+  color: #233d4d;
+  font:
+    14px/1.55 Arial,
+    sans-serif;
+}
+
+.sales-pdf-tall-page {
+  height: auto;
+  min-height: 297mm;
+}
+
+.sales-pdf-page header {
+  min-height: 144px;
+  padding-bottom: 20px;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.sales-pdf-page header span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #007b75;
+}
+
+.sales-pdf-page h2 {
+  margin: 10px 0 14px;
+  font-size: 21px;
+}
+
+.sales-pdf-page header p {
+  margin: 0;
+  color: #607787;
+}
+
+.sales-pdf-page table {
+  width: 100%;
+  table-layout: fixed;
+  min-width: 0;
+  border-collapse: collapse;
+  font: inherit;
+}
+
+.sales-pdf-page col:nth-child(1) {
+  width: 58%;
+}
+
+.sales-pdf-page col:nth-child(2),
+.sales-pdf-page col:nth-child(3) {
+  width: 11%;
+}
+
+.sales-pdf-page col:nth-child(4) {
+  width: 8%;
+}
+
+.sales-pdf-page col:nth-child(5) {
+  width: 12%;
+}
+
+.sales-pdf-page th,
+.sales-pdf-page td {
+  padding: 12px 10px;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #dce4ea;
+}
+
+.sales-pdf-page th {
+  position: static;
+  height: 64px;
+  background: #f0f3f5;
+  color: #607787;
+  font-size: 12px;
+}
+
+.sales-pdf-page td {
+  height: 109px;
+}
+
+.sales-pdf-page tbody tr:nth-child(even) {
+  background: #f0f3f5;
+}
+
+.sales-pdf-page td:first-child {
+  vertical-align: top;
+}
+
+.sales-pdf-page td:first-child .helper {
+  color: #607787;
+  font-size: 13px;
+}
+
+.sales-pdf-page td img {
+  float: right;
+  width: 60px;
+  height: 60px;
+  margin: 5px 10px 5px 16px;
+  border-radius: 6px;
+  object-fit: cover;
+}
+
+.sales-pdf-totals {
+  margin: 14px 0 0;
+  text-align: right;
+  font: inherit;
+  font-weight: 700;
+}
