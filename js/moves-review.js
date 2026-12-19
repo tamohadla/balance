@@ -483,8 +483,62 @@ $('resetReview').addEventListener('click', () => {
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === 'all')));
   load();
 });
-$('printGroup').addEventListener('click', () => {
+$('printGroup').addEventListener('click', async () => {
   if (!active) return;
+  if (type === 'sale') {
+    const button = $('printGroup');
+    const feedback = $('dialogMsg');
+    const group = active;
+    const title = $('dialogTitle').textContent;
+    const table = $('groupLines').querySelector('table').cloneNode(true);
+    const totals = quantities(linesOf(group.id), type);
+    button.disabled = true;
+    feedback.textContent = 'جارٍ تجهيز ملف PDF…';
+    let preview;
+    let url;
+    try {
+      preview = window.open('', '_blank');
+      if (preview) {
+        preview.opener = null;
+        preview.document.documentElement.dir = 'rtl';
+        preview.document.title = 'تجهيز طباعة مجموعة المبيعات';
+        preview.document.body.textContent = feedback.textContent;
+      }
+      const [{ exportSalesGroupPdf }, { downloadBlob }] = await Promise.all([
+        import('./sales-group-pdf.js'),
+        import('./ui/image-export.js'),
+      ]);
+      const { blob, filename, missingImages } = await exportSalesGroupPdf({
+        title,
+        group,
+        table,
+        totals,
+      });
+      if (!$('groupDialog').open || active?.id !== group.id) {
+        preview?.close();
+        return;
+      }
+      if (preview && !preview.closed) {
+        url = URL.createObjectURL(blob);
+        preview.location.replace(url);
+        const release = window.setInterval(() => {
+          if (!preview.closed) return;
+          URL.revokeObjectURL(url);
+          window.clearInterval(release);
+        }, 5000);
+      } else {
+        downloadBlob(blob, filename);
+      }
+      feedback.textContent = missingImages ? 'تم تجهيز الملف. تعذّر تحميل بعض صور المواد.' : '';
+    } catch {
+      if (url) URL.revokeObjectURL(url);
+      preview?.close();
+      if (active?.id === group.id) feedback.textContent = 'تعذّر تجهيز ملف PDF. حاول مرة أخرى.';
+    } finally {
+      button.disabled = false;
+    }
+    return;
+  }
   document.body.append($('groupDialog'));
   document.body.classList.add('printing-entry');
   window.print();
