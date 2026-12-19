@@ -6,9 +6,16 @@ import { canAccessPage, canManagePage, allowed } from './permissions.js';
 import { supabase } from './supabase-client.js';
 import { requireAccess } from './auth-guard.js';
 import { escapeHtml as esc, materialLabel, unitLabel, getThumbnailImageUrl } from './shared.js';
+import { downloadBlob } from './ui/image-export.js';
 import { allRows, changeEntry, entryError, quantities } from './stock-entries.js';
 import { bindOriginalPicker } from './stock-entry/original-picker.js';
 import { loadGroupOrder } from './group-order.js';
+import {
+  documentFileName,
+  groupSheet,
+  printSheet,
+  whatsappNumber,
+} from './stock-entry/print-sheet.js';
 // Group lists follow the order set on the item groups page.
 await loadGroupOrder();
 const $ = (id) => document.getElementById(id),
@@ -28,6 +35,9 @@ let requestVersion = 0,
   source = 'all',
   page = 0,
   active = null,
+  activeLines = [],
+  activePhone = '',
+  sharedPdf = null,
   editing = null,
   busy = false,
   editItems = [];
@@ -177,6 +187,8 @@ async function showGroup(id) {
           'default',
         ).map(({ line }) => line)
       : groupLines;
+  activeLines = lines;
+  loadPartyPhone(active);
   $('dialogTitle').textContent =
     active.party_name ||
     active.note ||
@@ -483,10 +495,83 @@ $('resetReview').addEventListener('click', () => {
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === 'all')));
   load();
 });
-$('printGroup').addEventListener('click', () => {
+async function prepareSheet() {
+  const group = active;
+  const lines = activeLines;
+  const sheet = await groupSheet(group, lines, type, fmt);
+  return { group, sheet, filename: documentFileName(group, lines) || 'مستند' };
+}
+
+$('printGroup').addEventListener('click', async () => {
   if (!active) return;
-  document.body.append($('groupDialog'));
-  document.body.classList.add('printing-entry');
-  window.print();
+  const button = $('printGroup');
+  button.disabled = true;
+  try {
+    const { group, sheet, filename } = await prepareSheet();
+    if (group === active && $('groupDialog').open) printSheet(sheet, filename);
+  } catch {
+    $('dialogMsg').textContent = 'تعذّر فتح الطباعة. حاول مرة أخرى.';
+  } finally {
+    button.disabled = false;
+  }
 });
-window.addEventListener('afterprint', () => document.body.classList.remove('printing-entry'));
+
+// The WhatsApp button appears only for a customer with a mobile number on file.
+async function loadPartyPhone(group) {
+  const button = $('shareGroup');
+  activePhone = '';
+  sharedPdf = null;
+  if (!button) return;
+  button.hidden = true;
+  button.textContent = 'إرسال PDF واتساب';
+  if (type !== 'sale' || !group.party_id || group.cash_customer) return;
+  const { data } = await supabase
+    .from('business_contacts')
+    .select('phone')
+    .eq('id', group.party_id)
+    .maybeSingle();
+  const phone = whatsappNumber(data?.phone);
+  if (group !== active || !phone) return;
+  activePhone = phone;
+  button.hidden = false;
+}
+
+async function sharePdf(pdf) {
+  const file = new File([pdf.blob], `${pdf.filename}.pdf`, { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file], title: pdf.filename });
+    return;
+  }
+  // No file sharing on this device (most desktops): save the PDF and open the
+  // customer's chat so it can be attached there.
+  downloadBlob(pdf.blob, file.name);
+  window.open(`https://wa.me/${pdf.phone}`, '_blank', 'noopener');
+}
+
+$('shareGroup')?.addEventListener('click', async () => {
+  if (!active || !activePhone) return;
+  const button = $('shareGroup');
+  button.disabled = true;
+  try {
+    if (!sharedPdf || sharedPdf.group !== active) {
+      $('dialogMsg').textContent = 'جارٍ تجهيز ملف PDF…';
+      const { group, sheet, filename } = await prepareSheet();
+      const { exportInvoicePdf } = await import('./finance-invoice-pdf.js');
+      const blob = await exportInvoicePdf(sheet, filename);
+      if (group !== active) return;
+      sharedPdf = { group, blob, filename, phone: activePhone };
+    }
+    $('dialogMsg').textContent = '';
+    await sharePdf(sharedPdf);
+  } catch (error) {
+    if (error?.name === 'AbortError') return;
+    if (error?.name === 'NotAllowedError' && sharedPdf) {
+      // Safari allows sharing only straight after a tap; the file is ready now.
+      button.textContent = 'الملف جاهز، اضغط للإرسال';
+      return;
+    }
+    $('dialogMsg').textContent = 'تعذّر تجهيز ملف PDF. حاول مرة أخرى.';
+  } finally {
+    button.disabled = false;
+  }
+});
