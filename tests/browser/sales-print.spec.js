@@ -30,21 +30,31 @@ const tables = (phone) => ({
 test('the printed sale shows the invoice, not how it was entered', async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => {
-      window.printed = document.querySelector('.finance-print-sheet')?.innerText;
+      window.printed = true;
     };
   });
   await mockBackend(page, { tableRows: tables('') });
   await page.goto('/sales-review.html?group=' + group.id);
-  await expect(page.locator('#groupDialog')).toContainText('أدخلها');
+  const dialog = page.locator('#groupDialog');
+  await expect(dialog).toContainText('أدخلها');
   await expect(page.locator('#shareGroup')).toBeHidden();
   await page.locator('#printGroup').click();
-  await expect.poll(() => page.evaluate(() => window.printed)).toContain('فاتورة بيع 018A');
-  const printed = await page.evaluate(() => window.printed);
+  await expect.poll(() => page.evaluate(() => window.printed)).toBe(true);
+  await page.emulateMedia({ media: 'print' });
+  const printed = await dialog.evaluate((node) => node.innerText);
+  expect(printed).toContain('فاتورة بيع · 018A · تاريخ الفاتورة \u20662026-12-17\u2069');
   expect(printed).toContain('شركة النسيج');
-  expect(printed).toContain('2026-12-17');
   for (const hidden of ['أدخلها', 'تاريخ الإدخال', 'التسعير المالي', 'إنشاء مرتجع', 'الإجراءات']) {
     expect(printed).not.toContain(hidden);
   }
+  // A zero page margin leaves the browser no room for the page address.
+  expect(
+    await page.evaluate(() =>
+      [...document.styleSheets].some((sheet) =>
+        [...sheet.cssRules].some((rule) => rule.cssText.includes('@page { margin: 0')),
+      ),
+    ),
+  ).toBe(true);
 });
 
 test('a customer with a mobile number gets the invoice PDF for WhatsApp', async ({ page }) => {

@@ -4,16 +4,22 @@ import { createScriptLoader, HTML2CANVAS_INTEGRITY } from './ui/script-loader.js
 const loadScript = createScriptLoader();
 const a4 = [595.28, 841.89];
 
-function paginate(sheet, stage) {
-  const table = sheet.querySelector('.finance-table');
+const invoiceLayout = {
+  table: '.finance-table',
+  totals: '.finance-print-quantities, .finance-totals',
+  page: 'finance-document finance-pdf-page',
+};
+
+function paginate(sheet, stage, layout) {
+  const table = sheet.querySelector(layout.table);
   const rows = table ? [...table.querySelector('tbody').rows] : [];
   for (const row of rows) row.remove();
-  const totals = [...sheet.querySelectorAll('.finance-print-quantities, .finance-totals')];
+  const totals = [...sheet.querySelectorAll(layout.totals)];
   for (const total of totals) total.remove();
 
   function addPage() {
     const page = document.createElement('article');
-    page.className = 'finance-document finance-pdf-page';
+    page.className = layout.page;
     const content = document.createElement('div');
     content.className = 'finance-pdf-content';
     content.append(...sheet.cloneNode(true).childNodes);
@@ -44,12 +50,13 @@ function paginate(sheet, stage) {
   content.append(...totals);
   if (!fits(content)) {
     content = addPage();
-    content.querySelector('.finance-table')?.remove();
+    content.querySelector(layout.table)?.remove();
     content.append(...totals);
   }
 }
 
-export async function exportInvoicePdf(sheet, title) {
+/** A4 PDF of a sheet; `layout` names its line table, its totals and the page class. */
+export async function exportInvoicePdf(sheet, title, layout = invoiceLayout) {
   const [render, { PDFDocument }] = await Promise.all([
     loadScript({
       src: new URL('../vendor/html2canvas-1.4.1.min.js', import.meta.url).href,
@@ -72,7 +79,7 @@ export async function exportInvoicePdf(sheet, title) {
   stage.setAttribute('aria-hidden', 'true');
   document.body.append(stage);
   try {
-    paginate(sheet, stage);
+    paginate(sheet, stage, layout);
     const pages = [...stage.children];
     const timestamp = new Intl.DateTimeFormat('en-GB', {
       dateStyle: 'short',

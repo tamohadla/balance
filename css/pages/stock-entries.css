@@ -670,3 +670,58 @@
   color: #792d43;
   background: #f9e5ec;
 }
+@media print {
+  body.printing-entry > *:not(#groupDialog) {
+    display: none !important;
+  }
+  body.printing-entry #groupDialog {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    /* The page margin is zero so the browser prints no address or title;
+       the sheet keeps its own margin instead. */
+    padding: 12mm !important;
+    border: 0 !important;
+    overflow: visible !important;
+  }
+  body.printing-entry #groupDialog * {
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  body.printing-entry #groupDialog button:not(.review-photo),
+  body.printing-entry #groupDialog [data-screen-only],
+  body.printing-entry #dialogMeta {
+    display: none !important;
+  }
+  body.printing-entry #dialogPrintMeta {
+    display: block !important;
+  }
+  body.printing-entry #groupDialog::backdrop {
+    display: none;
+  }
+  body.printing-entry table {
+    width: 100%;
+    min-width: 0;
+  }
+  body.printing-entry tr {
+    break-inside: avoid;
+  }
+}
+
+/* The WhatsApp PDF: the printed dialog drawn onto A4 pages. */
+.entry-dialog.finance-pdf-page {
+  width: 210mm;
+  max-height: none;
+  padding: 12mm;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+}
+/* html2canvas splits Arabic letters apart when letter-spacing is set. */
+.entry-dialog.finance-pdf-page .eyebrow {
+  letter-spacing: 0;
+}

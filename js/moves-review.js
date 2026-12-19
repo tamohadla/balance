@@ -10,12 +10,7 @@ import { downloadBlob } from './ui/image-export.js';
 import { allRows, changeEntry, entryError, quantities } from './stock-entries.js';
 import { bindOriginalPicker } from './stock-entry/original-picker.js';
 import { loadGroupOrder } from './group-order.js';
-import {
-  documentFileName,
-  groupSheet,
-  printSheet,
-  whatsappNumber,
-} from './stock-entry/print-sheet.js';
+import { whatsappNumber } from './stock-entry/whatsapp.js';
 // Group lists follow the order set on the item groups page.
 await loadGroupOrder();
 const $ = (id) => document.getElementById(id),
@@ -35,7 +30,6 @@ let requestVersion = 0,
   source = 'all',
   page = 0,
   active = null,
-  activeLines = [],
   activePhone = '',
   sharedPdf = null,
   editing = null,
@@ -187,7 +181,6 @@ async function showGroup(id) {
           'default',
         ).map(({ line }) => line)
       : groupLines;
-  activeLines = lines;
   loadPartyPhone(active);
   $('dialogTitle').textContent =
     active.party_name ||
@@ -204,8 +197,9 @@ async function showGroup(id) {
     if (order?.id) $('dialogMeta').append(' · ', orderLink(order.id));
     $('originalLink').textContent = 'فتح البيع الأصلي ' + (active.sale_document.original || '');
   }
+  $('dialogPrintMeta').textContent = printMeta(active, lines);
   $('groupLines').innerHTML =
-    `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأتواب</th><th>ملاحظة</th>${canEdit || canDelete ? '<th>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${canEdit || canDelete ? `<td>${canEdit ? `<button class="secondary" data-edit="${l.id}">تعديل</button>` : ''}${canDelete ? `<button class="danger" data-delete="${l.id}">حذف</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
+    `<div class="lines-table"><table><thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأتواب</th><th>ملاحظة</th>${canEdit || canDelete ? '<th data-screen-only>الإجراءات</th>' : ''}</tr></thead><tbody>${lines.map((l) => `<tr><td>${l.items?.image_path ? `<button type="button" class="review-photo" data-photo="${esc(getThumbnailImageUrl(l.items.image_path))}"><img src="${esc(getThumbnailImageUrl(l.items.image_path))}" width="56" height="56" loading="lazy" alt="صورة المادة"></button>` : ''}${esc(materialLabel(l.items))}<div class="helper">${esc(l.items?.color_code || '')} · ${esc(l.items?.color_name || '')}</div></td><td>${esc(l.move_date || '—')}</td><td>${fmt(type === 'purchase' ? l.qty_main_in : l.qty_main_out)} ${esc(unitLabel(l.items?.unit_type))}</td><td>${fmt(type === 'purchase' ? l.qty_rolls_in : l.qty_rolls_out)}</td><td>${esc(l.note || '—')}</td>${canEdit || canDelete ? `<td data-screen-only>${canEdit ? `<button class="secondary" data-edit="${l.id}">تعديل</button>` : ''}${canDelete ? `<button class="danger" data-delete="${l.id}">حذف</button>` : ''}</td>` : ''}</tr>`).join('')}</tbody></table></div><p class="group-totals">إجمالي المجموعة: ${totals(lines)}</p>`;
   $('editGroup').hidden = !canEdit;
   $('deleteGroup').hidden = !canDelete || active.sale_document?.locked;
   if (active.is_archived) {
@@ -495,26 +489,72 @@ $('resetReview').addEventListener('click', () => {
     .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.source === 'all')));
   load();
 });
-async function prepareSheet() {
-  const group = active;
-  const lines = activeLines;
-  const sheet = await groupSheet(group, lines, type, fmt);
-  return { group, sheet, filename: documentFileName(group, lines) || 'مستند' };
+// The paper copy names the document and its date only; who entered it and when
+// stays on screen.
+function printMeta(group, lines) {
+  if (type !== 'sale') return $('dialogMeta').textContent;
+  const date =
+    group.sale_document?.day ||
+    lines
+      .map((l) => l.move_date)
+      .filter(Boolean)
+      .sort()[0];
+  return [
+    saleLabel(group) || sources[group.source],
+    date && 'تاريخ الفاتورة \u2066' + date + '\u2069',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
-$('printGroup').addEventListener('click', async () => {
+function fileName(group) {
+  return (
+    [group.sale_document?.number, group.party_name, group.sale_document?.day]
+      .filter(Boolean)
+      .map((part) =>
+        String(part)
+          .replace(/[<>:"/\\|?*]/g, '-')
+          .trim(),
+      )
+      .join(' - ') || 'مستند'
+  );
+}
+
+// The page margin is zeroed only while printing this dialog, so the browser has
+// no room for its own header and footer (the page address and title).
+const pageMargin = document.createElement('style');
+pageMargin.media = 'print';
+pageMargin.textContent = '@page { margin: 0; }';
+
+$('printGroup').addEventListener('click', () => {
   if (!active) return;
-  const button = $('printGroup');
-  button.disabled = true;
-  try {
-    const { group, sheet, filename } = await prepareSheet();
-    if (group === active && $('groupDialog').open) printSheet(sheet, filename);
-  } catch {
-    $('dialogMsg').textContent = 'تعذّر فتح الطباعة. حاول مرة أخرى.';
-  } finally {
-    button.disabled = false;
-  }
+  document.body.append($('groupDialog'));
+  document.body.classList.add('printing-entry');
+  document.head.append(pageMargin);
+  window.print();
 });
+window.addEventListener('afterprint', () => {
+  document.body.classList.remove('printing-entry');
+  pageMargin.remove();
+});
+
+/** The dialog as printed, for drawing onto PDF pages. */
+function printedCopy() {
+  const sheet = document.createElement('div');
+  for (const part of [
+    $('groupDialog').querySelector('header'),
+    $('dialogPrintMeta'),
+    $('groupLines'),
+  ]) {
+    sheet.append(part.cloneNode(true));
+  }
+  sheet
+    .querySelectorAll('[data-screen-only], button:not(.review-photo)')
+    .forEach((node) => node.remove());
+  sheet.querySelectorAll('[id]').forEach((node) => node.removeAttribute('id'));
+  sheet.querySelectorAll('[hidden]').forEach((node) => node.removeAttribute('hidden'));
+  return sheet;
+}
 
 // The WhatsApp button appears only for a customer with a mobile number on file.
 async function loadPartyPhone(group) {
@@ -555,9 +595,14 @@ $('shareGroup')?.addEventListener('click', async () => {
   try {
     if (!sharedPdf || sharedPdf.group !== active) {
       $('dialogMsg').textContent = 'جارٍ تجهيز ملف PDF…';
-      const { group, sheet, filename } = await prepareSheet();
+      const group = active;
+      const filename = fileName(group);
       const { exportInvoicePdf } = await import('./finance-invoice-pdf.js');
-      const blob = await exportInvoicePdf(sheet, filename);
+      const blob = await exportInvoicePdf(printedCopy(), filename, {
+        table: '.lines-table',
+        totals: '.group-totals',
+        page: 'entry-dialog finance-pdf-page',
+      });
       if (group !== active) return;
       sharedPdf = { group, blob, filename, phone: activePhone };
     }
