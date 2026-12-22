@@ -27,6 +27,7 @@ import {
   balanceLabel,
   buildStatement,
   closeSeasonForm,
+  deleteSeasonForm,
   defaultReceiptSeason,
   generalBalance,
   openingForm,
@@ -59,6 +60,7 @@ import { loadGroupOrder } from './group-order.js';
 await loadGroupOrder();
 
 const { member } = await requireAccess();
+const isAdmin = member.role === 'admin';
 const writable = explicitPages(member)
   ? canManagePage(member, 'finance-invoices.html') &&
     document.body.dataset.financePage !== 'finance-customers'
@@ -179,6 +181,12 @@ const errorMessages = {
   CHEQUE_HAS_EVENTS:
     'لهذا الشيك حركات (إيداع أو تحصيل أو تظهير). تراجع عنها من صفحة الشيكات أولًا.',
   OPENING_INVALID: 'راجع المبلغ والتاريخ. يقبل المبلغ منزلتين عشريتين.',
+  SEASON_ADMIN_ONLY: 'حذف الموسم متاح للمدير فقط.',
+  SEASON_NOT_FOUND: 'لم يعد الموسم موجودًا لهذا العميل. حدّث الصفحة.',
+  SEASON_DELETE_CLOSED: 'لا يمكن حذف موسم مقفل.',
+  SEASON_DELETE_INVOICES: 'لا يمكن حذف الموسم لوجود فواتير أو مرتجعات أو مسودات مرتبطة به.',
+  SEASON_DELETE_RECEIPTS: 'لا يمكن حذف الموسم لوجود دفعات موزعة عليه.',
+  SEASON_DELETE_CARRY: 'لا يمكن حذف الموسم لوجود ترحيل رصيد مرتبط به.',
   SEASON_INVALID: 'اكتب اسم الموسم وتاريخ بدايته.',
   SEASON_START: 'يجب أن يبدأ الموسم الجديد بعد بداية آخر موسم لهذا العميل.',
   SEASON_CLOSED: 'هذا الموسم مقفل، فلا تُنقل فواتيره ولا تُعدّل دفعاته.',
@@ -528,7 +536,7 @@ function renderAccount(invalid = false) {
   );
   const seasonTarget = content.querySelector('#finance-seasons');
   seasonTarget.innerHTML = seasonsReady
-    ? seasonsPanel(seasons, generalBalance(overall.closing, seasons), money, canRecord)
+    ? seasonsPanel(seasons, generalBalance(overall.closing, seasons), money, canRecord, isAdmin)
     : '<p class="entry-panel">المواسم غير مفعّلة بعد.</p>';
   content.querySelector('[data-account-action="season"]')?.toggleAttribute('hidden', !seasonsReady);
 }
@@ -1485,6 +1493,11 @@ content.addEventListener('click', async (event) => {
     if (receipt) openAccountForm('allocate', receipt);
     return;
   }
+  if (button.dataset.deleteSeason && isAdmin) {
+    const season = seasons.find(({ id }) => id === button.dataset.deleteSeason);
+    if (season && !season.closed_at) openAccountForm('delete-season', season);
+    return;
+  }
   if (button.dataset.closeSeason) {
     const season = seasons.find(({ id }) => id === button.dataset.closeSeason);
     if (season) openAccountForm('close-season', season);
@@ -1762,6 +1775,7 @@ function openAccountForm(kind, record) {
     opening: () => openingForm(opening, today),
     void: () => voidForm(record, money),
     season: () => seasonForm(today, seasons.at(-1)?.starts_on),
+    'delete-season': () => deleteSeasonForm(record),
     'close-season': () => closeSeasonForm(record, open, money),
     allocate: () => allocationForm(record, seasons, allocations.get(record.id) || [], money),
   };
@@ -1873,6 +1887,15 @@ accountDialog?.addEventListener('submit', async (event) => {
             p_name: field('name'),
             p_starts_on: field('date'),
             p_note: field('note') || null,
+          }),
+        );
+    } else if (kind === 'delete-season') {
+      if (!isAdmin) throw new Error('SEASON_ADMIN_ONLY');
+      run = () =>
+        readResult(
+          supabase.rpc('delete_finance_season', {
+            p_party: customerId,
+            p_season: form.dataset.season,
           }),
         );
     } else if (kind === 'close-season') {

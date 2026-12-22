@@ -110,11 +110,28 @@ begin
       ('finance_customer_seasons','finance_invoice_seasons','finance_receipt_allocations'))<>11
   then raise exception 'season audit events missing: %', (select count(*) from public.operation_events where entity in
       ('finance_customer_seasons','finance_invoice_seasons','finance_receipt_allocations')); end if;
+  begin
+    perform public.delete_finance_season(customer,autumn);
+    raise exception 'deleted closed season';
+  exception when others then if sqlerrm<>'SEASON_DELETE_CLOSED' then raise; end if; end;
+  begin
+    perform public.delete_finance_season(customer,winter);
+    raise exception 'deleted populated season';
+  exception when others then if sqlerrm<>'SEASON_DELETE_INVOICES' then raise; end if; end;
+  perform public.delete_finance_season(customer,spring);
+  if exists (select from public.finance_customer_seasons where id=spring)
+    or not exists (select from public.operation_events where entity='finance_customer_seasons'
+      and action='delete' and record_id=spring::text)
+  then raise exception 'empty season deletion or audit failed'; end if;
 end $test$;
 
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 do $test$
 begin
+  begin
+    perform public.delete_finance_season(gen_random_uuid(),gen_random_uuid());
+    raise exception 'viewer can delete seasons';
+  exception when insufficient_privilege then null; end;
   if exists (select 1 from public.finance_customer_seasons) or exists (select 1 from public.finance_season_summary)
   then raise exception 'viewer can read seasons'; end if;
   begin
