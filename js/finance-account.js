@@ -257,7 +257,7 @@ function allocationText({ id, amount }, { seasons, allocations }, money) {
   return parts.join(' · ');
 }
 
-export function seasonsPanel(seasons, general, money, canWrite) {
+export function seasonsPanel(seasons, general, money, canWrite, isAdmin = false) {
   const value = (amount) => esc(money(decimalAmount(moneyCents(amount))));
   const names = new Map(seasons.map((season) => [season.id, season.name]));
   // The newest season takes new invoices; older open ones only collect payments.
@@ -283,6 +283,7 @@ export function seasonsPanel(seasons, general, money, canWrite) {
       </dl>
       ${closed ? `<p class="helper">رُحّل الباقي إلى ${esc(season.carried_to ? names.get(season.carried_to) || 'موسم آخر' : 'الرصيد العام')}</p>` : ''}
       ${!closed && canWrite ? `<button type="button" class="secondary" data-close-season="${esc(season.id)}">إقفال نهائي</button>` : ''}
+      ${!closed && isAdmin ? `<button type="button" class="danger" data-delete-season="${esc(season.id)}">حذف الموسم</button>` : ''}
     </article>`;
   });
   return `<div class="finance-season-general">
@@ -305,6 +306,19 @@ export function seasonForm(today, latestStart) {
     <div class="finance-actions">
       <button type="submit">بدء الموسم</button>
       <button type="button" class="secondary" data-close-account>إلغاء</button>
+    </div>
+  </form>`;
+}
+
+export function deleteSeasonForm(season) {
+  return `<form method="dialog" class="finance-account-form" data-account-form="delete-season" data-season="${esc(season.id)}">
+    <h2 id="account-dialog-title">حذف الموسم</h2>
+    <p>هل تريد حذف موسم «<strong>${esc(season.name)}</strong>» الذي بدأ في <bdi>${esc(season.starts_on)}</bdi> نهائيًا؟</p>
+    <p class="helper">يمكن حذف الموسم الفارغ فقط. لا يمكن التراجع عن الحذف.</p>
+    <p class="stock-message" data-account-feedback role="status"></p>
+    <div class="finance-actions">
+      <button type="button" class="secondary" data-close-account autofocus>إلغاء</button>
+      <button type="submit" class="danger">تأكيد حذف الموسم</button>
     </div>
   </form>`;
 }
