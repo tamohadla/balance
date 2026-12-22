@@ -157,7 +157,7 @@ test('the daily journal shows box balances and records receipts and expenses', a
   });
   const form = page.locator('#journal-entry');
   await form.getByLabel('العميل').fill('عميل تجريبي');
-  await expect(form.getByLabel('تُحسب على موسم')).toHaveValue('winter');
+  await expect(form.getByLabel('تُحسب على موسم')).toHaveValue('auto');
   await form.getByLabel('طريقة الدفع').selectOption('cheque');
   await expect(form.getByLabel('يُقبض في')).toHaveValue('cheques');
   await form.getByLabel('المبلغ').fill('١٥٠');
@@ -262,7 +262,7 @@ test('the journal table records movements row after row with Enter', async ({ pa
     name: 'record_finance_receipt',
     args: { p_party: customer.id, p_method: 'cash', p_amount: 200, p_account: 'cash' },
   });
-  expect(calls[1].args.p_allocations).toEqual([{ season: 'winter', amount: 200 }]);
+  expect(calls[1].args.p_allocations).toEqual([{ season: 'winter', amount: 160 }]);
   await expect(row.getByLabel('العميل')).toBeFocused();
   await expect(row.getByLabel('العميل')).toHaveValue('');
 

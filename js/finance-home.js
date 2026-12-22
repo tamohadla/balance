@@ -173,7 +173,8 @@ function agingSection(aging, totals) {
   </section>`;
 }
 
-const seasonState = (season) => (season.selling ? 'مبيعات جارية' : 'تحصيل فقط');
+const seasonState = (season) =>
+  season.sales_locked ? 'المبيعات مقفلة' : season.selling ? 'مبيعات جارية' : 'المبيعات مفتوحة';
 
 function seasonsSection(seasons) {
   const open = openSeasons(seasons).filter(

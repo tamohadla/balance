@@ -27,6 +27,8 @@ const kinds = {
   expense: 'مصاريف',
 };
 const sources = {
+  season_opening: 'رصيد افتتاحي للموسم',
+  season_allowance: 'سماح للعميل',
   opening: 'رصيد افتتاحي',
   invoice: 'فاتورة بيع',
   return: 'مرتجع مبيعات',
@@ -109,7 +111,10 @@ function documentLink(line) {
   const number = `<bdi>${esc(documentNumber(line))}</bdi>`;
   if (line.source === 'invoice' || line.source === 'return')
     return `<a href="finance-invoices.html?invoice=${encodeURIComponent(line.source_id)}">${number}</a>`;
-  if (line.party_id && (line.source === 'receipt' || line.source === 'opening'))
+  if (
+    line.party_id &&
+    (line.source === 'receipt' || line.source === 'opening' || line.source.startsWith('season_'))
+  )
     return `<a href="finance-customers.html?customer=${encodeURIComponent(line.party_id)}#statement">${number}</a>`;
   return number;
 }

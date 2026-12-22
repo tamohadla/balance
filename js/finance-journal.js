@@ -3,8 +3,8 @@ import { readAllRows } from './core/pagination.js';
 import {
   receiptMethods,
   receiptNumber,
-  defaultReceiptSeason,
-  seasonOptions,
+  receiptSeasonOptions,
+  suggestAllocations,
 } from './finance-account.js';
 import { cashEntryKinds, cashEntryNumber, cents } from './finance-ledger-model.js';
 import { requireAccess } from './auth-guard.js';
@@ -123,6 +123,17 @@ const period = () => {
   return from <= to ? [from, to] : [to, from];
 };
 
+function loadOpenSeasons() {
+  return readAllRows(() =>
+    supabase
+      .from('finance_season_summary')
+      .select('id,party_id,name,starts_on,closed_at,balance')
+      .is('closed_at', null)
+      .order('starts_on')
+      .order('id'),
+  );
+}
+
 async function loadReference() {
   let contacts;
   [accounts, contacts, seasons] = await Promise.all([
@@ -134,14 +145,7 @@ async function loadReference() {
         .order('name')
         .order('id'),
     ),
-    readAllRows(() =>
-      supabase
-        .from('finance_season_summary')
-        .select('id,party_id,name,starts_on,closed_at,balance')
-        .is('closed_at', null)
-        .order('starts_on')
-        .order('id'),
-    ),
+    loadOpenSeasons(),
   ]);
   // The mock and older rows may lack a kind; anything not a supplier is a customer.
   suppliers = contacts.filter((contact) => contact.kind === 'suppliers');
@@ -502,7 +506,7 @@ function syncSeasons() {
   const form = content.querySelector('#journal-entry');
   const customer = findCustomer(form.customer.value);
   const own = customer ? seasons.filter((season) => season.party_id === customer.id) : [];
-  form.season.innerHTML = seasonOptions(own, defaultReceiptSeason(own));
+  form.season.innerHTML = receiptSeasonOptions(own);
 }
 
 // Names can repeat, so the brand tells same-named customers apart.
@@ -651,9 +655,10 @@ function renderShell() {
   syncForm();
 }
 
-async function refresh() {
+async function refresh(reloadSeasons = false) {
   try {
-    await loadPeriod();
+    if (reloadSeasons) [seasons] = await Promise.all([loadOpenSeasons(), loadPeriod()]);
+    else await loadPeriod();
     render();
   } catch (error) {
     console.error(error);
@@ -699,16 +704,22 @@ async function submit(values) {
       }),
     );
     pendingId = crypto.randomUUID();
-    // The table row has no season field: it takes the customer's usual one.
-    const season =
-      values.season ??
-      defaultReceiptSeason(seasons.filter((item) => item.party_id === customer.id));
-    if (season) {
+    const season = values.season ?? 'auto';
+    const distribution =
+      season === 'auto'
+        ? suggestAllocations(
+            seasons.filter((item) => item.party_id === customer.id),
+            amount,
+          )
+        : season
+          ? [{ season, amount }]
+          : [];
+    if (distribution.length) {
       try {
         await readResult(
           supabase.rpc('set_finance_receipt_allocations', {
             p_receipt: id,
-            p_allocations: [{ season, amount }],
+            p_allocations: distribution,
           }),
         );
       } catch {
@@ -759,9 +770,9 @@ async function save(form) {
       form[name].value = '';
     syncSeasons();
     (kind === 'receipt' ? form.customer : form.amount).focus();
-    await refresh();
+    await refresh(true);
   } catch (error) {
-    if (String(error?.message).includes('RECEIPT_SAVED_UNALLOCATED')) await refresh();
+    if (String(error?.message).includes('RECEIPT_SAVED_UNALLOCATED')) await refresh(true);
     feedback.textContent = errorText(error);
     feedback.classList.add('error');
   } finally {
@@ -780,11 +791,11 @@ async function saveRow() {
   try {
     feedback.textContent = await submit({ ...rowDraft, kind, method });
     resetRow();
-    await refresh();
+    await refresh(true);
   } catch (error) {
     if (String(error?.message).includes('RECEIPT_SAVED_UNALLOCATED')) {
       resetRow();
-      await refresh();
+      await refresh(true);
     }
     feedback.textContent = errorText(error);
     feedback.classList.add('error');
@@ -837,7 +848,7 @@ function askVoid(target) {
         }),
       );
       dialog.close();
-      await refresh();
+      await refresh(true);
     } catch (error) {
       message.textContent = errorText(error);
       message.hidden = false;

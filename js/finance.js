@@ -28,7 +28,10 @@ import {
   buildStatement,
   closeSeasonForm,
   deleteSeasonForm,
-  defaultReceiptSeason,
+  salesLockForm,
+  scopedLedger,
+  suggestAllocations,
+  receiptSeasonOptions,
   generalBalance,
   openingForm,
   receiptForm,
@@ -181,12 +184,18 @@ const errorMessages = {
   CHEQUE_HAS_EVENTS:
     'لهذا الشيك حركات (إيداع أو تحصيل أو تظهير). تراجع عنها من صفحة الشيكات أولًا.',
   OPENING_INVALID: 'راجع المبلغ والتاريخ. يقبل المبلغ منزلتين عشريتين.',
-  SEASON_ADMIN_ONLY: 'حذف الموسم متاح للمدير فقط.',
+  SEASON_ADMIN_ONLY: 'هذا الإجراء متاح للمدير فقط.',
   SEASON_NOT_FOUND: 'لم يعد الموسم موجودًا لهذا العميل. حدّث الصفحة.',
   SEASON_DELETE_CLOSED: 'لا يمكن حذف موسم مقفل.',
   SEASON_DELETE_INVOICES: 'لا يمكن حذف الموسم لوجود فواتير أو مرتجعات أو مسودات مرتبطة به.',
   SEASON_DELETE_RECEIPTS: 'لا يمكن حذف الموسم لوجود دفعات موزعة عليه.',
   SEASON_DELETE_CARRY: 'لا يمكن حذف الموسم لوجود ترحيل رصيد مرتبط به.',
+  SEASON_LOCKED: 'مبيعات الموسم مقفلة.',
+  SEASON_CHANGED: 'تغيّر الرصيد. حدّث حساب العميل وراجع المبلغ قبل الإقفال.',
+  SEASON_ALLOWANCE_INVALID: 'السماح لا يتجاوز المبلغ المستحق لنا.',
+  SEASON_TRANSFER_INVALID: 'راجع المبلغ المتاح من الافتتاحي العام واتجاهه وتاريخه.',
+  SEASON_DELETE_OPENING: 'يوجد رصيد افتتاحي لهذا الموسم فلا يمكن حذفه.',
+  SEASON_TARGET: 'اختر موسمًا مفتوحًا لنقل الرصيد المتبقي إليه.',
   SEASON_INVALID: 'اكتب اسم الموسم وتاريخ بدايته.',
   SEASON_START: 'يجب أن يبدأ الموسم الجديد بعد بداية آخر موسم لهذا العميل.',
   SEASON_CLOSED: 'هذا الموسم مقفل، فلا تُنقل فواتيره ولا تُعدّل دفعاته.',
@@ -512,8 +521,31 @@ function renderBreakdown(invalid) {
       : '<p class="helper">لا توجد فواتير معتمدة في هذه الفترة.</p>';
 }
 
+function selectedStatement(from, to) {
+  const scope = content.querySelector('#statement-scope')?.value;
+  return buildStatement(
+    scopedLedger(ledger, scope, seasons, invoiceSeasons, allocations),
+    from,
+    to,
+  );
+}
+
 function renderAccount(invalid = false) {
   renderBreakdown(invalid);
+  const picker = content.querySelector('#statement-scope');
+  if (picker) {
+    const selected = picker.value;
+    picker.innerHTML =
+      '<option value="">الحساب الكامل</option><option value="general">الرصيد العام خارج المواسم</option>' +
+      seasons
+        .map(
+          (s) =>
+            `<option value="${esc(s.id)}">${esc(s.name)}${s.closed_at ? ' (مقفل)' : ''}</option>`,
+        )
+        .join('');
+    picker.value = selected === 'general' || seasons.some((s) => s.id === selected) ? selected : '';
+    picker.hidden = !seasonsReady;
+  }
   const statementTarget = content.querySelector('#finance-statement');
   if (!statementTarget) return;
   const overall = buildStatement(ledger);
@@ -525,9 +557,7 @@ function renderAccount(invalid = false) {
     ? `${lastReceipt.receipt_date} · ${money(lastReceipt.amount)}`
     : '—';
   const { from, to } = periodRange();
-  statementTarget.innerHTML = invalid
-    ? ''
-    : statementTable(buildStatement(ledger, from, to), money);
+  statementTarget.innerHTML = invalid ? '' : statementTable(selectedStatement(from, to), money);
   content.querySelector('#finance-receipts').innerHTML = receiptsTable(
     receipts,
     money,
@@ -546,10 +576,14 @@ function invoiceSeasonCell(row) {
   const entry = invoiceSeasons.get(row.id);
   const current = seasons.find((season) => season.id === entry?.season_id);
   const label = current ? current.name : 'رصيد عام';
-  if (!canRecord || current?.closed_at || !seasons.some((season) => !season.closed_at))
+  if (
+    !canRecord ||
+    current?.closed_at ||
+    !seasons.some((season) => !season.closed_at && !season.sales_locked)
+  )
     return esc(label);
   const options = seasonOptions(
-    seasons,
+    seasons.filter((s) => !s.sales_locked || s.id === current?.id),
     entry?.manual ? entry.season_id : '',
     entry?.manual ? 'تلقائي (حسب التاريخ)' : `تلقائي (${label})`,
   );
@@ -926,6 +960,8 @@ function render() {
     <section class="entry-panel" id="finance-statement-panel" data-profile-panel="statement" hidden>
       <div class="finance-panel-heading">
         <h2>كشف حساب العميل</h2>
+        <select id="statement-scope" aria-label="نطاق كشف الحساب"></select>
+        ${allowed(member, 'action_export') ? '<button type="button" class="secondary" data-statement-pdf>تنزيل PDF</button>' : ''}
         <button type="button" class="secondary" data-print-statement>طباعة الكشف</button>
       </div>
       <p class="helper">يتبع الفترة المختارة في الأعلى. الفواتير غير المعتمدة لا تدخل الكشف.</p>
@@ -1407,7 +1443,8 @@ async function openInvoice(id) {
 }
 
 content.addEventListener('input', ({ target }) => {
-  if (target.name === 'archive' || target.dataset.invoiceSeason) return;
+  if (target.name === 'archive' || target.dataset.invoiceSeason || target.id === 'statement-scope')
+    return;
   if (target.name === 'period-preset') applyPeriodPreset(target.value);
   if (target.name === 'period-from' || target.name === 'period-to') {
     content.querySelector('[name="period-preset"]').value = 'custom';
@@ -1416,6 +1453,10 @@ content.addEventListener('input', ({ target }) => {
   refreshList();
 });
 content.addEventListener('change', async ({ target }) => {
+  if (target.id === 'statement-scope') {
+    refreshList();
+    return;
+  }
   if (!target.dataset.invoiceSeason) return;
   target.disabled = true;
   try {
@@ -1493,6 +1534,26 @@ content.addEventListener('click', async (event) => {
     if (receipt) openAccountForm('allocate', receipt);
     return;
   }
+  if (button.dataset.viewReceipt) {
+    content.querySelector('[data-profile-tab="receipts"]').click();
+    const receiptRow = content.querySelector(
+      `[data-receipt-row="${CSS.escape(button.dataset.viewReceipt)}"]`,
+    );
+    receiptRow?.focus();
+    receiptRow?.scrollIntoView({ block: 'center' });
+    return;
+  }
+  if (button.dataset.seasonStatement) {
+    content.querySelector('#statement-scope').value = button.dataset.seasonStatement;
+    content.querySelector('[data-profile-tab="statement"]').click();
+    refreshList();
+    return;
+  }
+  if (button.dataset.lockSales && isAdmin) {
+    const season = seasons.find((s) => s.id === button.dataset.lockSales);
+    if (season) openAccountForm('lock-sales', season);
+    return;
+  }
   if (button.dataset.deleteSeason && isAdmin) {
     const season = seasons.find(({ id }) => id === button.dataset.deleteSeason);
     if (season && !season.closed_at) openAccountForm('delete-season', season);
@@ -1508,8 +1569,8 @@ content.addEventListener('click', async (event) => {
     if (receipt) openAccountForm('void', receipt);
     return;
   }
-  if (button.hasAttribute('data-print-statement')) {
-    printStatement();
+  if (button.hasAttribute('data-print-statement') || button.hasAttribute('data-statement-pdf')) {
+    await printStatement(button.hasAttribute('data-statement-pdf'));
     return;
   }
   if (button.id === 'finance-more') {
@@ -1770,11 +1831,11 @@ function openAccountForm(kind, record) {
   const opening = ledger.find((entry) => entry.kind === 'opening');
   const open = seasons.filter((season) => !season.closed_at);
   const forms = {
-    receipt: () =>
-      receiptForm(today, open.length ? seasonOptions(seasons, defaultReceiptSeason(seasons)) : ''),
+    receipt: () => receiptForm(today, open.length ? receiptSeasonOptions(seasons) : ''),
     opening: () => openingForm(opening, today),
     void: () => voidForm(record, money),
-    season: () => seasonForm(today, seasons.at(-1)?.starts_on),
+    season: () => seasonForm(today, seasons.at(-1)?.starts_on, isAdmin, opening, money),
+    'lock-sales': () => salesLockForm(record),
     'delete-season': () => deleteSeasonForm(record),
     'close-season': () => closeSeasonForm(record, open, money),
     allocate: () => allocationForm(record, seasons, allocations.get(record.id) || [], money),
@@ -1784,16 +1845,22 @@ function openAccountForm(kind, record) {
   // A new form is a new receipt; a retry of the same form reuses its id.
   pendingReceipt = kind === 'receipt' ? crypto.randomUUID() : null;
   accountDialog.showModal();
+  updateSeasonPreview(accountDialog.querySelector('form'));
   accountDialog.querySelector('input:not([type="date"]), input')?.focus();
 }
 
 async function refreshAccount() {
   [ledger, receipts] = await loadAccount();
-  renderAccount();
+  refreshList();
 }
 
 accountDialog?.addEventListener('click', (event) => {
   if (event.target.closest('[data-close-account]')) accountDialog.close();
+  if (event.target.closest('[data-waive-all]')) {
+    const form = event.target.closest('form');
+    form.elements.allowance.value = form.dataset.expected;
+    updateSeasonPreview(form);
+  }
 });
 function allocationTotal(form) {
   let total = 0n;
@@ -1817,10 +1884,53 @@ function updateAllocationRest() {
   form.querySelector('[data-allocation-rest]').textContent = text;
 }
 
+function updateSeasonPreview(form) {
+  const split = form.querySelector('[data-split-preview]');
+  const settlement = form.querySelector('[data-settlement]');
+  if (split) {
+    split.hidden = form.elements.season.value !== 'auto';
+    if (split.hidden) return;
+    try {
+      const amount = decimal(form.elements.amount.value) || 0;
+      const lines = suggestAllocations(seasons, amount);
+      const rest = lines.reduce((left, line) => left - moneyCents(line.amount), moneyCents(amount));
+      const parts = lines.map(
+        (line) => seasons.find((s) => s.id === line.season).name + ' ' + money(line.amount),
+      );
+      if (rest) parts.push('الرصيد العام ' + money(decimalAmount(rest)));
+      split.textContent = parts.join(' · ');
+    } catch {
+      split.textContent = 'راجع مبلغ السند.';
+    }
+  }
+  if (settlement) {
+    try {
+      const waiver = decimal(form.elements.allowance?.value || '') || 0;
+      const rest = moneyCents(form.dataset.expected) - moneyCents(waiver);
+      form.elements.carry.disabled = !rest;
+      settlement.textContent =
+        waiver && rest < 0n
+          ? errorMessages.SEASON_ALLOWANCE_INVALID
+          : 'المتبقي للتدوير: ' + balanceLabel(rest, money);
+    } catch {
+      settlement.textContent = errorMessages.SEASON_ALLOWANCE_INVALID;
+    }
+  }
+}
+
 accountDialog?.addEventListener('input', ({ target }) => {
   if (target.dataset.allocation) updateAllocationRest();
+  if (target.form) updateSeasonPreview(target.form);
 });
 accountDialog?.addEventListener('change', ({ target }) => {
+  if (target.name === 'source') {
+    const opening = ledger.find((row) => row.kind === 'opening');
+    const fields = target.form.elements;
+    const transfer = target.value === 'transfer';
+    fields.asOf.disabled = fields.side.disabled = transfer;
+    fields.asOf.value = transfer ? opening.entry_date : cairoDay();
+    fields.side.value = transfer && Number(opening.amount) < 0 ? 'credit' : 'debit';
+  }
   if (target.name !== 'method') return;
   for (const field of accountDialog.querySelectorAll('[data-cheque-only]')) {
     field.hidden = target.value !== 'cheque';
@@ -1841,6 +1951,13 @@ accountDialog?.addEventListener('submit', async (event) => {
       if (!amount || !field('date')) throw new Error('RECEIPT_INVALID');
       const id = pendingReceipt;
       const season = field('season');
+      const distribution =
+        season === 'auto'
+          ? suggestAllocations(seasons, amount)
+          : season
+            ? [{ season, amount }]
+            : [];
+      if (distribution.length > 20) throw new Error('ALLOCATION_INVALID');
       const create = supabase.rpc('create_finance_receipt', {
         p_id: id,
         p_party: customerId,
@@ -1854,12 +1971,12 @@ accountDialog?.addEventListener('submit', async (event) => {
       });
       run = async () => {
         await readResult(create);
-        if (!season) return;
+        if (!distribution.length) return;
         try {
           await readResult(
             supabase.rpc('set_finance_receipt_allocations', {
               p_receipt: id,
-              p_allocations: [{ season, amount }],
+              p_allocations: distribution,
             }),
           );
         } catch {
@@ -1880,9 +1997,16 @@ accountDialog?.addEventListener('submit', async (event) => {
         );
     } else if (kind === 'season') {
       if (!field('name') || !field('date')) throw new Error('SEASON_INVALID');
+      const value = decimal(field('amount')) || 0;
+      if (value && (!field('asOf') || (form.elements.source && !field('source'))))
+        throw new Error('SEASON_TRANSFER_INVALID');
       run = () =>
         readResult(
-          supabase.rpc('create_finance_season', {
+          supabase.rpc('start_customer_season', {
+            p_opening: field('side') === 'credit' ? -value : value,
+            p_locked: !!form.elements.locked?.checked,
+            p_transfer: field('source') === 'transfer',
+            p_as_of: value ? field('asOf') : null,
             p_party: customerId,
             p_name: field('name'),
             p_starts_on: field('date'),
@@ -1898,12 +2022,26 @@ accountDialog?.addEventListener('submit', async (event) => {
             p_season: form.dataset.season,
           }),
         );
-    } else if (kind === 'close-season') {
+    } else if (kind === 'lock-sales') {
       run = () =>
         readResult(
-          supabase.rpc('close_finance_season', {
+          supabase.rpc('set_season_sales_lock', {
             p_season: form.dataset.season,
-            p_carry_to: field('carry') || null,
+            p_locked: form.dataset.locked === 'true',
+          }),
+        );
+    } else if (kind === 'close-season') {
+      const allowance = decimal(field('allowance')) || 0;
+      const expected = Number(form.dataset.expected);
+      if (allowance > Math.max(0, expected)) throw new Error('SEASON_ALLOWANCE_INVALID');
+      if (allowance !== expected && !field('carry')) throw new Error('SEASON_TARGET');
+      run = () =>
+        readResult(
+          supabase.rpc('settle_customer_season', {
+            p_expected: expected,
+            p_allowance: allowance,
+            p_season: form.dataset.season,
+            p_carry_to: allowance === expected ? null : field('carry'),
           }),
         );
     } else if (kind === 'allocate') {
@@ -1981,22 +2119,38 @@ accountDialog?.addEventListener('submit', async (event) => {
   }
 });
 
-function printStatement() {
+async function printStatement(download) {
+  const scope =
+    content.querySelector('#statement-scope')?.selectedOptions[0]?.textContent || 'الحساب الكامل';
   const { from, to } = periodRange();
   const contact = contacts[0];
-  const statement = buildStatement(ledger, from, to);
+  const statement = selectedStatement(from, to);
   const sheet = document.createElement('div');
   sheet.className = 'finance-print-sheet finance-document';
   sheet.dir = 'rtl';
   sheet.innerHTML = `<div class="finance-invoice-heading">
-      <div><h2>كشف حساب عميل</h2><p><strong>${esc(contact.name)}</strong>${contact.brand_name ? ` · ${esc(contact.brand_name)}` : ''}</p></div>
+      <div><h2>كشف حساب · ${esc(scope)}</h2><p><strong>${esc(contact.name)}</strong>${contact.brand_name ? ` · ${esc(contact.brand_name)}` : ''}</p></div>
       <p>الفترة: <bdi>${esc(from || 'من البداية')}</bdi> إلى <bdi>${esc(to || cairoDay())}</bdi></p>
     </div>
     ${statementTable(statement, money, { invoiceButtons: false })}`;
+  const title = `كشف حساب ${contact.name} - ${scope}`;
+  if (download) {
+    if (!allowed(member, 'action_export')) return;
+    try {
+      const { exportInvoicePdf } = await import('./finance-invoice-pdf.js');
+      const table = sheet.querySelector('table');
+      table.tBodies[0].append(...table.tFoot.rows);
+      table.tFoot.remove();
+      downloadBlob(await exportInvoicePdf(sheet, title), title + '.pdf');
+    } catch {
+      showStatus('تعذّر تنزيل كشف الحساب.', true);
+    }
+    return;
+  }
   document.querySelector('.finance-print-sheet')?.remove();
   document.body.append(sheet);
   const originalTitle = document.title;
-  document.title = `كشف حساب ${contact.name}`;
+  document.title = title;
   const cleanup = () => {
     sheet.remove();
     document.title = originalTitle;

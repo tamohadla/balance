@@ -141,10 +141,11 @@ export function chequeSummary(receipts, today, days = 7) {
   return summary;
 }
 
-/** Open seasons: the newest one of each customer is selling, older ones only collect. */
+/** Highlight the newest unlocked season for each customer. */
 export function openSeasons(seasons) {
   const newest = new Map();
   for (const season of seasons) {
+    if (season.sales_locked || season.closed_at) continue;
     const current = newest.get(season.party_id);
     if (!current || season.starts_on > current.starts_on) newest.set(season.party_id, season);
   }
