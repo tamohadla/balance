@@ -123,6 +123,51 @@ begin
     or not exists (select from public.operation_events where entity='finance_customer_seasons'
       and action='delete' and record_id=spring::text)
   then raise exception 'empty season deletion or audit failed'; end if;
+  begin
+    perform public.void_finance_receipt(receipt,'test');
+    raise exception 'voided a settled receipt';
+  exception when others then if sqlerrm<>'SEASON_CLOSED' then raise; end if; end;
+  perform public.set_finance_opening_balance(customer,current_date,150,null);
+  spring:=public.start_customer_season(customer,'Old',current_date-100,null,true,100,current_date,true);
+  if (select opening from public.finance_customer_balances where party_id=customer)<>150
+     or (select amount from public.finance_opening_balances where party_id=customer)<>50
+  then raise exception 'transfer changed total'; end if;
+  begin
+    perform public.delete_finance_season(customer,spring);
+    raise exception 'deleted opening';
+  exception when others then if sqlerrm<>'SEASON_DELETE_OPENING' then raise; end if; end;
+  begin
+    perform public.set_finance_invoice_season(draft,spring);
+    raise exception 'locked sale accepted';
+  exception when others then if sqlerrm<>'SEASON_LOCKED' then raise; end if; end;
+  perform public.set_season_sales_lock(spring,false);
+  if exists(select from public.finance_invoice_season_map where season_id=spring)
+  then raise exception 'reopened season took historical invoices'; end if;
+  perform public.set_finance_invoice_season(draft,spring);
+  perform public.set_season_sales_lock(spring,true);
+  if not exists(select from public.finance_invoice_season_map where invoice_id=draft and season_id=spring)
+  then raise exception 'lost existing sale'; end if;
+  perform public.set_finance_invoice_season(draft,winter);
+  perform public.settle_customer_season(spring,winter,25,100);
+  if (select balance from public.finance_season_summary where id=winter)<>255
+    or (select sum(amount) from public.finance_journal where source_id=spring)<>0
+    or (select count(*) from public.finance_journal where source_id=spring)<>4
+    or (select balance from public.finance_customer_balances where party_id=customer)
+      <> (select sum(amount) from public.finance_journal j join public.finance_accounts a on a.id=j.account_id
+         where j.party_id=customer and a.system_key='receivables')
+  then raise exception 'settlement mismatch'; end if;
+  spring:=public.start_customer_season(customer,'Credit',current_date+1,null,true,-40,current_date,false);
+  begin
+    perform public.settle_customer_season(spring,winter,1,-40);
+    raise exception 'credit written off';
+  exception when others then if sqlerrm<>'SEASON_ALLOWANCE_INVALID' then raise; end if; end;
+  perform public.settle_customer_season(spring,winter,0,-40);
+  if (select balance from public.finance_season_summary where id=winter)<>215
+  then raise exception 'credit carry mismatch'; end if;
+  spring:=public.start_customer_season(customer,'Full',current_date+2,null,true,25,current_date,false);
+  perform public.settle_customer_season(spring,null,25,25);
+  if (select closing_balance from public.finance_customer_seasons where id=spring)<>0
+  then raise exception 'full allowance mismatch'; end if;
 end $test$;
 
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
