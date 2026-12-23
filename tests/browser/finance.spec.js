@@ -802,13 +802,26 @@ test('splits the customer account into seasons', async ({ page }) => {
     args: { p_season: 'winter', p_locked: true },
   });
 
+  await panel.locator('[data-season-opening="winter"]').click();
+  await expect(form).toContainText('تعديل الرصيد الافتتاحي · شتاء 2026');
+  await expect(form).toContainText('حاليًا 70.00 ج.م عليه');
+  await form.getByLabel('المبلغ').fill('40');
+  await form.getByLabel('الاتجاه').selectOption('credit');
+  await form.getByLabel('انقل الفرق من الرصيد الافتتاحي العام').check();
+  await form.getByRole('button', { name: 'حفظ الرصيد' }).click();
+  await expect(form).toBeHidden();
+  expect((await page.evaluate(() => window.accountRequests))[7]).toEqual({
+    name: 'set_season_opening',
+    args: { p_season: 'winter', p_opening: -40, p_as_of: '2026-11-26', p_general: true },
+  });
+
   await page.locator('[data-close-season="winter"]').click();
   await expect(form.locator('.finance-warning')).toContainText('1 فاتورة غير معتمدة');
   await expect(form).toContainText('130.00 ج.م عليه');
   await form.getByRole('button', { name: 'السماح بكامل الرصيد' }).click();
   await form.getByRole('button', { name: 'تأكيد الإقفال النهائي' }).click();
   await expect(form).toBeHidden();
-  expect((await page.evaluate(() => window.accountRequests))[7]).toEqual({
+  expect((await page.evaluate(() => window.accountRequests))[8]).toEqual({
     name: 'settle_customer_season',
     args: { p_season: 'winter', p_carry_to: null, p_allowance: 130, p_expected: 130 },
   });

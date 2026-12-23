@@ -360,6 +360,7 @@ export function seasonsPanel(seasons, general, money, canWrite, isAdmin = false)
           ? `<div class="finance-actions">
        <button type="button" class="secondary" data-close-season="${esc(season.id)}">إقفال الموسم</button>
        <button type="button" class="secondary" data-lock-sales="${esc(season.id)}">${season.sales_locked ? 'فتح مبيعات الموسم' : 'إقفال مبيعات الموسم'}</button>
+       <button type="button" class="secondary" data-season-opening="${esc(season.id)}">تعديل الرصيد الافتتاحي</button>
        <button type="button" class="danger" data-delete-season="${esc(season.id)}">حذف الموسم</button>
       </div>`
           : ''
@@ -417,6 +418,32 @@ export function deleteSeasonForm(season) {
     <div class="finance-actions">
       <button type="button" class="secondary" data-close-account autofocus>إلغاء</button>
       <button type="submit" class="danger">تأكيد حذف الموسم</button>
+    </div>
+  </form>`;
+}
+
+/** Admin correction of an open season's opening balance. */
+export function seasonOpeningForm(season, general, today, money) {
+  const amount = moneyCents(season.opening_amount || 0);
+  const absolute = amount < 0n ? -amount : amount;
+  const generalAmount = moneyCents(general?.amount || 0);
+  return `<form method="dialog" class="finance-account-form" data-account-form="season-opening" data-season="${esc(season.id)}" novalidate>
+    <h2 id="account-dialog-title">تعديل الرصيد الافتتاحي · ${esc(season.name)}</h2>
+    <p class="helper">الرصيد الحالي: ${esc(balanceLabel(amount, money))}. اكتب الرصيد الصحيح، أو صفرًا لإزالته.</p>
+    <div class="finance-form-grid">
+      <label>المبلغ<input type="text" name="amount" inputmode="decimal" autocomplete="off" value="${amount ? esc(decimalAmount(absolute)) : ''}" placeholder="0.00"></label>
+      <label>الاتجاه<select name="side">
+        <option value="debit"${amount >= 0n ? ' selected' : ''}>لنا</option>
+        <option value="credit"${amount < 0n ? ' selected' : ''}>علينا</option>
+      </select></label>
+      <label>تاريخ الرصيد<input type="date" name="asOf" value="${esc(season.opening_date || today)}" max="${esc(today)}"></label>
+      <label class="finance-form-wide"><span><input style="width:auto;min-height:auto" type="checkbox" name="general"> انقل الفرق من الرصيد الافتتاحي العام أو إليه (حاليًا ${esc(balanceLabel(generalAmount, money))})</span></label>
+    </div>
+    <p class="helper">مع هذا الخيار يبقى إجمالي رصيد العميل كما هو، وهو المناسب إذا سُجّل الرصيد على موسم خطأ. بدونه يتغير رصيد العميل بمقدار الفرق.</p>
+    <p class="stock-message" data-account-feedback role="status"></p>
+    <div class="finance-actions">
+      <button type="submit">حفظ الرصيد</button>
+      <button type="button" class="secondary" data-close-account>إلغاء</button>
     </div>
   </form>`;
 }

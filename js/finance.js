@@ -29,6 +29,7 @@ import {
   closeSeasonForm,
   deleteSeasonForm,
   salesLockForm,
+  seasonOpeningForm,
   scopedLedger,
   suggestAllocations,
   receiptSeasonOptions,
@@ -194,7 +195,7 @@ const errorMessages = {
   SEASON_CHANGED: 'تغيّر الرصيد. حدّث حساب العميل وراجع المبلغ قبل الإقفال.',
   SEASON_ALLOWANCE_INVALID: 'السماح لا يتجاوز المبلغ المستحق لنا.',
   SEASON_TRANSFER_INVALID: 'راجع المبلغ المتاح من الافتتاحي العام واتجاهه وتاريخه.',
-  SEASON_DELETE_OPENING: 'يوجد رصيد افتتاحي لهذا الموسم فلا يمكن حذفه.',
+  SEASON_DELETE_OPENING: 'يوجد رصيد افتتاحي لهذا الموسم. عدّله إلى صفر أولًا ثم احذف الموسم.',
   SEASON_TARGET: 'اختر موسمًا مفتوحًا لنقل الرصيد المتبقي إليه.',
   SEASON_INVALID: 'اكتب اسم الموسم وتاريخ بدايته.',
   SEASON_CASH_CUSTOMER: 'حساب العميل النقدي كشف واحد مستمر بلا مواسم. سجّل المقبوض بسند قبض.',
@@ -1555,6 +1556,11 @@ content.addEventListener('click', async (event) => {
     if (season) openAccountForm('lock-sales', season);
     return;
   }
+  if (button.dataset.seasonOpening && isAdmin) {
+    const season = seasons.find(({ id }) => id === button.dataset.seasonOpening);
+    if (season && !season.closed_at) openAccountForm('season-opening', season);
+    return;
+  }
   if (button.dataset.deleteSeason && isAdmin) {
     const season = seasons.find(({ id }) => id === button.dataset.deleteSeason);
     if (season && !season.closed_at) openAccountForm('delete-season', season);
@@ -1838,6 +1844,7 @@ function openAccountForm(kind, record) {
     season: () => seasonForm(today, seasons.at(-1)?.starts_on, isAdmin, opening, money),
     'lock-sales': () => salesLockForm(record),
     'delete-season': () => deleteSeasonForm(record),
+    'season-opening': () => seasonOpeningForm(record, opening, today, money),
     'close-season': () => closeSeasonForm(record, open, money),
     allocate: () => allocationForm(record, seasons, allocations.get(record.id) || [], money),
   };
@@ -2021,6 +2028,19 @@ accountDialog?.addEventListener('submit', async (event) => {
           supabase.rpc('delete_finance_season', {
             p_party: customerId,
             p_season: form.dataset.season,
+          }),
+        );
+    } else if (kind === 'season-opening') {
+      if (!isAdmin) throw new Error('SEASON_ADMIN_ONLY');
+      const value = decimal(field('amount')) || 0;
+      if (value && !field('asOf')) throw new Error('OPENING_INVALID');
+      run = () =>
+        readResult(
+          supabase.rpc('set_season_opening', {
+            p_season: form.dataset.season,
+            p_opening: field('side') === 'credit' ? -value : value,
+            p_as_of: value ? field('asOf') : null,
+            p_general: !!form.elements.general?.checked,
           }),
         );
     } else if (kind === 'lock-sales') {

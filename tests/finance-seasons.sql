@@ -136,6 +136,30 @@ begin
     perform public.delete_finance_season(customer,spring);
     raise exception 'deleted opening';
   exception when others then if sqlerrm<>'SEASON_DELETE_OPENING' then raise; end if; end;
+  -- Correcting a season opening: with the general flag the customer's total stays the same.
+  perform public.set_season_opening(spring,70,current_date,true);
+  if (select opening_amount from public.finance_customer_seasons where id=spring)<>70
+     or (select amount from public.finance_opening_balances where party_id=customer)<>80
+     or (select opening from public.finance_customer_balances where party_id=customer)<>150
+  then raise exception 'season opening transfer edit mismatch'; end if;
+  perform public.set_season_opening(spring,90,current_date,false);
+  if (select amount from public.finance_opening_balances where party_id=customer)<>80
+     or (select opening from public.finance_customer_balances where party_id=customer)<>170
+     or (select sum(amount) from public.finance_journal where source_id=spring)<>0
+  then raise exception 'season opening edit mismatch'; end if;
+  perform public.set_season_opening(spring,100,current_date,true);
+  if (select amount from public.finance_opening_balances where party_id=customer)<>70
+     or not exists (select from public.operation_events where entity='finance_customer_seasons'
+       and action='update' and record_id=spring::text and (before_data->>'opening_amount')::numeric=90)
+  then raise exception 'season opening edit audit failed'; end if;
+  begin
+    perform public.set_season_opening(autumn,10,current_date,false);
+    raise exception 'edited closed season opening';
+  exception when others then if sqlerrm<>'SEASON_CLOSED' then raise; end if; end;
+  begin
+    perform public.set_season_opening(spring,10,null,false);
+    raise exception 'opening without date accepted';
+  exception when others then if sqlerrm<>'OPENING_INVALID' then raise; end if; end;
   begin
     perform public.set_finance_invoice_season(draft,spring);
     raise exception 'locked sale accepted';
@@ -176,6 +200,10 @@ begin
   begin
     perform public.delete_finance_season(gen_random_uuid(),gen_random_uuid());
     raise exception 'viewer can delete seasons';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.set_season_opening(gen_random_uuid(),0,null,false);
+    raise exception 'viewer can edit season openings';
   exception when insufficient_privilege then null; end;
   if exists (select 1 from public.finance_customer_seasons) or exists (select 1 from public.finance_season_summary)
   then raise exception 'viewer can read seasons'; end if;
