@@ -206,6 +206,8 @@ test('movement sorting and cumulative view preserve the source list and escape n
       move_date: '2026-01-01',
       created_at: '2026-01-01',
       qty_main_in: 10,
+      running_main: 10,
+      running_rolls: 2,
       qty_rolls_in: 2,
       type: 'purchase',
     },
@@ -214,6 +216,8 @@ test('movement sorting and cumulative view preserve the source list and escape n
       move_date: '2026-01-02',
       created_at: '2026-01-02',
       qty_main_out: 4,
+      running_main: 6,
+      running_rolls: 1,
       qty_rolls_out: 1,
       type: 'sale',
       note: '<script>x</script>',
@@ -223,6 +227,7 @@ test('movement sorting and cumulative view preserve the source list and escape n
   assert.equal(sorted[0].id, 'b');
   assert.equal(moves[0].id, 'a');
   const html = view.movesHtml(sorted, 'kg');
+  assert.ok(view.movesHtml([sorted[0]], 'kg').includes('6.000 kg / 1 توب'));
   assert.ok(html.includes('6.000 kg / 1 توب'));
   assert.ok(html.includes('10.000 kg / 2 توب'));
   assert.ok(html.includes('&lt;script&gt;'));

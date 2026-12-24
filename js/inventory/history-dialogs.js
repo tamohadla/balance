@@ -1,6 +1,5 @@
 import { formatNumber } from '../core/format.js';
 import { invoiceQuery } from '../sale-reference.js';
-import { sortItemMoves } from './model.js';
 
 /** Own the asynchronous history dialog lifetime; late responses cannot reopen it. */
 export function createInventoryHistory({
@@ -22,7 +21,7 @@ export function createInventoryHistory({
       if (!row) return;
       const version = ++movesVersion;
       $('movesTitle').textContent = 'حركة المادة: ' + materialLabel(row);
-      $('movesTbody').innerHTML = '<tr><td colspan="6">جارٍ تحميل الحركة…</td></tr>';
+      $('movesTbody').innerHTML = '<tr><td colspan="7">جارٍ تحميل الحركة…</td></tr>';
       $('movesModal').style.display = 'flex';
       try {
         const first = await readItemMoves(itemId, 'active', 0);
@@ -61,9 +60,7 @@ export function createInventoryHistory({
           firstPage = null;
           if (version !== movesVersion || pageRequest !== pageVersion) return;
           const moves = Array.isArray(data) ? data : data.rows;
-          $('movesTbody').innerHTML = view.movesHtml(sortItemMoves(moves), row.unit_type, {
-            showRunning: false,
-          });
+          $('movesTbody').innerHTML = view.movesHtml(moves, row.unit_type);
           const number = (n) => formatNumber(n);
           if (!Array.isArray(data))
             $('itemHistorySummary').textContent =
@@ -119,7 +116,7 @@ export function createInventoryHistory({
       } catch (error) {
         if (version !== movesVersion) return;
         $('movesTbody').innerHTML =
-          '<tr><td colspan="6">تعذر تحميل الحركة. أغلق النافذة وأعد المحاولة.</td></tr>';
+          '<tr><td colspan="7">تعذر تحميل الحركة. أغلق النافذة وأعد المحاولة.</td></tr>';
         onError(error);
       }
     },

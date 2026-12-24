@@ -157,16 +157,8 @@ export function createInventoryView({
       )
       .join('');
   }
-  function movesHtml(data, unitType, { showRunning = true } = {}) {
-    let runningMain = data.reduce(
-      (n, m) => n + Number(m.qty_main_in || 0) - Number(m.qty_main_out || 0),
-      0,
-    );
-    let runningRolls = data.reduce(
-      (n, m) => n + Number(m.qty_rolls_in || 0) - Number(m.qty_rolls_out || 0),
-      0,
-    );
-
+  function movesHtml(data, unitType) {
+    // A filtered page cannot reconstruct the item's historical balances.
     const movesRows = data.map((m) => {
       const deltaMain = Number(m.qty_main_in || 0) - Number(m.qty_main_out || 0);
       const deltaRolls = Number(m.qty_rolls_in || 0) - Number(m.qty_rolls_out || 0);
@@ -177,12 +169,10 @@ export function createInventoryView({
           <td>${escapeHtml(m.stock_entry_groups?.party_name || '—')}${m.stock_entry_groups?.sale_document ? '<div>' + saleLink(m.stock_entry_groups, canOpenSale, escapeHtml) + '</div>' : ''}</td>
           <td>${deltaMain.toFixed(3)} ${escapeHtml(unitLabel(unitType))}</td>
           <td>${deltaRolls}</td>
-          <td>${showRunning ? runningMain.toFixed(3) + ' ' + escapeHtml(unitLabel(unitType)) + ' / ' + runningRolls + ' توب' : '—'}</td>
+          <td>${m.running_main != null && m.running_rolls != null ? Number(m.running_main).toFixed(3) + ' ' + escapeHtml(unitLabel(unitType)) + ' / ' + Number(m.running_rolls) + ' توب' : '—'}</td>
           <td>${escapeHtml(m.note || '-')}</td>
         </tr>
       `;
-      runningMain -= deltaMain;
-      runningRolls -= deltaRolls;
       return html;
     });
 
