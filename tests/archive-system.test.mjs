@@ -44,6 +44,21 @@ test('logical archive executes without changing source facts and guards all muta
           args,
         )
       ).rows[0].result;
+    await db.exec(`begin;
+      reset role;
+      insert into app_private.sale_invoice_numbers(group_id,number)
+      values ('dddddddd-dddd-4ddd-8ddd-dddddddddddd','212B');
+      set role authenticated;`);
+    const found = await rpc('archive_item_history', [
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      'all',
+      0,
+      '212B',
+    ]);
+    assert.equal(found.rows.length, 1);
+    assert.equal(found.rows[0].running_main, 83.899);
+    assert.equal(found.rows[0].running_rolls, 9);
+    await db.exec('rollback');
     const reportFilter = {
       kind: 'purchase',
       from: '2026-03-01',
@@ -174,6 +189,26 @@ test('logical archive executes without changing source facts and guards all muta
     assert.equal(history.rows[0].type, 'adjustment');
     assert.equal(history.archived_net.main, 80.122);
     assert.equal(history.balance.main, 83.899);
+    assert.equal(history.rows[0].running_main, 3.777);
+    const item = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const archived = await rpc('archive_item_history', [item, 'archived', 0]);
+    assert.deepEqual(
+      archived.rows.map((m) => [m.running_main, m.running_rolls]),
+      [
+        [83.899, 9],
+        [103.9, 11],
+      ],
+    );
+    await db.exec('begin');
+    await db.exec(`insert into public.stock_moves(type,item_id,move_date,qty_main_in,qty_rolls_in)
+      select 'adjustment','${item}',date '2026-06-01',1,1 from generate_series(1,50)`);
+    const first = await rpc('archive_item_history', [item, 'all', 0]);
+    const second = await rpc('archive_item_history', [item, 'all', 50]);
+    assert.equal(first.rows[0].running_main, 133.899);
+    assert.equal(first.rows[49].running_rolls, 10);
+    assert.equal(second.rows[0].running_main, 83.899);
+    assert.equal(second.rows[0].running_rolls, 9);
+    await db.exec('rollback');
     assert.equal(
       (await rpc('archive_stock_list', [{ kind: 'sale', scope: 'active' }, 0])).summary.groups,
       0,
