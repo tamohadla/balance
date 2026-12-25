@@ -30,7 +30,7 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
     },
   });
   await page.goto('/finance-invoices.html');
-  await expect(page.getByText('معتمدة الكميات', { exact: true })).toBeVisible();
+  await expect(page.locator('.finance-invoice-state', { hasText: 'معتمدة الكميات' })).toBeVisible();
   // The inventory reference moved from the list into the opened row.
   await expect(page.getByText('#ABCDEF12')).toHaveCount(0);
   await page.evaluate(async () => {

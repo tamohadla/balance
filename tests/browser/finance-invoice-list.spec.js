@@ -58,14 +58,14 @@ test('financial invoice cards keep counts independent of state and match the exi
   const list = page.locator('#finance-results');
   const counts = page.locator('[data-invoice-status] strong');
   const cards = list.locator('[data-card-invoice]');
-  await expect(counts).toHaveText(['4', '1', '2']);
+  await expect(counts).toHaveText(['4', '1', '1', '2']);
   await expect(cards).toHaveCount(4);
   await expect(cards.filter({ hasText: 'لم يتم التسعير بعد' })).toHaveCount(1);
   await expect(cards.filter({ hasText: 'مرتجع' })).toHaveAttribute('data-return', 'true');
   await expect(cards.filter({ hasText: 'مرتجع' })).toContainText('-125.50 ج.م');
   await page.locator('[data-invoice-status=approved]').click();
   await expect(page.locator('[name=status]')).toHaveValue('approved');
-  await expect(counts).toHaveText(['4', '1', '2']);
+  await expect(counts).toHaveText(['4', '1', '1', '2']);
   await expect(cards).toHaveCount(2);
   const amounts = await cards.locator('.invoice-card-footer strong').allTextContents();
   await page.locator('[data-invoice-view=table]').click();
@@ -73,7 +73,7 @@ test('financial invoice cards keep counts independent of state and match the exi
   await expect(list.locator('tbody tr td:nth-child(7)')).toHaveText(amounts);
   expect(await page.evaluate(() => window.financeScopes)).toEqual(['active']);
 
-  await page.locator('[name=status]').selectOption('');
+  await page.locator('[data-invoice-status=""]').click();
   for (const [search, result] of [
     ['إذن مخزن', '1'],
     ['#AA0011BB', '1'],
@@ -83,8 +83,9 @@ test('financial invoice cards keep counts independent of state and match the exi
     await page.getByRole('searchbox').fill(search);
     await expect(page.locator('#invoice-result-count')).toHaveText(result + ' فاتورة');
   }
+  await page.locator('[data-filter-panel]').click();
   await page.locator('#financeArchiveScope').selectOption('archived');
-  await expect(counts).toHaveText(['1', '0', '1']);
+  await expect(counts).toHaveText(['1', '0', '0', '1']);
   await expect(page.getByRole('searchbox')).toHaveValue('مصنع الهدى');
   await page.getByRole('searchbox').fill('لا يوجد');
   await expect(list).toContainText('لا توجد فواتير مطابقة');
@@ -92,7 +93,7 @@ test('financial invoice cards keep counts independent of state and match the exi
     window.financeOffline = true;
   });
   await page.locator('#financeArchiveScope').selectOption('all');
-  await expect(counts).toHaveText(['—', '—', '—']);
+  await expect(counts).toHaveText(['—', '—', '—', '—']);
   await expect(page.locator('#finance-status')).toHaveClass(/error/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
@@ -112,4 +113,99 @@ test('invoice list count includes rows beyond the current batch', async ({ page 
   await expect(page.locator('#finance-results tbody tr')).toHaveCount(30);
   await page.locator('#finance-more').click();
   await expect(page.locator('#finance-results tbody tr')).toHaveCount(35);
+});
+
+// Newest first, as listed; the register returns them oldest first.
+const attentionRows = [
+  {
+    ...starter,
+    id: 'f1',
+    party_id: 'p1',
+    party_name: 'أحمد حلمي',
+    status: 'priced',
+    priced_total: 900,
+    quantity_review_state: 'pending',
+  },
+  {
+    ...starter,
+    id: 'f2',
+    party_id: 'p1',
+    party_name: 'أحمد حلمي',
+    status: 'pending',
+    accountant_number: '283B',
+    quantity_review_state: 'correction',
+    issue_date: '2026-11-20',
+  },
+  {
+    ...starter,
+    id: 'f3',
+    party_id: 'p2',
+    party_name: 'عمرو لطفي',
+    status: 'priced',
+    priced_total: 5000,
+    issue_date: '2026-11-10',
+  },
+  {
+    ...starter,
+    id: 'f4',
+    party_id: 'p2',
+    party_name: 'عمرو لطفي',
+    status: 'approved',
+    approved_at: '2026-12-01',
+    needs_reprice: true,
+    accountant_number: '282B',
+    total: 100,
+    issue_date: '2026-11-01',
+  },
+];
+
+test('the shortcut finds unapproved quantities and filters survive a reload', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await mockBackend(page, { tableRows: { finance_sales_register: attentionRows.toReversed() } });
+  await page.goto('/finance-invoices.html?status=priced');
+  const counts = page.locator('[data-invoice-status] strong');
+  const found = page.locator('#invoice-result-count');
+  const cards = page.locator('[data-card-invoice]');
+  const open = page.getByRole('button', { name: /^كميات غير معتمدة/ });
+  const clear = page.getByRole('button', { name: 'مسح الفلاتر' });
+  // The link from another page opens its state, and the groups add up.
+  await expect(found).toHaveText('2 فاتورة');
+  await expect(counts).toHaveText(['4', '2', '2', '0']);
+  await clear.click();
+  await expect(found).toHaveText('4 فاتورة');
+  await expect(clear).toBeHidden();
+
+  await expect(open).toContainText('2');
+  await open.click();
+  await expect(found).toHaveText('2 فاتورة');
+  await expect(cards.filter({ hasText: 'بانتظار الرقم' })).toHaveCount(1);
+  await expect(cards.filter({ hasText: 'الكميات تحتاج تصحيحًا' })).toHaveCount(1);
+  await expect(counts).toHaveText(['2', '1', '1', '0']);
+
+  await page.reload();
+  await expect(open).toHaveAttribute('aria-pressed', 'true');
+  await expect(cards).toHaveCount(2);
+  await clear.click();
+
+  // Hamza forms do not matter.
+  await page.getByRole('searchbox').fill('احمد');
+  await expect(found).toHaveText('2 فاتورة');
+  await clear.click();
+
+  const panel = page.getByRole('button', { name: /^فلاتر/ });
+  await panel.click();
+  await page.getByLabel('الزبون').selectOption({ label: 'عمرو لطفي' });
+  await page.getByLabel('الترتيب').selectOption('oldest');
+  await expect(cards.first()).toHaveAttribute('data-card-invoice', 'f4');
+  await expect(panel).toHaveText(/فلاتر\s*2/);
+  await page.getByLabel('من تاريخ').fill('2026-11-05');
+  await expect(cards).toHaveCount(1);
+  await page.getByLabel('إلى تاريخ').fill('2026-11-01');
+  await expect(page.locator('#invoice-period-error')).toBeVisible();
+  await page.getByLabel('إلى تاريخ').fill('2026-11-15');
+  await page.reload();
+  await expect(panel).toHaveText(/فلاتر\s*3/);
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveAttribute('data-card-invoice', 'f3');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
