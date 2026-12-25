@@ -234,9 +234,11 @@ html[data-auth-pending] body > :not(#authGate) {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* Below the viewport: the page being rendered must not show behind the content.
+   Above it, sticky table headers would slide over the rows. */
 .finance-pdf-stage {
   position: fixed;
-  inset: 0 auto auto 0;
+  inset: 100% auto auto 0;
   z-index: -1;
   pointer-events: none;
 }

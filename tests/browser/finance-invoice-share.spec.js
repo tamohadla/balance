@@ -127,6 +127,7 @@ async function prepare(page, invoice, { role, permissions, share = 'ok' } = {}) 
             value: (element, options) => {
               window.pages.push({
                 text: element.innerText,
+                visible: element.getBoundingClientRect().top < innerHeight,
                 links: element.querySelectorAll('a, button, .finance-invoice-state').length,
               });
               return render(element, options);
@@ -150,6 +151,8 @@ async function sharedPage(page, testInfo) {
   await writeFile(testInfo.outputPath('shared.pdf'), Buffer.from(file.bytes));
   const [sheet] = await page.evaluate(() => window.pages);
   expect(sheet.links).toBe(0);
+  // The page being rendered never shows behind the invoice list.
+  expect(sheet.visible).toBe(false);
   return { file, text: sheet.text };
 }
 
