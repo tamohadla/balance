@@ -54,15 +54,13 @@ test('invoice groups are exclusive and add up to the whole list', () => {
   assert.equal(linkedGroup('toString'), undefined);
 });
 
-test('unreviewed quantities and missing numbers combine, each count ignoring itself', () => {
+test('open quantities cover every state short of approved, and the count ignores itself', () => {
   assert.equal(ids({ quantity: 'open' }), 'ab');
-  assert.equal(ids({ quantity: 'open', unnumbered: 'yes' }), 'a');
   assert.equal(ids({ quantity: 'recheck' }), 'b');
-  const both = run({ quantity: 'open', unnumbered: 'yes', status: 'priced' });
-  assert.equal(both.list.length, 0);
-  assert.equal(both.unnumbered, 0);
-  assert.deepEqual(both.groups, { '': 1, pricing: 1, priced: 0, approved: 0 });
-  assert.equal(run({ unnumbered: 'yes' }).open, 1);
+  const priced = run({ quantity: 'open', status: 'priced' });
+  assert.equal(priced.open, 1);
+  assert.deepEqual(priced.groups, { '': 2, pricing: 1, priced: 1, approved: 0 });
+  assert.equal(run({ quantity: 'approved' }).open, 2);
 });
 
 test('period, kind and sorting', () => {

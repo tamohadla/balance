@@ -888,8 +888,11 @@ function renderInvoiceList() {
         amount: invoiceAmount,
         openId: openInvoiceId,
         canShare: canExport,
+        // A pending review already shows as a missing number.
         quantityNote: (row) =>
-          row.quantity_review_state === 'approved' ? '' : quantityStates[row.quantity_review_state],
+          ['recheck', 'correction'].includes(row.quantity_review_state)
+            ? quantityStates[row.quantity_review_state]
+            : '',
         detail: (row) => quickViewHtml(row, 'cards'),
       });
       more.hidden = list.length <= visibleCount;
@@ -1685,9 +1688,9 @@ content.addEventListener('click', async (event) => {
     refreshList();
     return;
   }
-  if (button.dataset.filterShortcut) {
-    const field = content.querySelector(`[name="${button.dataset.filterShortcut}"]`);
-    field.value = field.value === button.dataset.value ? '' : button.dataset.value;
+  if (button.hasAttribute('data-filter-open-quantities')) {
+    const field = content.querySelector('[name="quantity"]');
+    field.value = field.value === 'open' ? '' : 'open';
     visibleCount = pageSize;
     refreshList();
     return;

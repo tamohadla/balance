@@ -26,11 +26,10 @@ export function invoiceWorkspace(quantityStates) {
     <div class="invoice-list-summary" role="group" aria-label="ملخص حالات الفواتير">
       ${summaries.map(([key, label]) => `<button type="button" data-invoice-status="${key}" aria-pressed="false"><strong>—</strong><span>${label}</span></button>`).join('')}
     </div>
-    <input type="hidden" name="status"><input type="hidden" name="unnumbered">
+    <input type="hidden" name="status">
     <input type="search" name="search" aria-label="بحث في الفواتير" placeholder="رقم الفاتورة أو العميل أو المرجع">
     <div class="invoice-list-shortcuts" role="group" aria-label="فلاتر الفواتير">
-      <button type="button" class="secondary" data-filter-shortcut="quantity" data-value="open" aria-pressed="false">كميات غير معتمدة <strong>—</strong></button>
-      <button type="button" class="secondary" data-filter-shortcut="unnumbered" data-value="yes" aria-pressed="false">بلا رقم <strong>—</strong></button>
+      <button type="button" class="secondary" data-filter-open-quantities aria-pressed="false">كميات غير معتمدة <strong>—</strong></button>
       <button type="button" class="secondary" data-filter-panel aria-expanded="false" aria-controls="invoice-list-filters">فلاتر<strong hidden></strong></button>
       <button type="button" class="secondary" data-filter-clear aria-label="مسح الفلاتر" hidden>مسح</button>
     </div>
@@ -87,13 +86,9 @@ export function updateInvoiceSummary(content, result, filters, view) {
     button.setAttribute('aria-pressed', String(key === filters.status));
     button.querySelector('strong').textContent = count(result?.groups[key]);
   }
-  for (const button of content.querySelectorAll('[data-filter-shortcut]')) {
-    const { filterShortcut, value } = button.dataset;
-    button.setAttribute('aria-pressed', String(filters[filterShortcut] === value));
-    button.querySelector('strong').textContent = count(
-      result?.[filterShortcut === 'quantity' ? 'open' : 'unnumbered'],
-    );
-  }
+  const shortcut = content.querySelector('[data-filter-open-quantities]');
+  shortcut.setAttribute('aria-pressed', String(filters.quantity === 'open'));
+  shortcut.querySelector('strong').textContent = count(result?.open);
   const inPanel = panelFilterCount(filters);
   const badge = content.querySelector('[data-filter-panel] strong');
   badge.hidden = !inPanel;

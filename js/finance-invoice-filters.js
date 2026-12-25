@@ -5,7 +5,6 @@ export const invoiceFilterDefaults = {
   search: '',
   status: '',
   quantity: '',
-  unnumbered: '',
   'period-preset': 'all',
   'period-from': '',
   'period-to': '',
@@ -46,7 +45,7 @@ export function writeInvoiceFilters(root, values) {
   }
 }
 
-/** Active filters inside the panel; the two shortcuts show their own state. */
+/** Active filters inside the panel; the shortcut shows its own state. */
 export function panelFilterCount(filters) {
   return [
     filters['period-from'] || filters['period-to'],
@@ -63,12 +62,12 @@ export const hasInvoiceFilters = (filters) =>
 
 const tests = {
   status: (row, value) => invoiceGroup(row) === value,
-  // «open» is every quantity state short of an approved review.
+  // «open» is every quantity state short of an approved review. The accountant number
+  // is given in that review, so these are also the invoices still without a number.
   quantity: (row, value) =>
     value === 'open'
       ? row.quantity_review_state !== 'approved'
       : row.quantity_review_state === value,
-  unnumbered: (row) => !row.accountant_number,
   customer: (row, value) => customerKey(row) === value,
   kind: (row, value) => Boolean(row.is_return) === (value === 'return'),
   'period-from': (row, value) => row.issue_date >= value,
@@ -113,6 +112,5 @@ export function filterInvoices(rows, filters, { matchesSearch, amount }) {
     list: orders[filters.sort]?.(list, amount) || list,
     groups,
     open: without('quantity').filter((row) => tests.quantity(row, 'open')).length,
-    unnumbered: without('unnumbered').filter(tests.unnumbered).length,
   };
 }

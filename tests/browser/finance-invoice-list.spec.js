@@ -159,9 +159,7 @@ const attentionRows = [
   },
 ];
 
-test('shortcuts find unreviewed and unnumbered invoices and filters survive a reload', async ({
-  page,
-}) => {
+test('the shortcut finds unapproved quantities and filters survive a reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await mockBackend(page, { tableRows: { finance_sales_register: attentionRows.toReversed() } });
   await page.goto('/finance-invoices.html?status=priced');
@@ -169,7 +167,6 @@ test('shortcuts find unreviewed and unnumbered invoices and filters survive a re
   const found = page.locator('#invoice-result-count');
   const cards = page.locator('[data-card-invoice]');
   const open = page.getByRole('button', { name: /^كميات غير معتمدة/ });
-  const unnumbered = page.getByRole('button', { name: /^بلا رقم/ });
   const clear = page.getByRole('button', { name: 'مسح الفلاتر' });
   // The link from another page opens its state, and the groups add up.
   await expect(found).toHaveText('2 فاتورة');
@@ -181,17 +178,13 @@ test('shortcuts find unreviewed and unnumbered invoices and filters survive a re
   await expect(open).toContainText('2');
   await open.click();
   await expect(found).toHaveText('2 فاتورة');
-  await expect(cards.filter({ hasText: 'بانتظار تدقيق الكميات' })).toHaveCount(1);
-  await expect(unnumbered).toContainText('1');
-  await unnumbered.click();
-  await expect(cards).toHaveCount(1);
-  await expect(cards).toHaveAttribute('data-card-invoice', 'f1');
-  await expect(counts).toHaveText(['1', '0', '1', '0']);
+  await expect(cards.filter({ hasText: 'بانتظار الرقم' })).toHaveCount(1);
+  await expect(cards.filter({ hasText: 'الكميات تحتاج تصحيحًا' })).toHaveCount(1);
+  await expect(counts).toHaveText(['2', '1', '1', '0']);
 
   await page.reload();
   await expect(open).toHaveAttribute('aria-pressed', 'true');
-  await expect(unnumbered).toHaveAttribute('aria-pressed', 'true');
-  await expect(cards).toHaveCount(1);
+  await expect(cards).toHaveCount(2);
   await clear.click();
 
   // Hamza forms do not matter.
