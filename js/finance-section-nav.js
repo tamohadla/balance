@@ -2,29 +2,17 @@ import { requireAccess } from './auth-guard.js';
 import { PAGE_GROUPS } from './page-catalog.js';
 import { canAccessPage } from './permissions.js';
 
-// Order follows the RTL reading direction in the finance section.
-const pages = [
-  'finance-home.html',
-  'finance-journal.html',
-  'finance-cheques.html',
-  'invoice-audit.html',
-  'finance-customers.html',
-  'finance-invoices.html',
-  'finance-accounts.html',
-];
+// The same pages, labels and order as the accounts group of the main menu.
+const pages = PAGE_GROUPS.find(([title]) => title === 'الحسابات')[2];
 const nav = document.getElementById('finance-section-nav');
 const { member } = await requireAccess();
 const currentPage = location.pathname.split('/').pop();
-// The home page has no permission key of its own, so labels come from every page row.
-const labels = new Map(
-  PAGE_GROUPS.flatMap(([, , rows]) => rows.map(([href, label]) => [href, label])),
-);
 
-for (const href of pages) {
+for (const [href, label] of pages) {
   if (!canAccessPage(member, href)) continue;
   const link = document.createElement('a');
   link.href = href;
-  link.textContent = labels.get(href);
+  link.textContent = label;
   if (href === currentPage) link.setAttribute('aria-current', 'page');
   nav.append(link);
 }
