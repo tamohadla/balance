@@ -67,28 +67,30 @@
   padding-inline: 12px;
   border-radius: var(--ui-radius-xs);
 }
-.invoice-list-cards {
+.finance-invoice-list .invoice-list-card .report-card-header {
   display: grid;
-  gap: 8px;
-}
-.finance-invoice-list .invoice-list-card {
-  display: grid;
-  width: 100%;
   gap: 5px;
-  margin: 0;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-surface);
-  color: var(--ui-heading);
-  box-shadow: none;
-  text-align: start;
   font-size: var(--ui-font-base);
-  overflow-wrap: anywhere;
 }
 .invoice-list-card:hover {
   border-color: #8bb7b3;
+}
+.invoice-card-title {
+  padding-inline-end: 25px;
+}
+.invoice-card-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+/* Above the card-wide toggle, like links in the report cards. */
+.finance-invoice-list .invoice-card-actions button {
+  position: relative;
+  z-index: 2;
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
 }
 .invoice-card-title,
 .invoice-card-meta,
@@ -130,4 +132,63 @@
 }
 .finance-invoice-list [hidden] {
   display: none !important;
+}
+
+/* Quick view: read-only lines of an opened invoice, in a card or a table row. */
+.finance-quick-view {
+  display: grid;
+  gap: 8px;
+  padding-block: 8px;
+}
+.finance-quick-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+}
+.finance-quick-view .finance-warning,
+.finance-quick-status {
+  margin: 0;
+}
+.finance-quick-view[data-quick-state='approved'] .finance-invoice-state {
+  font-weight: 650;
+}
+.finance-quick-view:not([data-quick-state='approved']) .finance-invoice-state {
+  background: #fff4e5;
+  color: #8e490a;
+  font-weight: 650;
+}
+.finance-quick-price {
+  display: block;
+  font-size: var(--ui-font-sm);
+}
+.finance-quick-totals {
+  display: grid;
+  gap: 6px;
+}
+.finance-quick-totals .report-card-measures {
+  margin-block-start: 0;
+}
+.finance-quick-net {
+  font-weight: 700;
+  color: var(--ui-accent-strong);
+}
+.finance-quick-view[data-quick-state='partial'] .finance-quick-net,
+.finance-quick-view[data-quick-state='draft'] .finance-quick-net {
+  color: #8e490a;
+}
+/* The invoice table's own rules must not restyle the nested line table. */
+.finance-quick-view table.mini-table {
+  min-width: 600px;
+}
+.finance-quick-view .mini-table :is(td, th) {
+  white-space: normal;
+}
+.finance-quick-view .mini-table > tbody > tr:nth-child(even),
+.finance-quick-view .mini-table > tbody > tr > td {
+  background: none;
+}
+.finance-invoice-table tr.finance-detail-row .finance-quick-view {
+  padding-block: 0;
 }

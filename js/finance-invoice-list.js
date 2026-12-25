@@ -58,10 +58,15 @@ export function updateInvoiceSummary(content, invoices, selected, count, view) {
     count == null ? '' : formatNumber(count) + ' فاتورة';
 }
 
-export function invoiceCards(rows, { customerName, serial, states, money, actionLabel, amount }) {
+// Each card opens its quick view in place (the chevron, like the report cards);
+// the separate button opens the pricing and approval dialog.
+export function invoiceCards(
+  rows,
+  { customerName, serial, states, money, actionLabel, amount, openId, detail },
+) {
   if (!rows.length) return '<p class="invoice-list-empty">لا توجد فواتير مطابقة.</p>';
   return (
-    '<div class="invoice-list-cards">' +
+    '<div class="report-result-cards invoice-list-cards">' +
     rows
       .map((invoice) => {
         const financialState = invoice.needs_reprice ? 'reprice' : invoice.status;
@@ -73,17 +78,26 @@ export function invoiceCards(rows, { customerName, serial, states, money, action
           : invoice.approved_at
             ? 'صافي الفاتورة'
             : 'صافي المسودة';
-        return `<button type="button" class="invoice-list-card" data-invoice="${esc(invoice.id)}"
-        data-financial-state="${esc(financialState)}" data-return="${Boolean(invoice.is_return)}"
-        aria-label="${esc(actionLabel(invoice))}: ${esc(customerName(invoice))} · ${esc(invoice.accountant_number || serial(invoice.id))}">
-      <span class="invoice-card-title"><strong>${esc(customerName(invoice))}</strong>
-        <bdi>${esc(invoice.accountant_number || 'بانتظار الرقم')}</bdi></span>
-      <span class="invoice-card-meta"><bdi>${esc(invoice.issue_date || '—')}</bdi>
-        <span>${esc(state || '—')}${invoice.is_return ? ' · مرتجع' : ''}</span></span>
-      <span class="invoice-card-footer"><span>${net == null ? '' : valueLabel}</span>
-        <strong><bdi>${esc(value)}</bdi></strong></span>
-      <small class="invoice-card-reference"><bdi>${esc(serial(invoice.id))}</bdi></small>
-    </button>`;
+        const open = invoice.id === openId;
+        const detailId = `invoice-quick-${invoice.id}`;
+        const label = `${customerName(invoice)} · ${invoice.accountant_number || serial(invoice.id)}`;
+        return `<article class="report-result-card invoice-list-card" data-card-invoice="${esc(invoice.id)}"
+        data-financial-state="${esc(financialState)}" data-return="${Boolean(invoice.is_return)}">
+      <div class="report-card-header">
+        <button type="button" class="report-card-toggle" data-toggle-invoice="${esc(invoice.id)}"
+          aria-expanded="${open}" aria-controls="${esc(detailId)}" aria-label="تفاصيل الفاتورة: ${esc(label)}"></button>
+        <span class="invoice-card-title"><strong>${esc(customerName(invoice))}</strong>
+          <bdi>${esc(invoice.accountant_number || 'بانتظار الرقم')}</bdi></span>
+        <span class="invoice-card-meta"><bdi>${esc(invoice.issue_date || '—')}</bdi>
+          <span>${esc(state || '—')}${invoice.is_return ? ' · مرتجع' : ''}</span></span>
+        <span class="invoice-card-footer"><span>${net == null ? '' : valueLabel}</span>
+          <strong><bdi>${esc(value)}</bdi></strong></span>
+        <span class="invoice-card-actions"><small class="invoice-card-reference"><bdi>${esc(serial(invoice.id))}</bdi></small>
+          <button type="button" class="secondary" data-invoice="${esc(invoice.id)}"
+            aria-label="${esc(actionLabel(invoice))}: ${esc(label)}">${esc(actionLabel(invoice))}</button></span>
+      </div>
+      <div class="report-card-details" id="${esc(detailId)}"${open ? '' : ' hidden'}>${open ? detail(invoice) : ''}</div>
+    </article>`;
       })
       .join('') +
     '</div>'

@@ -10,3 +10,10 @@ export function catalogLine(line, item) {
     image_path: current('image_path', line.image_path),
   };
 }
+
+// The drawing (design) number written in a material name, e.g. «قطن رسمة 17001».
+export function designNumber(name) {
+  return String(name ?? '').match(
+    /(?:رسمة|رسمه|دسان|design)\s*[:#-]?\s*([\p{L}\p{N}-]*\p{N}[\p{L}\p{N}-]*)/iu,
+  )?.[1];
+}
