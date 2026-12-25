@@ -1,6 +1,8 @@
+/* Below the viewport: the page being rendered must not show behind the content.
+   Above it, sticky table headers would slide over the rows. */
 .sales-pdf-stage {
   position: fixed;
-  inset: 0 auto auto 0;
+  inset: 100% auto auto 0;
   z-index: -1;
   pointer-events: none;
 }
