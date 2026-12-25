@@ -192,3 +192,12 @@
 .finance-invoice-table tr.finance-detail-row .finance-quick-view {
   padding-block: 0;
 }
+
+.invoice-row-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.finance-invoice-list .invoice-share {
+  white-space: nowrap;
+}
