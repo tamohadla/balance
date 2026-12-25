@@ -58,11 +58,14 @@ export function updateInvoiceSummary(content, invoices, selected, count, view) {
     count == null ? '' : formatNumber(count) + ' فاتورة';
 }
 
+export const shareButton = (invoice, label) =>
+  `<button type="button" class="secondary invoice-share" data-share-invoice="${esc(invoice.id)}" title="مشاركة ملف PDF على واتساب" aria-label="مشاركة على واتساب: ${esc(label)}">واتساب</button>`;
+
 // Each card opens its quick view in place (the chevron, like the report cards);
 // the separate button opens the pricing and approval dialog.
 export function invoiceCards(
   rows,
-  { customerName, serial, states, money, actionLabel, amount, openId, detail },
+  { customerName, serial, states, money, actionLabel, amount, openId, detail, canShare },
 ) {
   if (!rows.length) return '<p class="invoice-list-empty">لا توجد فواتير مطابقة.</p>';
   return (
@@ -93,8 +96,8 @@ export function invoiceCards(
         <span class="invoice-card-footer"><span>${net == null ? '' : valueLabel}</span>
           <strong><bdi>${esc(value)}</bdi></strong></span>
         <span class="invoice-card-actions"><small class="invoice-card-reference"><bdi>${esc(serial(invoice.id))}</bdi></small>
-          <button type="button" class="secondary" data-invoice="${esc(invoice.id)}"
-            aria-label="${esc(actionLabel(invoice))}: ${esc(label)}">${esc(actionLabel(invoice))}</button></span>
+          <span class="invoice-row-actions">${canShare ? shareButton(invoice, label) : ''}<button type="button" class="secondary" data-invoice="${esc(invoice.id)}"
+            aria-label="${esc(actionLabel(invoice))}: ${esc(label)}">${esc(actionLabel(invoice))}</button></span></span>
       </div>
       <div class="report-card-details" id="${esc(detailId)}"${open ? '' : ' hidden'}>${open ? detail(invoice) : ''}</div>
     </article>`;

@@ -3,6 +3,7 @@ import {
   invoiceCards,
   invoiceWorkspace,
   matchesInvoiceStatus,
+  shareButton,
   updateInvoiceSummary,
 } from './finance-invoice-list.js';
 import { catalogLine } from './invoice-catalog.js';
@@ -53,6 +54,7 @@ import {
   estimateOpenOrders,
   openOrdersPanel,
 } from './finance-open-orders.js';
+import { quantitiesPdf, shareFile, shareFileName } from './finance-invoice-share.js';
 import { requireAccess } from './auth-guard.js';
 import { supabase } from './supabase-client.js';
 import { waitForImages, downloadBlob } from './ui/image-export.js';
@@ -76,6 +78,8 @@ const canApprove = writable && canManage(member, 'finance_approval');
 const canRecord = explicitPages(member)
   ? canManagePage(member, 'finance-invoices.html')
   : canManage(member, 'finance_invoices');
+
+const canExport = allowed(member, 'action_export');
 
 const content = document.getElementById('finance-content');
 const status = document.getElementById('finance-status');
@@ -678,7 +682,7 @@ function invoiceTable(rows) {
         <td>${esc(invoiceQuantity(row))}</td>
         <td>${statusCell(row)}</td>
         <td class="finance-row-amount">${amountCell(row)}</td>
-        <td><button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button></td>
+        <td><div class="invoice-row-actions">${canExport ? shareButton(row, row.accountant_number || serial(row.id)) : ''}<button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button></div></td>
       </tr>${open ? `<tr class="finance-detail-row" id="${esc(detailId)}"><td colspan="8">${quickViewHtml(row, 'table')}</td></tr>` : ''}`;
     })
     .join('');
@@ -810,6 +814,7 @@ function renderInvoiceList() {
         actionLabel: invoiceActionLabel,
         amount: invoiceAmount,
         openId: openInvoiceId,
+        canShare: canExport,
         detail: (row) => quickViewHtml(row, 'cards'),
       });
       more.hidden = list.length <= visibleCount;
@@ -1241,7 +1246,7 @@ async function unapproveInvoice(button) {
   }
 }
 
-function renderInvoice(invoice, saved, lines) {
+function invoiceForm(invoice, saved, lines) {
   const locked = Boolean(saved?.approved_at) && !invoice.repricing;
   const savedAdjustments = saved?.adjustments || [];
   const savedTotals = adjustmentTotals(savedAdjustments);
@@ -1252,7 +1257,7 @@ function renderInvoice(invoice, saved, lines) {
       : []
     ).map((line) => [line.id, line.price]),
   );
-  dialog.innerHTML = `<form id="finance-invoice-form">
+  return `<form id="finance-invoice-form">
     <header class="finance-invoice-heading">
       <div>
     <h2 id="invoice-title">${groupName(invoice)} <bdi>${esc(serial(invoice.id))}</bdi></h2>
@@ -1282,12 +1287,12 @@ function renderInvoice(invoice, saved, lines) {
       }</label>
     </div>
     ${
-      !locked && (opened.groups.length || lines.some((line) => line.suggested_price != null))
+      !locked && (invoice.groups.length || lines.some((line) => line.suggested_price != null))
         ? `<div class="finance-fields finance-pricing-tools">
       ${
-        opened.groups.length
+        invoice.groups.length
           ? `<label>المجموعة الفرعية<select name="pricing-group">
-        ${opened.groups.map((group, index) => `<option value="${index}">${esc(group.label)}</option>`).join('')}
+        ${invoice.groups.map((group, index) => `<option value="${index}">${esc(group.label)}</option>`).join('')}
       </select></label>
       <label>سعر المجموعة<input name="group-price" inputmode="decimal" dir="ltr"></label>
       <button type="button" class="secondary" data-apply-group>تطبيق على المجموعة</button>`
@@ -1351,6 +1356,10 @@ function renderInvoice(invoice, saved, lines) {
       }
     </footer>
   </form>`;
+}
+
+function prepareInvoiceForm(invoice, saved) {
+  const locked = Boolean(saved?.approved_at) && !invoice.repricing;
   prepareAccountantNumber(dialog.querySelector('[name="number"]'));
   if (!locked) preview();
   if (!writable || invoice.is_archived)
@@ -1444,14 +1453,15 @@ async function saveAdjustmentType(button) {
   }
 }
 
-async function openInvoice(id) {
-  await Promise.all([loadAdjustmentTypes(), loadUnapprovalSetting()]);
+// Reads one invoice as it is saved now. While `repricing`, its lines are the current
+// inventory lines instead of the approved snapshot.
+async function loadInvoice(id, isRepricing) {
   const invoice = customerPage
     ? invoices.find((item) => item.id === id)
     : await readResult(
         supabase.from('finance_sales_register').select('*').eq('id', id).maybeSingle(),
       );
-  if (!invoice) return;
+  if (!invoice) return null;
   const saved = await readResult(
     supabase
       .from('finance_sales_invoices')
@@ -1461,7 +1471,7 @@ async function openInvoice(id) {
       .eq('id', id)
       .maybeSingle(),
   );
-  const repricing = Boolean(invoice.needs_reprice && !customerPage && writable && canApprove);
+  const repricing = Boolean(invoice.needs_reprice && isRepricing);
   const sourceLines =
     saved?.approved_at && !repricing
       ? saved.lines
@@ -1492,7 +1502,7 @@ async function openInvoice(id) {
       .eq('id', id)
       .maybeSingle(),
   );
-  opened = {
+  const record = {
     ...invoice,
     // The row just read, not the list, decides which version a save or unapproval expects.
     version: saved?.version ?? invoice.version,
@@ -1510,7 +1520,17 @@ async function openInvoice(id) {
     lines,
     groups: saved?.approved_at && !repricing ? [] : pricingGroups(lines, items),
   };
-  renderInvoice(opened, saved, lines);
+  return { invoice: record, saved, lines, items };
+}
+
+async function openInvoice(id) {
+  await Promise.all([loadAdjustmentTypes(), loadUnapprovalSetting()]);
+  const loaded = await loadInvoice(id, !customerPage && writable && canApprove);
+  if (!loaded) return;
+  const { invoice, saved, lines, items } = loaded;
+  opened = invoice;
+  dialog.innerHTML = invoiceForm(opened, saved, lines);
+  prepareInvoiceForm(opened, saved);
   if (opened.is_archived)
     showStatus(
       'فاتورة مؤرشفة — استعدها من إدارة الأرشيف قبل تعديلها.',
@@ -1681,6 +1701,10 @@ content.addEventListener('click', async (event) => {
     visibleCount += pageSize;
     refreshList();
   }
+  if (button.dataset.shareInvoice) {
+    if (canExport) await shareInvoice(button);
+    return;
+  }
   if (!button.dataset.invoice || opening || dialog.open) return;
   opening = true;
   button.disabled = true;
@@ -1749,6 +1773,98 @@ function invoiceFileName(invoice) {
     .filter(Boolean)
     .map((part) => part.replace(/[<>:"/\\|?*]/g, '-').trim())
     .join(' - ');
+}
+
+// An approved invoice is shared with its prices; until then (or while a delivery
+// waits for repricing) the customer gets the quantities only.
+async function invoiceShareFile(id) {
+  const loaded = await loadInvoice(id, true);
+  if (!loaded) throw new Error('Invoice is not available.');
+  const { invoice, saved, lines, items } = loaded;
+  const customer = customerName(invoice);
+  const name = shareFileName({
+    number: invoice.accountant_number,
+    customer,
+    day: invoice.issue_date,
+  });
+  let blob;
+  if (saved?.approved_at && !invoice.repricing) {
+    // The same rule as printing: no document while current item data is missing.
+    if (lines.some((line) => !items.has(line.item_id))) throw new Error('Items are missing.');
+    const holder = document.createElement('div');
+    holder.innerHTML = invoiceForm(invoice, saved, lines);
+    holder.querySelector('.finance-invoice-badges')?.remove();
+    const sheet = await invoiceDocument(holder.firstElementChild, invoice);
+    const { exportInvoicePdf } = await import('./finance-invoice-pdf.js');
+    blob = await exportInvoicePdf(sheet, name.replace(/\.pdf$/, ''));
+  } else {
+    const notes = await lineNotes(lines);
+    ({ blob } = await quantitiesPdf({
+      title: groupName(invoice),
+      number: invoice.accountant_number,
+      customer,
+      day: invoice.issue_date,
+      isReturn: invoice.is_return,
+      lines: lines.map((line) => ({
+        ...line,
+        items: items.get(line.item_id) || { ...line, item_name: line.material },
+        note: notes.get(line.id),
+      })),
+    }));
+  }
+  return new File([blob], name, { type: 'application/pdf' });
+}
+
+async function lineNotes(lines) {
+  const notes = new Map();
+  for (let start = 0; start < lines.length; start += 100) {
+    const ids = lines.slice(start, start + 100).map(({ id }) => id);
+    for (const { id, note } of await readResult(
+      supabase.from('stock_moves').select('id,note').in('id', ids),
+    ))
+      notes.set(id, note);
+  }
+  return notes;
+}
+
+// Prepared files wait on their button when the browser asks for another tap.
+const readyShares = new WeakMap();
+let sharing = false;
+
+async function shareInvoice(button) {
+  if (sharing) return;
+  const ready = readyShares.get(button);
+  if (ready === 'whatsapp') {
+    window.open('https://wa.me/', '_blank', 'noopener');
+    readyShares.delete(button);
+    button.textContent = 'واتساب';
+    return;
+  }
+  sharing = true;
+  button.disabled = true;
+  button.textContent = 'جارٍ التجهيز…';
+  let label = 'واتساب';
+  try {
+    const file = ready || (await invoiceShareFile(button.dataset.shareInvoice));
+    readyShares.delete(button);
+    const result = await shareFile(file);
+    showStatus('');
+    if (result === 'blocked') {
+      readyShares.set(button, file);
+      label = 'إرسال الملف';
+    } else if (result === 'downloaded') {
+      readyShares.set(button, 'whatsapp');
+      label = 'فتح واتساب';
+      showStatus(`نُزّل الملف ${file.name}. افتح واتساب وأرفقه في المحادثة.`);
+    }
+  } catch {
+    label = 'إعادة المحاولة';
+    showStatus('تعذّر تجهيز ملف الفاتورة للمشاركة. حاول مرة أخرى.', true);
+  } finally {
+    sharing = false;
+    button.disabled = false;
+    button.textContent = label;
+  }
 }
 
 async function printInvoice(button, download = false) {

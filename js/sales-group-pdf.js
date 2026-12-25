@@ -3,7 +3,7 @@ import { escapeHtml, unitLabel } from './shared.js';
 import { createA4Pdf } from './ui/a4-pdf.js';
 import { waitForImages } from './ui/image-export.js';
 
-export async function exportSalesGroupPdf({ title, group, table, totals }) {
+export async function exportSalesGroupPdf({ title, group, table, totals, heading }) {
   const label = group.is_return ? 'مرتجع مبيعات' : 'فاتورة بيع';
   const number = group.sale_document?.number || '—';
   const day = (group.sale_document?.day || '—').replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$3-$2-$1');
@@ -41,9 +41,11 @@ export async function exportSalesGroupPdf({ title, group, table, totals }) {
       page.className = 'sales-pdf-page';
       page.dir = 'rtl';
       if (first) {
-        const heading = document.createElement('header');
-        heading.innerHTML = `<span>تفاصيل المجموعة</span><h2>${escapeHtml(title)}</h2><p>${label} · <bdi>${escapeHtml(number)}</bdi> · تاريخ الفاتورة <bdi>${escapeHtml(day)}</bdi></p>`;
-        page.append(heading);
+        const header = document.createElement('header');
+        header.innerHTML =
+          heading ??
+          `<span>تفاصيل المجموعة</span><h2>${escapeHtml(title)}</h2><p>${label} · <bdi>${escapeHtml(number)}</bdi> · تاريخ الفاتورة <bdi>${escapeHtml(day)}</bdi></p>`;
+        page.append(header);
       }
       const pageTable = table.cloneNode(true);
       if (!first) pageTable.tHead.remove();
