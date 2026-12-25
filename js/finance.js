@@ -1688,13 +1688,6 @@ content.addEventListener('click', async (event) => {
     refreshList();
     return;
   }
-  if (button.hasAttribute('data-filter-open-quantities')) {
-    const field = content.querySelector('[name="quantity"]');
-    field.value = field.value === 'open' ? '' : 'open';
-    visibleCount = pageSize;
-    refreshList();
-    return;
-  }
   if (button.hasAttribute('data-filter-panel')) {
     const panel = content.querySelector('#invoice-list-filters');
     panel.hidden = !panel.hidden;

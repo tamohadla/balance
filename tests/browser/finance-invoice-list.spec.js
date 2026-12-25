@@ -58,14 +58,14 @@ test('financial invoice cards keep counts independent of state and match the exi
   const list = page.locator('#finance-results');
   const counts = page.locator('[data-invoice-status] strong');
   const cards = list.locator('[data-card-invoice]');
-  await expect(counts).toHaveText(['4', '1', '1', '2']);
+  await expect(counts).toHaveText(['4', '4', '1', '2']);
   await expect(cards).toHaveCount(4);
   await expect(cards.filter({ hasText: 'لم يتم التسعير بعد' })).toHaveCount(1);
   await expect(cards.filter({ hasText: 'مرتجع' })).toHaveAttribute('data-return', 'true');
   await expect(cards.filter({ hasText: 'مرتجع' })).toContainText('-125.50 ج.م');
   await page.locator('[data-invoice-status=approved]').click();
   await expect(page.locator('[name=status]')).toHaveValue('approved');
-  await expect(counts).toHaveText(['4', '1', '1', '2']);
+  await expect(counts).toHaveText(['4', '4', '1', '2']);
   await expect(cards).toHaveCount(2);
   const amounts = await cards.locator('.invoice-card-footer strong').allTextContents();
   await page.locator('[data-invoice-view=table]').click();
@@ -85,7 +85,7 @@ test('financial invoice cards keep counts independent of state and match the exi
   }
   await page.locator('[data-filter-panel]').click();
   await page.locator('#financeArchiveScope').selectOption('archived');
-  await expect(counts).toHaveText(['1', '0', '0', '1']);
+  await expect(counts).toHaveText(['1', '1', '0', '1']);
   await expect(page.getByRole('searchbox')).toHaveValue('مصنع الهدى');
   await page.getByRole('searchbox').fill('لا يوجد');
   await expect(list).toContainText('لا توجد فواتير مطابقة');
@@ -159,31 +159,37 @@ const attentionRows = [
   },
 ];
 
-test('the shortcut finds unapproved quantities and filters survive a reload', async ({ page }) => {
+test('status buttons and panel filters combine and survive a reload', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await mockBackend(page, { tableRows: { finance_sales_register: attentionRows.toReversed() } });
   await page.goto('/finance-invoices.html?status=priced');
   const counts = page.locator('[data-invoice-status] strong');
   const found = page.locator('#invoice-result-count');
   const cards = page.locator('[data-card-invoice]');
-  const open = page.getByRole('button', { name: /^كميات غير معتمدة/ });
+  const panel = page.getByRole('button', { name: /^فلاتر/ });
+  const quantity = page.getByLabel('تدقيق الكميات');
   const clear = page.getByRole('button', { name: 'مسح الفلاتر' });
-  // The link from another page opens its state, and the groups add up.
+  // The link from another page opens its state, which the panel shows as active.
+  await expect(panel).toHaveText(/فلاتر\s*1/);
   await expect(found).toHaveText('2 فاتورة');
   await expect(counts).toHaveText(['4', '2', '2', '0']);
   await clear.click();
   await expect(found).toHaveText('4 فاتورة');
   await expect(clear).toBeHidden();
 
-  await expect(open).toContainText('2');
-  await open.click();
+  await page.locator('[data-invoice-status=reviewed]').click();
+  await expect(found).toHaveText('2 فاتورة');
+  await clear.click();
+
+  await panel.click();
+  await quantity.selectOption('open');
   await expect(found).toHaveText('2 فاتورة');
   await expect(cards.filter({ hasText: 'بانتظار الرقم' })).toHaveCount(1);
   await expect(cards.filter({ hasText: 'الكميات تحتاج تصحيحًا' })).toHaveCount(1);
-  await expect(counts).toHaveText(['2', '1', '1', '0']);
+  await expect(counts).toHaveText(['2', '0', '1', '0']);
 
   await page.reload();
-  await expect(open).toHaveAttribute('aria-pressed', 'true');
+  await expect(quantity).toHaveValue('open');
   await expect(cards).toHaveCount(2);
   await clear.click();
 
@@ -192,7 +198,6 @@ test('the shortcut finds unapproved quantities and filters survive a reload', as
   await expect(found).toHaveText('2 فاتورة');
   await clear.click();
 
-  const panel = page.getByRole('button', { name: /^فلاتر/ });
   await panel.click();
   await page.getByLabel('الزبون').selectOption({ label: 'عمرو لطفي' });
   await page.getByLabel('الترتيب').selectOption('oldest');

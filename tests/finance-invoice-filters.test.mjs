@@ -47,20 +47,20 @@ const ids = (filters) =>
     .list.map(({ id }) => id)
     .join('');
 
-test('invoice groups are exclusive and add up to the whole list', () => {
-  assert.deepEqual(run().groups, { '': 4, pricing: 2, priced: 1, approved: 1 });
+test('counts follow the quantity review and the financial state', () => {
+  assert.deepEqual(run().groups, { '': 4, reviewed: 2, pricing: 2, approved: 1 });
+  assert.equal(ids({ status: 'reviewed' }), 'cd');
+  assert.equal(ids({ status: 'priced' }), 'b');
   assert.equal(ids({ status: 'pricing' }), 'ac');
   assert.equal(linkedGroup('reprice'), 'pricing');
   assert.equal(linkedGroup('toString'), undefined);
 });
 
-test('open quantities cover every state short of approved, and the count ignores itself', () => {
+test('open quantities cover every state short of approved', () => {
   assert.equal(ids({ quantity: 'open' }), 'ab');
   assert.equal(ids({ quantity: 'recheck' }), 'b');
   const priced = run({ quantity: 'open', status: 'priced' });
-  assert.equal(priced.open, 1);
-  assert.deepEqual(priced.groups, { '': 2, pricing: 1, priced: 1, approved: 0 });
-  assert.equal(run({ quantity: 'approved' }).open, 2);
+  assert.deepEqual(priced.groups, { '': 2, reviewed: 0, pricing: 1, approved: 0 });
 });
 
 test('period, kind and sorting', () => {
@@ -73,6 +73,6 @@ test('period, kind and sorting', () => {
   assert.equal(rows[0].id, 'a');
   assert.equal(
     panelFilterCount({ ...invoiceFilterDefaults, quantity: 'open', archive: 'all', kind: 'sale' }),
-    2,
+    3,
   );
 });

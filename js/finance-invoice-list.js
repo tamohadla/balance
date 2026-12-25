@@ -4,8 +4,8 @@ import { hasInvoiceFilters, panelFilterCount } from './finance-invoice-filters.j
 
 const summaries = [
   ['', 'كل الفواتير'],
+  ['reviewed', 'كميات معتمدة'],
   ['pricing', 'تحتاج تسعير'],
-  ['priced', 'بانتظار الاعتماد'],
   ['approved', 'معتمدة ماليًا'],
 ];
 
@@ -26,10 +26,8 @@ export function invoiceWorkspace(quantityStates) {
     <div class="invoice-list-summary" role="group" aria-label="ملخص حالات الفواتير">
       ${summaries.map(([key, label]) => `<button type="button" data-invoice-status="${key}" aria-pressed="false"><strong>—</strong><span>${label}</span></button>`).join('')}
     </div>
-    <input type="hidden" name="status">
     <input type="search" name="search" aria-label="بحث في الفواتير" placeholder="رقم الفاتورة أو العميل أو المرجع">
-    <div class="invoice-list-shortcuts" role="group" aria-label="فلاتر الفواتير">
-      <button type="button" class="secondary" data-filter-open-quantities aria-pressed="false">كميات غير معتمدة <strong>—</strong></button>
+    <div class="invoice-list-buttons" role="group" aria-label="فلاتر الفواتير">
       <button type="button" class="secondary" data-filter-panel aria-expanded="false" aria-controls="invoice-list-filters">فلاتر<strong hidden></strong></button>
       <button type="button" class="secondary" data-filter-clear aria-label="مسح الفلاتر" hidden>مسح</button>
     </div>
@@ -43,6 +41,10 @@ export function invoiceWorkspace(quantityStates) {
       <label>الزبون<select name="customer"><option value="">كل الزبائن</option></select></label>
       <label>من تاريخ<input type="date" name="period-from"></label>
       <label>إلى تاريخ<input type="date" name="period-to"></label>
+      <label>الحالة<select name="status">${options([
+        ...summaries,
+        ['priced', 'مسعّرة بانتظار الاعتماد'],
+      ])}</select></label>
       <label>النوع<select name="kind">${options([
         ['', 'بيع ومرتجع'],
         ['sale', 'فواتير البيع'],
@@ -86,9 +88,6 @@ export function updateInvoiceSummary(content, result, filters, view) {
     button.setAttribute('aria-pressed', String(key === filters.status));
     button.querySelector('strong').textContent = count(result?.groups[key]);
   }
-  const shortcut = content.querySelector('[data-filter-open-quantities]');
-  shortcut.setAttribute('aria-pressed', String(filters.quantity === 'open'));
-  shortcut.querySelector('strong').textContent = count(result?.open);
   const inPanel = panelFilterCount(filters);
   const badge = content.querySelector('[data-filter-panel] strong');
   badge.hidden = !inPanel;

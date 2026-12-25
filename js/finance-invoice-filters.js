@@ -15,7 +15,7 @@ export const invoiceFilterDefaults = {
 };
 const names = Object.keys(invoiceFilterDefaults);
 
-/** One group per invoice, so the groups always add up to the whole list. */
+/** The financial state of an invoice; each one has exactly one. */
 export const invoiceGroup = (row) =>
   row.needs_reprice || row.status === 'pending' || !row.status ? 'pricing' : row.status;
 
@@ -45,13 +45,14 @@ export function writeInvoiceFilters(root, values) {
   }
 }
 
-/** Active filters inside the panel; the shortcut shows its own state. */
+/** Active filters inside the panel; the status buttons show their own state. */
 export function panelFilterCount(filters) {
   return [
     filters['period-from'] || filters['period-to'],
     filters.customer,
     filters.kind,
-    filters.quantity && filters.quantity !== 'open',
+    filters.status === 'priced',
+    filters.quantity,
     filters.archive !== 'active',
     filters.sort !== 'newest',
   ].filter(Boolean).length;
@@ -61,7 +62,9 @@ export const hasInvoiceFilters = (filters) =>
   names.some((name) => name !== 'period-preset' && filters[name] !== invoiceFilterDefaults[name]);
 
 const tests = {
-  status: (row, value) => invoiceGroup(row) === value,
+  // «reviewed» follows the quantity review, whatever the financial state is.
+  status: (row, value) =>
+    value === 'reviewed' ? row.quantity_review_state === 'approved' : invoiceGroup(row) === value,
   // «open» is every quantity state short of an approved review. The accountant number
   // is given in that review, so these are also the invoices still without a number.
   quantity: (row, value) =>
@@ -92,25 +95,25 @@ const orders = {
 };
 
 /**
- * Applies the filters to rows ordered newest first. Each count ignores its own
- * filter only, so it says how many invoices choosing it would show.
+ * Applies the filters to rows ordered newest first. The counts ignore the
+ * status filter only, so each says how many invoices choosing it would show.
  */
 export function filterInvoices(rows, filters, { matchesSearch, amount }) {
   const active = Object.keys(tests).filter((name) => filters[name]);
   const searched = rows.filter(matchesSearch);
-  const without = (skipped) =>
-    searched.filter((row) =>
-      active.every((name) => name === skipped || tests[name](row, filters[name])),
-    );
-  const groups = { '': 0, pricing: 0, priced: 0, approved: 0 };
-  for (const row of without('status')) {
-    groups[''] += 1;
-    groups[invoiceGroup(row)] += 1;
-  }
-  const list = without();
+  const anyStatus = searched.filter((row) =>
+    active.every((name) => name === 'status' || tests[name](row, filters[name])),
+  );
+  const count = (value) => anyStatus.filter((row) => tests.status(row, value)).length;
+  const groups = {
+    '': anyStatus.length,
+    reviewed: count('reviewed'),
+    pricing: count('pricing'),
+    approved: count('approved'),
+  };
+  const list = anyStatus.filter((row) => !filters.status || tests.status(row, filters.status));
   return {
     list: orders[filters.sort]?.(list, amount) || list,
     groups,
-    open: without('quantity').filter((row) => tests.quantity(row, 'open')).length,
   };
 }

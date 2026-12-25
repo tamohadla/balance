@@ -30,8 +30,7 @@
   font-variant-numeric: tabular-nums;
 }
 .finance-invoice-list .invoice-list-summary button[aria-pressed='true'],
-.finance-invoice-list .finance-view-switch button[aria-pressed='true'],
-.finance-invoice-list .invoice-list-shortcuts button[aria-pressed='true'] {
+.finance-invoice-list .finance-view-switch button[aria-pressed='true'] {
   background: var(--ui-accent-soft);
   color: var(--ui-accent-strong);
   border-color: #a6ccc8;
@@ -203,12 +202,12 @@
   white-space: nowrap;
 }
 
-.invoice-list-shortcuts {
+.invoice-list-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
-.finance-invoice-list .invoice-list-shortcuts button {
+.finance-invoice-list .invoice-list-buttons button {
   width: auto;
   min-height: 42px;
   margin: 0;
