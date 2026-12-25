@@ -522,31 +522,8 @@ html[data-auth-pending] body > :not(#authGate) {
   background: #f2fafa;
   white-space: normal;
 }
-.finance-invoice-detail {
-  display: grid;
-  gap: 0.75rem;
-  /* The lines never widen the invoice table; they scroll inside it instead. */
-  contain: inline-size;
-}
-.finance-invoice-detail /* The site-wide 1080px table minimum is wider than a finance panel; let the
-   content decide, and keep the page-specific minimums above. */
-:where(.finance-table) table {
-  min-width: 0;
-}
-
 .finance-table {
   background: var(--ui-surface);
-}
-.finance-detail-meta,
-.finance-detail-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
-.finance-detail-footer button {
-  margin: 0;
 }
 .finance-missing-price {
   color: var(--ui-warning);
@@ -562,18 +539,12 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-invoice-table bdi {
   white-space: nowrap;
 }
-.finance-invoice-detail .finance-table :is(td, th) {
-  white-space: normal;
-}
 .finance-invoice-table > table > tbody > tr > td:first-child {
   width: 32px;
   padding-inline-end: 0;
 }
 .finance-invoice-table table {
   min-width: 860px;
-}
-.finance-invoice-detail .finance-table table {
-  min-width: 560px;
 }
 #finance-period-quantity {
   font-size: var(--ui-font-2xl);
@@ -1353,4 +1324,33 @@ html[data-auth-pending] body > :not(#authGate) {
 .finance-open-order tfoot th,
 .finance-open-order tfoot td {
   border-top: 2px solid var(--ui-line-strong);
+}
+
+/* Administrator's confirmation before taking back a financial approval. */
+.finance-unapprove {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid #edcccc;
+  border-radius: var(--ui-radius-md);
+  background: #fffafa;
+}
+.finance-unapprove[hidden] {
+  display: none;
+}
+.finance-unapprove p {
+  margin: 0;
+}
+.finance-unapprove-title {
+  font-weight: 700;
+  color: #b43838;
+}
+.finance-unapprove label {
+  display: grid;
+  gap: 0.35rem;
+}
+.finance-unapprove textarea {
+  width: 100%;
+  resize: vertical;
 }

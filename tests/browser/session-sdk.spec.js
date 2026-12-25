@@ -277,7 +277,8 @@ test('removing administrator access redirects an open administration page', asyn
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await expect(page).not.toHaveURL(/users\.html$/);
   await expect(page.locator('.site-header')).toBeVisible();
-  expect(await identity(page)).toBe('A');
+  // The redirect may still be settling; retry instead of racing the navigation.
+  await expect.poll(() => identity(page).catch(() => null)).toBe('A');
 });
 
 test('password recovery is isolated from another remembered account', async ({ page, context }) => {

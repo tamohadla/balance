@@ -22,6 +22,7 @@ test('all migrations and SQL regression scripts run together in isolated Postgre
       'finance-cheques.sql',
       'finance-openings.sql',
       'finance-cash-customer.sql',
+      'finance-unapproval.sql',
       'explicit-page-permissions.sql',
       'page-operation-restrictions.sql',
       'invoice-quantity-review.sql',

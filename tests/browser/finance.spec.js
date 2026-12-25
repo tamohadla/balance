@@ -37,6 +37,29 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
     const { supabase } = await import('/js/supabase-client.js');
     supabase.rpc = (name, args) => {
       if (name === 'archive_finance_register') return supabase.from('finance_sales_register');
+      if (name === 'finance_invoice_quick_view') {
+        window.quickViewCalls = (window.quickViewCalls || 0) + 1;
+        return Promise.resolve({
+          data: [
+            {
+              id: args.p_ids[0],
+              approved: false,
+              draft: 'none',
+              adjustments: [],
+              lines: ['قطن', 'قطن', 'ريب'].map((material, index) => ({
+                id: 'line' + (index + 1),
+                material,
+                quantity: 1,
+                rolls: 1,
+                unit: 'kg',
+                price: null,
+                amount: null,
+              })),
+            },
+          ],
+          error: null,
+        });
+      }
       if (name === 'finance_invoice_lines') {
         return {
           data: [
@@ -83,7 +106,8 @@ test('prices a warehouse invoice and submits a separate accountant reference', a
   );
   await expect(lines.getByText('#ABCDEF12')).toBeVisible();
   await expect(lines.locator('tbody td:first-child')).toHaveCount(3);
-  await expect(lines.getByText('بلا سعر', { exact: true })).toHaveCount(3);
+  await expect(lines).toContainText('لم تُسعّر بعد');
+  expect(await page.evaluate(() => window.quickViewCalls)).toBe(1);
   await page.getByRole('button', { name: 'إخفاء البنود' }).click();
   await expect(lines).toHaveCount(0);
   await page.getByRole('button', { name: 'فتح التسعير' }).click();

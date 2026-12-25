@@ -40,6 +40,7 @@ test('financial invoice cards keep counts independent of state and match the exi
   await page.addInitScript((baseRows) => {
     window.financeScopes = [];
     window.mockBalanceRpc = (name, args) => {
+      if (name === 'finance_invoice_quick_view') return Promise.resolve({ data: [], error: null });
       if (name !== 'archive_finance_register') return { data: null };
       window.financeScopes.push(args.p_scope);
       const query = {
@@ -56,7 +57,7 @@ test('financial invoice cards keep counts independent of state and match the exi
   await page.goto('/finance-invoices.html');
   const list = page.locator('#finance-results');
   const counts = page.locator('[data-invoice-status] strong');
-  const cards = list.locator('[data-invoice]');
+  const cards = list.locator('[data-card-invoice]');
   await expect(counts).toHaveText(['4', '1', '2']);
   await expect(cards).toHaveCount(4);
   await expect(cards.filter({ hasText: 'لم يتم التسعير بعد' })).toHaveCount(1);

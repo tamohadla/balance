@@ -191,3 +191,13 @@ export function renderReportCardDetail(row, view) {
         );
   return aggregateDetails(row, view) + details.join('');
 }
+
+// Building blocks reused by the financial invoice quick view, so both pages show
+// materials, colours, photos and measures the same way.
+export {
+  photo as reportCardPhoto,
+  color as reportCardColor,
+  measures as reportCardMeasures,
+  detailRow as reportCardLine,
+  movementAmount as reportCardAmount,
+};

@@ -1,6 +1,7 @@
 import { formatDateTime, formatNumber, formatTime } from './core/format.js';
 import { openReportPreview } from './report-print-preview.js';
 import { renderReportCards, renderReportCardDetail } from './report-cards.js';
+import { reportItemCell } from './report-item-cell.js';
 import { invoiceQuery, saleLabel, saleLink } from './sale-reference.js';
 import { requireAccess } from './auth-guard.js';
 import { allowed, canAccessPage } from './permissions.js';
@@ -136,24 +137,9 @@ function totals(lines) {
 function unitText(t) {
   return [...t.u].map(([u, n]) => fmt(n) + ' ' + (unitLabel(u) || 'وحدة')).join(' / ') || '0';
 }
-function showThumb(m) {
-  const u = m.items?.image_path ? getThumbnailImageUrl(m.items.image_path) : '';
-  return u
-    ? '<img class="item-thumb" alt="" loading="lazy" src="' + safe(u) + '">'
-    : '<div class="item-fallback">▦</div>';
-}
+const itemCellView = { safe, itemName, thumbnailUrl: getThumbnailImageUrl };
 function itemCell(m) {
-  return (
-    '<div class="item-inline">' +
-    showThumb(m) +
-    '<div class="item-copy"><span class="primary">' +
-    safe(itemName(m)) +
-    '</span><span class="muted">' +
-    safe(m.items?.color_code || '') +
-    ' · ' +
-    safe(m.items?.color_name || '') +
-    '</span></div></div>'
-  );
+  return reportItemCell(m, itemCellView);
 }
 function rollDisplay(lines) {
   return fmt(totals(lines).rolls);

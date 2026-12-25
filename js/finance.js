@@ -6,6 +6,8 @@ import {
   updateInvoiceSummary,
 } from './finance-invoice-list.js';
 import { catalogLine } from './invoice-catalog.js';
+import { adjustmentTotals, cents, lineCents, quickViewDetail } from './finance-invoice-model.js';
+import { renderQuickView } from './finance-invoice-quick-view.js';
 import { invoiceQuery } from './sale-reference.js';
 import {
   accountantNumberError,
@@ -147,9 +149,14 @@ let adjustmentTypesLoaded = false;
 let opening = false;
 let saving = false;
 let visibleCount = pageSize;
-// Invoice rows opened in place, and their loaded lines (id → {lines} | {error}).
-const expanded = new Set();
-const invoiceDetails = new Map();
+// Quick view: one invoice open at a time, its lines read in batches with the
+// visible page of the list (id → detail | {error}), never when it is opened.
+let openInvoiceId = null;
+const quickViews = new Map();
+const quickViewLoading = new Set();
+let quickViewTimer;
+const quickViewBatch = 100;
+let unapprovalEnabled = null;
 
 function table(columns, rows, empty) {
   if (!rows.length) return `<p class="entry-panel">${esc(empty)}</p>`;
@@ -205,6 +212,17 @@ const errorMessages = {
     'في الموسم فواتير غير معتمدة. اعتمدها أو انقلها لموسم آخر قبل الإقفال النهائي.',
   ALLOCATION_INVALID: 'راجع مبالغ التوزيع. يقبل المبلغ منزلتين عشريتين.',
   ALLOCATION_EXCEEDS: 'مجموع التوزيع أكبر من مبلغ السند.',
+  FINANCE_UNAPPROVE_FORBIDDEN: 'فك الاعتماد المالي متاح للمدير فقط.',
+  FINANCE_UNAPPROVE_DISABLED: 'فك الاعتماد المالي موقوف حاليًا.',
+  FINANCE_UNAPPROVE_REASON: 'اكتب سبب فك الاعتماد (3 أحرف على الأقل).',
+  FINANCE_NOT_APPROVED: 'الفاتورة لم تعد معتمدة. أعد فتحها لمراجعة حالتها الحالية.',
+  FINANCE_UNAPPROVE_SOURCE_CHANGED:
+    'تغيّرت مجموعة المبيعات بعد الاعتماد، فلا يمكن فك اعتمادها الآن. راجع المدير لتحديد طريقة التصحيح.',
+  FINANCE_UNAPPROVE_REPRICE:
+    'للفاتورة تسليم إضافي بانتظار إعادة التسعير. استخدم «إعادة التسعير» بدل فك الاعتماد.',
+  FINANCE_UNAPPROVE_SEASON_CLOSED:
+    'موسم هذه الفاتورة مقفل ومسوّى، فلا يمكن فك اعتمادها دون تغيير أرقام الموسم المقفل.',
+  ARCHIVED_DOCUMENT_RESTORE_FIRST: 'الفاتورة مؤرشفة. استعدها من إدارة الأرشيف أولًا.',
   RECEIPT_SAVED_UNALLOCATED:
     'حُفظ السند لكن تعذّر حسابه على الموسم، فبقي في الرصيد العام. وزّعه من تبويب سندات القبض.',
 };
@@ -647,7 +665,7 @@ function invoiceTable(rows) {
     .join('');
   const body = rows
     .map((row) => {
-      const open = expanded.has(row.id);
+      const open = row.id === openInvoiceId;
       const detailId = `invoice-lines-${row.id}`;
       const customer = row.party_id
         ? `<a href="${customerLink(row.party_id)}">${esc(customerName(row))}</a>`
@@ -661,120 +679,103 @@ function invoiceTable(rows) {
         <td>${statusCell(row)}</td>
         <td class="finance-row-amount">${amountCell(row)}</td>
         <td><button type="button" class="secondary" data-invoice="${esc(row.id)}">${invoiceActionLabel(row)}</button></td>
-      </tr>${open ? `<tr class="finance-detail-row" id="${esc(detailId)}"><td colspan="8">${invoiceDetail(row)}</td></tr>` : ''}`;
+      </tr>${open ? `<tr class="finance-detail-row" id="${esc(detailId)}"><td colspan="8">${quickViewHtml(row, 'table')}</td></tr>` : ''}`;
     })
     .join('');
   return `<div class="finance-table finance-invoice-table" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
-function invoiceDetail(row) {
-  const detail = invoiceDetails.get(row.id);
-  if (!detail) return '<p class="helper" role="status">جارٍ تحميل البنود…</p>';
-  if (detail.error) return `<p class="stock-message error" role="status">${esc(detail.error)}</p>`;
-  const { lines } = detail;
-  const missing = lines.filter((line) => line.price == null).length;
-  const action = invoiceActionLabel(row);
-  const lineRows = lines.map((line) => [
-    `<strong>${esc(line.material || '—')}</strong> <span class="helper">${esc([line.color_code, line.color_name].filter(Boolean).join(' · '))}</span>`,
-    `${quantity(line.quantity)} ${esc(unitLabel(line.unit))}`,
-    quantity(line.rolls),
-    line.price == null
-      ? '<span class="finance-missing-price">بلا سعر</span>'
-      : esc(money(line.price)),
-    line.price == null ? '—' : esc(money(line.amount)),
-  ]);
-  return `<div class="finance-invoice-detail">
-    <div class="finance-detail-meta">
-      <span class="helper">مرجع الجرد <bdi>${esc(serial(row.id))}</bdi></span>
-      <a href="sales-review.html?group=${encodeURIComponent(row.id)}" target="_blank" rel="noopener">سجل المبيعات</a>
-    </div>
-    ${table(['الخامة واللون', 'الكمية', 'الأتواب', 'سعر الوحدة', 'قيمة البند'], lineRows, 'لا توجد بنود في هذه الفاتورة.')}
-    ${
-      detail.adjustments.length
-        ? `<ul class="finance-adjustment-list">${detail.adjustments
-            .map(
-              (adjustment) =>
-                `<li><span>${esc(adjustment.name)}${adjustment.note ? ` <span class="helper">${esc(adjustment.note)}</span>` : ''}</span><strong><bdi>${adjustment.kind === 'charge' ? '+' : '−'} ${esc(money(adjustment.amount))}</bdi></strong></li>`,
-            )
-            .join('')}</ul>`
-        : ''
-    }
-    <div class="finance-detail-footer">
-      <span class="helper">${
-        row.approved_at
-          ? 'معتمدة ماليًا.'
-          : missing
-            ? `${formatNumber(missing)} من ${formatNumber(lines.length)} بنود بلا سعر.`
-            : lines.length && detail.priced
-              ? 'كل البنود مسعّرة في المسودة.'
-              : ''
-      }</span>
-      <button type="button" data-invoice="${esc(row.id)}">${action === 'فتح التسعير' && !row.approved_at && !missing && detail.priced && canApprove && row.quantity_review_state === 'approved' ? 'مراجعة واعتماد' : action}</button>
-    </div>
-  </div>`;
+const quickView = {
+  safe: esc,
+  fmt: (value) => quantity(value),
+  money,
+  unitLabel,
+  serial,
+  itemName: (line) => line.items?.item_name || line.material || 'مادة غير متاحة',
+  getThumbnailImageUrl,
+  thumbnailUrl: getThumbnailImageUrl,
+  getRolls: (line) => Number(line.rolls || 0),
+  getMain: (line) => Number(line.quantity || 0),
+  unit: (line) => line.unit,
+};
+
+function quickViewHtml(row, layout) {
+  return renderQuickView(row, quickViews.get(row.id), layout, quickView);
 }
 
-async function loadInvoiceDetail(row) {
-  try {
-    const saved = await readResult(
-      supabase
-        .from('finance_sales_invoices')
-        .select('source_revision,approved_at,lines,adjustments,discount')
-        .eq('id', row.id)
-        .maybeSingle(),
-    );
-    let lines;
-    let priced = false;
-    if (saved?.approved_at) {
-      lines = saved.lines;
-      priced = true;
-    } else {
-      const draft = new Map(
-        (saved && saved.source_revision === row.revision ? saved.lines : []).map((line) => [
-          line.id,
-          line,
-        ]),
-      );
-      priced = draft.size > 0;
-      lines = (await readResult(supabase.rpc('finance_invoice_lines', { p_group: row.id }))).map(
-        (line) => {
-          const price = draft.get(line.id)?.price ?? null;
-          return {
-            ...line,
-            price,
-            amount: price == null ? null : Number(lineCents(line.quantity, Number(price))) / 100,
-          };
-        },
-      );
+// One request for every visible invoice whose lines are not in memory yet.
+async function loadQuickViews(ids) {
+  const wanted = [...new Set(ids)].filter((id) => !quickViews.has(id) && !quickViewLoading.has(id));
+  for (let start = 0; start < wanted.length; start += quickViewBatch) {
+    const batch = wanted.slice(start, start + quickViewBatch);
+    batch.forEach((id) => quickViewLoading.add(id));
+    try {
+      const rows = await readResult(supabase.rpc('finance_invoice_quick_view', { p_ids: batch }));
+      const found = new Map((rows || []).map((row) => [row.id, quickViewDetail(row)]));
+      for (const id of batch)
+        quickViews.set(id, found.get(id) || { error: 'الفاتورة غير متاحة. حدّث الصفحة.' });
+    } catch (error) {
+      // Not cached: the next page render asks again.
+      for (const id of batch)
+        if (id === openInvoiceId) quickViews.set(id, { error: errorText(error) });
+    } finally {
+      batch.forEach((id) => quickViewLoading.delete(id));
     }
-    lines = [...lines].sort(
-      (a, b) =>
-        String(a.material || '').localeCompare(String(b.material || ''), 'ar') ||
-        String(a.color_code || '').localeCompare(String(b.color_code || ''), 'ar', {
-          numeric: true,
-        }),
-    );
-    const current = saved?.approved_at || (saved && saved.source_revision === row.revision);
-    const adjustments = current ? [...(saved.adjustments || [])] : [];
-    if (current && Number(saved.discount)) {
-      adjustments.push({ name: 'خصم الفاتورة', kind: 'discount', amount: saved.discount });
-    }
-    invoiceDetails.set(row.id, { lines, priced, adjustments });
-  } catch (error) {
-    invoiceDetails.set(row.id, { error: errorText(error) });
+    if (batch.includes(openInvoiceId)) paintQuickView(openInvoiceId);
   }
-  if (expanded.has(row.id)) refreshList();
+}
+
+function scheduleQuickViews(rows) {
+  clearTimeout(quickViewTimer);
+  const ids = rows.map((row) => row.id).filter((id) => !quickViews.has(id));
+  if (ids.length) quickViewTimer = setTimeout(() => loadQuickViews(ids), 150);
+}
+
+function quickViewTarget(id) {
+  const card = content.querySelector(`[data-card-invoice="${CSS.escape(id)}"]`);
+  if (card)
+    return { layout: 'cards', anchor: card, panel: card.querySelector('.report-card-details') };
+  const row = content.querySelector(`[data-row-invoice="${CSS.escape(id)}"]`);
+  return row ? { layout: 'table', anchor: row, row } : null;
+}
+
+// Opens, closes or refreshes one invoice in place; the list is not rebuilt.
+function paintQuickView(id, open = id === openInvoiceId) {
+  const target = quickViewTarget(id);
+  if (!target) return;
+  const invoice = invoices.find((row) => row.id === id);
+  const toggle = target.anchor.querySelector('[data-toggle-invoice]');
+  toggle?.setAttribute('aria-expanded', String(open));
+  if (target.layout === 'cards') {
+    target.panel.hidden = !open;
+    target.panel.innerHTML = open && invoice ? quickViewHtml(invoice, 'cards') : '';
+    return;
+  }
+  toggle?.setAttribute('aria-label', open ? 'إخفاء البنود' : 'عرض البنود');
+  target.row.toggleAttribute('data-open', open);
+  const next = target.row.nextElementSibling;
+  if (next?.classList.contains('finance-detail-row')) next.remove();
+  if (open && invoice)
+    target.row.insertAdjacentHTML(
+      'afterend',
+      `<tr class="finance-detail-row" id="${esc(`invoice-lines-${id}`)}"><td colspan="8">${quickViewHtml(invoice, 'table')}</td></tr>`,
+    );
 }
 
 function toggleInvoice(id) {
-  if (expanded.has(id)) expanded.delete(id);
-  else {
-    expanded.add(id);
-    const row = invoices.find((invoice) => invoice.id === id);
-    if (row && !invoiceDetails.has(row.id)) loadInvoiceDetail(row);
-  }
-  refreshList();
-  content.querySelector(`[data-toggle-invoice="${CSS.escape(id)}"]`)?.focus();
+  const anchor = quickViewTarget(id)?.anchor;
+  // Keep the chosen invoice where it is on screen when another one closes above it.
+  const before = anchor?.getBoundingClientRect().top;
+  const previous = openInvoiceId;
+  openInvoiceId = previous === id ? null : id;
+  if (previous && previous !== id) paintQuickView(previous, false);
+  paintQuickView(id);
+  if (anchor && before != null) window.scrollBy(0, anchor.getBoundingClientRect().top - before);
+  if (openInvoiceId && quickViews.get(id)?.error) quickViews.delete(id);
+  if (openInvoiceId && !quickViews.has(id)) loadQuickViews([id]);
+  content
+    .querySelector(`[data-toggle-invoice="${CSS.escape(id)}"]`)
+    ?.focus({ preventScroll: true });
 }
 
 function renderInvoiceList() {
@@ -800,15 +801,19 @@ function renderInvoiceList() {
   if (!customerPage) {
     updateInvoiceSummary(content, searched, filter, list.length, invoiceLayout());
     if (invoiceLayout() === 'cards') {
-      results.innerHTML = invoiceCards(list.slice(0, visibleCount), {
+      const visible = list.slice(0, visibleCount);
+      results.innerHTML = invoiceCards(visible, {
         customerName,
         serial,
         states,
         money,
         actionLabel: invoiceActionLabel,
         amount: invoiceAmount,
+        openId: openInvoiceId,
+        detail: (row) => quickViewHtml(row, 'cards'),
       });
       more.hidden = list.length <= visibleCount;
+      scheduleQuickViews(visible);
       return;
     }
   }
@@ -828,7 +833,9 @@ function renderInvoiceList() {
       'لا توجد فواتير مطابقة.',
     );
   } else {
-    content.querySelector('#finance-results').innerHTML = invoiceTable(list.slice(0, visibleCount));
+    const visible = list.slice(0, visibleCount);
+    content.querySelector('#finance-results').innerHTML = invoiceTable(visible);
+    scheduleQuickViews(visible);
   }
   content.querySelector('#finance-more').hidden = list.length <= visibleCount;
 }
@@ -1026,6 +1033,25 @@ function refreshList() {
   else renderInvoiceList();
 }
 
+// After a save, approval or unapproval: re-read that invoice only, with its
+// quick view, and keep the rest of the list, its details and filters in memory.
+async function refreshInvoice(id) {
+  quickViews.delete(id);
+  if (customerPage) {
+    await load();
+    refreshList();
+    return;
+  }
+  const row = await readResult(
+    supabase.from('finance_sales_register').select('*').eq('id', id).maybeSingle(),
+  );
+  const index = invoices.findIndex((invoice) => invoice.id === id);
+  if (row && index >= 0) invoices[index] = row;
+  else if (index >= 0) invoices.splice(index, 1);
+  else if (row) invoices.unshift(row);
+  refreshList();
+}
+
 async function readResult(request) {
   const { data, error } = await request;
   if (error) throw error;
@@ -1041,15 +1067,6 @@ function decimal(value) {
   if (!normalized) return null;
   if (!/^\d{1,10}(\.\d{1,2})?$/.test(normalized)) throw new Error('FINANCE_INVALID_VALUES');
   return Number(normalized);
-}
-
-function lineCents(quantity, price) {
-  if (price == null) return 0n;
-  const [integer, fraction = ''] = String(quantity).split('.');
-  const scale = 10n ** BigInt(fraction.length);
-  const units = BigInt(integer + fraction);
-  const priceCents = BigInt(Math.round(price * 100));
-  return (units * priceCents + scale / 2n) / scale;
 }
 
 function priceInputs() {
@@ -1069,18 +1086,6 @@ function readAdjustments() {
   });
 }
 
-const cents = (value) => BigInt(Math.round(Number(value || 0) * 100));
-
-function adjustmentTotals(adjustments) {
-  let charges = 0n;
-  let discounts = 0n;
-  for (const adjustment of adjustments) {
-    if (adjustment.kind === 'charge') charges += cents(adjustment.amount);
-    else discounts += cents(adjustment.amount);
-  }
-  return { charges, discounts };
-}
-
 function preview() {
   if (!priceInputs().length) return;
   const total = dialog.querySelector('#invoice-total');
@@ -1091,10 +1096,10 @@ function preview() {
     let gross = 0n;
     for (const field of priceInputs()) {
       const price = decimal(field.value);
-      const cents = lineCents(field.dataset.quantity, price);
-      gross += cents;
+      const value = lineCents(field.dataset.quantity, price);
+      gross += value;
       field.closest('tr').querySelector('[data-line-total]').textContent = money(
-        price == null ? null : Number(cents) / 100,
+        price == null ? null : Number(value) / 100,
       );
     }
     const discount = cents(decimal(dialog.querySelector('[name="discount"]').value) ?? 0);
@@ -1160,6 +1165,80 @@ function adjustmentSection(locked, adjustments) {
       <button type="button" data-save-type>حفظ النوع</button>
     </div>
   </section>`;
+}
+
+// Taking an approval back is for administrators during the trial period; the
+// database enforces both, the button only follows them.
+const canUnapprove = (invoice) =>
+  isAdmin && writable && unapprovalEnabled === true && !invoice.is_archived;
+
+function unapprovePanel() {
+  return `<section class="finance-unapprove" id="finance-unapprove" data-screen-only hidden>
+      <p class="finance-unapprove-title">فك الاعتماد المالي</p>
+      <p class="finance-warning">ستعود الفاتورة إلى مسودة تسعير قابلة للتعديل، وتخرج قيمتها من رصيد العميل والموسم وكشف الحساب ودفتر اليومية والتقارير المالية إلى أن تُعتمد من جديد.</p>
+      <p class="helper">يبقى رقم الفاتورة والأسعار والإضافات والخصومات وارتباطها بالعميل والموسم ومجموعة المبيعات. لا تتغير حركة المخزون ولا تدقيق الكميات ولا الدفعات أو المرتجعات، ولا يُعاد الاعتماد تلقائيًا بعد الحفظ.</p>
+      <label>سبب فك الاعتماد (يُحفظ في سجل التدقيق)<textarea name="unapprove-reason" rows="2" maxlength="300" autocomplete="off"></textarea></label>
+      <div class="finance-actions">
+        <button type="button" class="secondary" data-unapprove-cancel>تراجع</button>
+        <button type="button" class="danger" data-unapprove-confirm>تأكيد فك الاعتماد</button>
+      </div>
+    </section>`;
+}
+
+async function loadUnapprovalSetting() {
+  if (!isAdmin || unapprovalEnabled !== null) return;
+  const { data, error } = await supabase
+    .from('finance_settings')
+    .select('enabled')
+    .eq('key', 'invoice_unapproval')
+    .maybeSingle();
+  // Before the migration, or on a read error, the button stays hidden.
+  unapprovalEnabled = !error && data?.enabled === true;
+  if (error) unapprovalEnabled = null;
+}
+
+async function unapproveInvoice(button) {
+  const form = button.form;
+  const feedback = form.querySelector('#invoice-status');
+  const reason = form.elements['unapprove-reason'].value.trim();
+  if (reason.length < 3) {
+    showStatus(errorMessages.FINANCE_UNAPPROVE_REASON, true, feedback);
+    form.elements['unapprove-reason'].focus();
+    return;
+  }
+  if (saving) return;
+  saving = true;
+  const buttons = [...form.querySelectorAll('button')];
+  buttons.forEach((control) => {
+    control.disabled = true;
+  });
+  showStatus('جارٍ فك الاعتماد…', false, feedback);
+  const id = opened.id;
+  try {
+    await readResult(
+      supabase.rpc('unapprove_finance_sales_invoice', {
+        p_invoice: id,
+        p_version: opened.version,
+        p_reason: reason,
+      }),
+    );
+  } catch (error) {
+    showStatus(errorMessages[error.message] || errorText(error), true, feedback);
+    saving = false;
+    buttons.forEach((control) => {
+      control.disabled = false;
+    });
+    return;
+  }
+  saving = false;
+  dialog.close();
+  try {
+    await refreshInvoice(id);
+    showStatus('تم فك الاعتماد المالي. الفاتورة الآن مسودة تسعير بانتظار إعادة الاعتماد.');
+    await openInvoice(id);
+  } catch {
+    showStatus('تم فك الاعتماد. أعد تحميل الصفحة لتحديث القائمة.', true);
+  }
 }
 
 function renderInvoice(invoice, saved, lines) {
@@ -1251,12 +1330,16 @@ function renderInvoice(invoice, saved, lines) {
       ${invoice.is_return && invoice.original_group_id ? `<a class="secondary" href="sales-review.html?group=${encodeURIComponent(invoice.original_group_id)}" target="_blank" rel="noopener">عرض فاتورة البيع الأصلية</a>` : ''}
     </div>
     ${!locked && canApprove && !quantitiesApproved ? '<p class="finance-warning" data-screen-only>اعتماد الكميات مطلوب قبل الاعتماد المالي. يمكنك حفظ التسعير كمسودة.</p>' : ''}
+    ${locked && canUnapprove(invoice) ? unapprovePanel() : ''}
     <p data-screen-only id="invoice-status" class="stock-message" role="status"></p>
     <footer class="finance-actions finance-invoice-footer" data-screen-only>
       <button type="button" class="secondary" data-close>إغلاق</button>
       ${
         locked
-          ? '<button type="button" data-download-pdf>تنزيل PDF</button><button type="button" class="secondary" data-print>طباعة الفاتورة</button>'
+          ? (canUnapprove(invoice)
+              ? '<button type="button" class="danger" data-unapprove aria-expanded="false" aria-controls="finance-unapprove">فك الاعتماد المالي</button>'
+              : '') +
+            '<button type="button" data-download-pdf>تنزيل PDF</button><button type="button" class="secondary" data-print>طباعة الفاتورة</button>'
           : writable
             ? (invoice.repricing
                 ? ''
@@ -1362,7 +1445,7 @@ async function saveAdjustmentType(button) {
 }
 
 async function openInvoice(id) {
-  await loadAdjustmentTypes();
+  await Promise.all([loadAdjustmentTypes(), loadUnapprovalSetting()]);
   const invoice = customerPage
     ? invoices.find((item) => item.id === id)
     : await readResult(
@@ -1411,6 +1494,8 @@ async function openInvoice(id) {
   );
   opened = {
     ...invoice,
+    // The row just read, not the list, decides which version a save or unapproval expects.
+    version: saved?.version ?? invoice.version,
     is_archived: source?.archive_status,
     repricing,
     issue_date: repricing ? invoice.paper_date : invoice.issue_date,
@@ -1476,6 +1561,18 @@ content.addEventListener('change', async ({ target }) => {
     refreshList();
   }
 });
+// A missing photo in an opened card shows the report placeholder instead.
+content.addEventListener(
+  'error',
+  (event) => {
+    if (!event.target.matches?.('.report-card-photo img')) return;
+    const placeholder = document.createElement('span');
+    placeholder.className = 'report-photo-placeholder';
+    placeholder.textContent = 'بدون صورة';
+    event.target.replaceWith(placeholder);
+  },
+  true,
+);
 content.addEventListener('click', async (event) => {
   const button = event.target.closest('button');
   const row = event.target.closest('[data-row-invoice]');
@@ -1722,6 +1819,13 @@ dialog.addEventListener('click', (event) => {
     if (!panel.hidden) panel.querySelector('input').focus();
   }
   if (button.hasAttribute('data-save-type')) saveAdjustmentType(button);
+  if (button.hasAttribute('data-unapprove') || button.hasAttribute('data-unapprove-cancel')) {
+    const panel = dialog.querySelector('#finance-unapprove');
+    panel.hidden = button.hasAttribute('data-unapprove-cancel');
+    dialog.querySelector('[data-unapprove]')?.setAttribute('aria-expanded', String(!panel.hidden));
+    if (!panel.hidden) panel.querySelector('textarea').focus();
+  }
+  if (button.hasAttribute('data-unapprove-confirm') && isAdmin) unapproveInvoice(button);
   if (button.hasAttribute('data-print') && allowed(member, 'action_export')) printInvoice(button);
   if (button.hasAttribute('data-download-pdf') && allowed(member, 'action_export'))
     printInvoice(button, true);
@@ -1808,10 +1912,8 @@ dialog.addEventListener('submit', async (event) => {
       }),
     );
     dialog.close();
-    invoiceDetails.delete(opened.id);
     try {
-      await load();
-      refreshList();
+      await refreshInvoice(opened.id);
       showStatus(approve ? 'تم اعتماد الفاتورة.' : 'تم حفظ المسودة.');
       if (approve && invoices.some(({ id, approved_at }) => id === opened.id && approved_at)) {
         await openInvoice(opened.id);

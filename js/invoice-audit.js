@@ -12,6 +12,7 @@ import { sortInventoryRows } from './inventory/model.js';
 import { openImageViewer } from './image-viewer.js';
 import { $, escapeHtml as esc, getThumbnailImageUrl, unitLabel } from './shared.js';
 import { loadGroupOrder } from './group-order.js';
+import { designNumber } from './invoice-catalog.js';
 // Group lists follow the order set on the item groups page.
 await loadGroupOrder();
 
@@ -372,9 +373,7 @@ function totals(invoice) {
 
 function lineCard(line, index) {
   const picture = getThumbnailImageUrl(line.image_path);
-  const design = line.item_name.match(
-    /(?:رسمة|رسمه|دسان|design)\s*[:#-]?\s*([\p{L}\p{N}-]*\p{N}[\p{L}\p{N}-]*)/iu,
-  )?.[1];
+  const design = designNumber(line.item_name);
   const photo = picture
     ? `<button class="audit-photo" type="button" data-photo="${esc(picture)}" aria-label="تكبير صورة ${esc(line.item_name)}">
       <img src="${esc(picture)}" alt="" loading="lazy" width="76" height="76"></button>`
