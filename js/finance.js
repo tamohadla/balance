@@ -9,6 +9,14 @@ import {
 import { catalogLine } from './invoice-catalog.js';
 import { adjustmentTotals, cents, lineCents, quickViewDetail } from './finance-invoice-model.js';
 import { renderQuickView } from './finance-invoice-quick-view.js';
+import {
+  customerKey,
+  filterInvoices,
+  linkedGroup,
+  readInvoiceFilters,
+  writeInvoiceFilters,
+} from './finance-invoice-filters.js';
+import { normalizeSearch } from './orders-model.js';
 import { invoiceQuery } from './sale-reference.js';
 import {
   accountantNumberError,
@@ -88,6 +96,7 @@ const accountDialog = document.getElementById('account-dialog');
 const customerPage = document.body.dataset.financePage === 'finance-customers';
 const invoiceLayoutMedia = matchMedia('(max-width: 767px)');
 const invoiceLayoutKey = 'balance:financial-invoice-list-layout';
+const invoiceFiltersKey = 'balance:financial-invoice-filters';
 let invoiceLayoutPreference;
 let invoiceListReady = false;
 if (!customerPage) {
@@ -782,28 +791,92 @@ function toggleInvoice(id) {
     ?.focus({ preventScroll: true });
 }
 
+function searchMatcher() {
+  const search = normalizeSearch(invoiceQuery(content.querySelector('[name="search"]').value));
+  return (row) =>
+    normalizeSearch(
+      [row.accountant_number, serial(row.id), customerName(row), row.reference].join(' '),
+    ).includes(search);
+}
+
+function filteredInvoices() {
+  if (customerPage) {
+    const period = periodInvoices();
+    renderPeriodTotals(period);
+    const status = content.querySelector('[name="status"]').value;
+    return period.filtered
+      .filter(searchMatcher())
+      .filter((row) => matchesInvoiceStatus(row, status));
+  }
+  const filters = readInvoiceFilters(content);
+  if (!invoiceListReady) {
+    updateInvoiceSummary(content, null, filters, invoiceLayout());
+    return null;
+  }
+  const { invalid } = periodInvoices();
+  content.querySelector('#invoice-period-error').hidden = !invalid;
+  const result = filterInvoices(invoices, filters, {
+    matchesSearch: searchMatcher(),
+    amount: invoiceAmount,
+  });
+  updateInvoiceSummary(content, result, filters, invoiceLayout());
+  saveInvoiceFilters(filters);
+  return result.list;
+}
+
+function saveInvoiceFilters(filters) {
+  try {
+    sessionStorage.setItem(invoiceFiltersKey, JSON.stringify(filters));
+  } catch {
+    /* Optional: the filters then last until the page is reloaded. */
+  }
+}
+
+// A status link opens that status alone; otherwise the tab's last filters return.
+function restoreInvoiceFilters() {
+  const linked = linkedGroup(params.get('status'));
+  let filters = {};
+  if (linked) {
+    filters = { status: linked };
+    params.delete('status');
+    const query = params.toString();
+    history.replaceState(history.state, '', location.pathname + (query && `?${query}`));
+  } else {
+    try {
+      filters = JSON.parse(sessionStorage.getItem(invoiceFiltersKey)) || {};
+    } catch {
+      /* Unreadable: start with the defaults. */
+    }
+  }
+  fillInvoiceCustomers(filters.customer);
+  writeInvoiceFilters(content, filters);
+  // «This month» follows the calendar, not the dates saved with it.
+  if (filters['period-preset'] !== 'custom') applyPeriodPreset(filters['period-preset'] || 'all');
+}
+
+// Customers of the loaded invoices; `kept` stays selected even before they load.
+function fillInvoiceCustomers(kept) {
+  const select = content.querySelector('[name="customer"]');
+  const wanted = kept ?? select.value;
+  const customers = new Map(invoices.map((row) => [customerKey(row), customerName(row)]));
+  if (wanted && !invoiceListReady) customers.set(wanted, '…');
+  select.innerHTML = `<option value="">كل الزبائن</option>${[...customers]
+    .sort(([, a], [, b]) => a.localeCompare(b, 'ar'))
+    .map(([key, name]) => `<option value="${esc(key)}">${esc(name)}</option>`)
+    .join('')}`;
+  select.value = customers.has(wanted) ? wanted : '';
+}
+
 function renderInvoiceList() {
-  const search = invoiceQuery(content.querySelector('[name="search"]').value).trim().toLowerCase();
-  const filter = content.querySelector('[name="status"]').value;
   const results = content.querySelector('#finance-results');
   const more = content.querySelector('#finance-more');
-  if (!customerPage && !invoiceListReady) {
-    updateInvoiceSummary(content, null, filter, null, invoiceLayout());
+  const list = filteredInvoices();
+  if (!list) {
     results.replaceChildren();
     more.hidden = true;
     return;
   }
-  const period = periodInvoices();
-  renderPeriodTotals(period);
-  const searched = period.filtered.filter((row) =>
-    [row.accountant_number, serial(row.id), customerName(row), row.reference]
-      .join(' ')
-      .toLowerCase()
-      .includes(search),
-  );
-  const list = searched.filter((row) => matchesInvoiceStatus(row, filter));
   if (!customerPage) {
-    updateInvoiceSummary(content, searched, filter, list.length, invoiceLayout());
     if (invoiceLayout() === 'cards') {
       const visible = list.slice(0, visibleCount);
       results.innerHTML = invoiceCards(visible, {
@@ -815,6 +888,8 @@ function renderInvoiceList() {
         amount: invoiceAmount,
         openId: openInvoiceId,
         canShare: canExport,
+        quantityNote: (row) =>
+          row.quantity_review_state === 'approved' ? '' : quantityStates[row.quantity_review_state],
         detail: (row) => quickViewHtml(row, 'cards'),
       });
       more.hidden = list.length <= visibleCount;
@@ -893,9 +968,8 @@ function renderCustomerList() {
 
 function render() {
   if (!customerPage) {
-    content.innerHTML = invoiceWorkspace(states);
-    if (Object.hasOwn(states, params.get('status')))
-      content.querySelector('[name="status"]').value = params.get('status');
+    content.innerHTML = invoiceWorkspace(quantityStates);
+    restoreInvoiceFilters();
     refreshList();
     return;
   }
@@ -1609,6 +1683,27 @@ content.addEventListener('click', async (event) => {
     content.querySelector('[name="status"]').value = button.dataset.invoiceStatus;
     visibleCount = pageSize;
     refreshList();
+    return;
+  }
+  if (button.dataset.filterShortcut) {
+    const field = content.querySelector(`[name="${button.dataset.filterShortcut}"]`);
+    field.value = field.value === button.dataset.value ? '' : button.dataset.value;
+    visibleCount = pageSize;
+    refreshList();
+    return;
+  }
+  if (button.hasAttribute('data-filter-panel')) {
+    const panel = content.querySelector('#invoice-list-filters');
+    panel.hidden = !panel.hidden;
+    button.setAttribute('aria-expanded', String(!panel.hidden));
+    return;
+  }
+  if (button.hasAttribute('data-filter-clear')) {
+    const reload = content.querySelector('[name="archive"]').value !== 'active';
+    writeInvoiceFilters(content, {});
+    visibleCount = pageSize;
+    if (reload) await loadInvoiceScope();
+    else refreshList();
     return;
   }
   if (button.dataset.invoiceView) {
@@ -2414,6 +2509,7 @@ async function loadInvoiceScope() {
   try {
     await load();
     invoiceListReady = true;
+    fillInvoiceCustomers();
     showStatus('');
   } catch (error) {
     showStatus(errorText(error), true);
