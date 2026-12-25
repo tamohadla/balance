@@ -66,11 +66,9 @@ export const PAGE_GROUPS = [
     'الحسابات',
     'group',
     [
-      // These follow the other finance pages, so they have no permission of their own.
+      // Also the order of the section tabs. Rows without a permission key follow the other
+      // finance pages, so they have no permission of their own.
       ['finance-home.html', 'ملخص الحسابات', null, 'finance_shared', true, true],
-      ['finance-journal.html', 'اليومية', null, 'finance_shared', true, true],
-      ['finance-cheques.html', 'الشيكات', null, 'finance_shared', true, true],
-      ['finance-accounts.html', 'دليل الحسابات', null, 'finance_shared', true, true],
       [
         'invoice-audit.html',
         'تدقيق الفواتير',
@@ -95,6 +93,9 @@ export const PAGE_GROUPS = [
         true,
         true,
       ],
+      ['finance-journal.html', 'اليومية', null, 'finance_shared', true, true],
+      ['finance-accounts.html', 'دليل الحسابات', null, 'finance_shared', true, true],
+      ['finance-cheques.html', 'الشيكات', null, 'finance_shared', true, true],
     ],
   ],
   [

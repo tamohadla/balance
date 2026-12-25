@@ -9,12 +9,12 @@ test('finance tabs keep their RTL order and mark the current route', async ({ pa
   const links = nav.getByRole('link');
   const labels = [
     'ملخص الحسابات',
-    'اليومية',
-    'الشيكات',
     'تدقيق الفواتير',
-    'حسابات العملاء',
     'الفواتير المالية',
+    'حسابات العملاء',
+    'اليومية',
     'دليل الحسابات',
+    'الشيكات',
   ];
   const navPosition = () =>
     nav.evaluate((element) => ({
@@ -23,12 +23,12 @@ test('finance tabs keep their RTL order and mark the current route', async ({ pa
     }));
 
   for (const [index, label] of [
-    labels[5],
-    labels[4],
-    labels[3],
     labels[2],
+    labels[3],
+    labels[1],
+    labels[6],
     labels[0],
-    labels[5],
+    labels[2],
   ].entries()) {
     if (index) await nav.getByRole('link', { name: label, exact: true }).click();
     await expect(links).toHaveText(labels);
@@ -57,11 +57,11 @@ test('finance tabs only include pages granted to the assistant', async ({ page }
   const nav = page.getByRole('navigation', { name: 'صفحات الحسابات' });
   await expect(nav.getByRole('link')).toHaveText([
     'ملخص الحسابات',
-    'اليومية',
-    'الشيكات',
     'تدقيق الفواتير',
     'الفواتير المالية',
+    'اليومية',
     'دليل الحسابات',
+    'الشيكات',
   ]);
   await nav.getByRole('link', { name: 'تدقيق الفواتير' }).click();
   await expect(nav.locator('[aria-current=page]')).toHaveText('تدقيق الفواتير');
