@@ -361,6 +361,7 @@ export function seasonsPanel(seasons, general, money, canWrite, isAdmin = false)
        <button type="button" class="secondary" data-close-season="${esc(season.id)}">إقفال الموسم</button>
        <button type="button" class="secondary" data-lock-sales="${esc(season.id)}">${season.sales_locked ? 'فتح مبيعات الموسم' : 'إقفال مبيعات الموسم'}</button>
        <button type="button" class="secondary" data-season-opening="${esc(season.id)}">تعديل الرصيد الافتتاحي</button>
+       <button type="button" class="secondary" data-rename-season="${esc(season.id)}">تعديل اسم الموسم</button>
        <button type="button" class="danger" data-delete-season="${esc(season.id)}">حذف الموسم</button>
       </div>`
           : ''
@@ -404,6 +405,19 @@ export function seasonForm(today, latestStart, admin, opening, money) {
     <p class="stock-message" data-account-feedback role="status"></p>
     <div class="finance-actions">
       <button type="submit">بدء الموسم</button>
+      <button type="button" class="secondary" data-close-account>إلغاء</button>
+    </div>
+  </form>`;
+}
+
+export function renameSeasonForm(season) {
+  return `<form method="dialog" class="finance-account-form" data-account-form="rename-season" data-season="${esc(season.id)}" data-expected="${esc(season.name)}">
+    <h2 id="account-dialog-title">تعديل اسم الموسم</h2>
+    <label>اسم الموسم<input name="name" value="${esc(season.name)}" maxlength="60" required autofocus></label>
+    <p class="helper">سيبقى تاريخ البداية والرصيد والفواتير والدفعات كما هي.</p>
+    <p class="stock-message" data-account-feedback role="status"></p>
+    <div class="finance-actions">
+      <button type="submit">حفظ الاسم</button>
       <button type="button" class="secondary" data-close-account>إلغاء</button>
     </div>
   </form>`;
