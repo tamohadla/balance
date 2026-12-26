@@ -86,6 +86,13 @@ if (keysLookUnchanged(SUPABASE_URL, SUPABASE_ANON_KEY)) {
 }
 
 const tbody = $('tbody');
+const stockSummary = isAdmin ? document.createElement('section') : null;
+if (stockSummary) {
+  stockSummary.id = 'inventoryMetrics';
+  stockSummary.className = 'inventory-metrics';
+  stockSummary.setAttribute('aria-label', 'إجمالي المخزون المعروض');
+  $('inventoryEmpty').before(stockSummary);
+}
 const rowActions = createActionMenu({ root: tbody, onSelect: handleItemAction });
 let allRows = [];
 const stockFilter = $('stockFilter');
@@ -172,6 +179,7 @@ function currentFilters() {
 function applyFiltersAndRender() {
   const filters = currentFilters();
   visibleRows = selectInventoryRows(allRows, filters, materialLabel);
+  if (stockSummary) stockSummary.innerHTML = view.metricsHtml(visibleRows);
   rowActions.close(false);
   tbody.innerHTML = view.rowsHtml(visibleRows, {
     preordersByItem,

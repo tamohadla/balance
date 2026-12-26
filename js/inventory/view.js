@@ -146,14 +146,13 @@ export function createInventoryView({
     const totals = stockTotals(rows);
     return [
       ['المواد المعروضة', totals.items],
-      ['رصيد الأتواب', totals.rolls],
-      ['طلبات قائمة / أتواب', totals.reserved],
-      ['الرصيد بالكيلو', totals.kg],
-      ['الرصيد بالمتر', totals.m],
+      ['إجمالي الأتواب', totals.rolls],
+      ['إجمالي الكيلو', totals.kg],
+      ['إجمالي المتر', totals.m],
     ]
       .map(
         ([label, value]) =>
-          `<div><span>${label}</span><strong>${formatNumber(value)}</strong></div>`,
+          `<div><span>${label}</span><strong dir="ltr">${formatNumber(value)}</strong></div>`,
       )
       .join('');
   }

@@ -145,7 +145,7 @@ test('inventory shows compact controls and exports only the filtered rows', asyn
   await expect.poll(() => names(page)).toEqual(['جاما']);
   const controls = page.locator('.inventory-controls');
   await expect(controls.locator('a')).toHaveCount(0);
-  await expect(page.locator('#inventoryMetrics, #summary, #quickFilters')).toHaveCount(0);
+  await expect(page.locator('#summary, #quickFilters')).toHaveCount(0);
   const preview = page.locator('#previewStock');
   const csv = page.locator('#exportStock');
   expect((await preview.boundingBox()).y).toBe((await csv.boundingBox()).y);
@@ -173,6 +173,29 @@ test('inventory shows compact controls and exports only the filtered rows', asyn
   const content = await page.evaluate(() => window.inventoryExport);
   expect(content).toContain('REF-307');
   expect(content).not.toContain('الفا');
+});
+
+test('admin totals follow visible inventory, keeping kg and metres separate', async ({ page }) => {
+  await mockBackend(page, { materialRows, tableRows });
+  await page.goto('/inventory.html');
+  const totals = page.locator('#inventoryMetrics strong');
+  await expect(totals).toHaveText(['3', '25', '26', '24']);
+  await page.locator('#inStockOnly').click();
+  await expect(totals).toHaveText(['5', '24', '24', '24']);
+  await page.locator('#search').fill('إيتا');
+  await expect(totals).toHaveText(['1', '12', '0', '24']);
+  await page.locator('#search').fill('unknown-000');
+  await expect(totals).toHaveText(['0', '0', '0', '0']);
+});
+
+test('inventory management and export do not grant admin totals', async ({ page }) => {
+  await mockBackend(page, {
+    role: 'assistant',
+    permissions: { page_model: 'manage', page_inventory: 'manage', action_export: 'manage' },
+  });
+  await page.goto('/inventory.html');
+  await expect(page.locator('#tbody tr')).toHaveCount(1);
+  await expect(page.locator('#inventoryMetrics')).toHaveCount(0);
 });
 
 test('an employee without export permission can use the filters without seeing exports or totals', async ({
