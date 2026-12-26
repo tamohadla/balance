@@ -59,3 +59,18 @@ body,
 body * {
   touch-action: manipulation;
 }
+
+/* iOS zooms into any text field whose font is under 16px when it gets focus.
+   Keep every typing field at 16px on touch screens, on every page and in any
+   orientation, so focusing a field never zooms. Pinch zoom still works. */
+@media (pointer: coarse) {
+  :is(
+    input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='hidden']):not(
+        [type='color']
+      ):not([type='button']):not([type='submit']):not([type='reset']):not([type='file']),
+    select,
+    textarea
+  ) {
+    font-size: 16px !important;
+  }
+}
