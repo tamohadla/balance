@@ -63,7 +63,13 @@ const errors = {
   DELIVERY_PARTY:
     'الضمّ يتطلب نفس العميل المسجّل في جميع التسليمات. لا يكفي تشابه الاسم أو البيع النقدي.',
   DELIVERY_REVIEW: 'اعتمد كميات الفاتورة الأصلية أولًا، ثم أعد محاولة الضمّ.',
-  DELIVERY_INELIGIBLE: 'لا يمكن ضم مرتجع أو تسليم له رقم أو تسعير أو ارتباط بفاتورة أخرى.',
+  DELIVERY_INELIGIBLE:
+    'لا يمكن ضم مرتجع أو تسليم له رقم مستقل أو اعتماد مالي أو ارتباط بفاتورة أخرى.',
+  DELIVERY_DRAFT_CHANGED:
+    'تغيّرت بيانات التسليم بعد التسعير. راجع مسودة الأسعار واحفظها مجددًا قبل المتابعة.',
+  DELIVERY_DRAFT_LIMIT: 'راجع صافي المسودة والخصم وعدد الإضافات. الحد الأقصى 20 إضافة أو خصمًا.',
+  DELIVERY_SPLIT_ADJUSTMENTS:
+    'تغيّرت خصومات التسليم أو إضافاته بعد الضم. أعدها إلى قيمها الأصلية قبل فك الضم.',
   REVIEW_CHANGED: 'تغيّرت الفاتورة أثناء المراجعة. أعد فتحها وراجع البيانات مرة أخرى.',
   REVIEW_NOT_FOUND: 'الفاتورة غير متاحة للتدقيق.',
   REVIEW_STATE: 'تغيّرت حالة الفاتورة. حدّث البيانات.',
@@ -567,6 +573,7 @@ decision.addEventListener('submit', async (event) => {
          <h3>التسليم الجديد</h3>${sections(incoming)}
          <h3>الإجمالي بعد الضمّ</h3>${metrics(totals({ lines: [...prev.lines, ...incoming.lines] }))}
          <label>تاريخ الفاتورة الورقية<input type="date" name="paperDay" required value="${esc(day)}"></label>
+         ${preview.preserve_draft ? '<p>ستبقى أسعار البنود المحفوظة في المسودة مع الخصومات والإضافات. راجعها قبل الاعتماد المالي.</p>' : ''}
          ${preview.approved ? '<p class="stock-message error">تحتاج الفاتورة كاملة إلى إعادة تسعير واعتماد. تبقى القيمة السابقة في حساب العميل حتى الاعتماد الجديد.</p>' : ''}
          <p id="decision-feedback" role="alert"></p>
          <div class="audit-actions"><button type="submit">تأكيد الضمّ واعتماد الكميات</button>

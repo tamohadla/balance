@@ -1609,6 +1609,14 @@ async function openInvoice(id) {
   const loaded = await loadInvoice(id, !customerPage && writable && canApprove);
   if (!loaded) return;
   const { invoice, saved, lines, items } = loaded;
+  // Only the pricing form needs pending draft prices. Sharing uses current quantities.
+  if (invoice.repricing && saved?.approved_at) {
+    const pending = await readResult(supabase.rpc('pending_delivery_prices', { p_group: id }));
+    if (!pending) throw new Error('FINANCE_DRAFT_CHANGED');
+    saved.lines = [...saved.lines, ...pending.lines];
+    saved.discount = pending.discount;
+    saved.adjustments = pending.adjustments;
+  }
   opened = invoice;
   dialog.innerHTML = invoiceForm(opened, saved, lines);
   prepareInvoiceForm(opened, saved);

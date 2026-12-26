@@ -967,15 +967,17 @@ test('repricing opens all deliveries with old prices and one discount', async ({
   await page.goto('/finance-invoices.html');
   await page.evaluate(async (line) => {
     const { supabase } = await import('/js/supabase-client.js');
-    supabase.rpc = async () => ({
-      data: [line, { ...line, id: 'new', price: null, amount: null }],
-    });
+    supabase.rpc = async (name) =>
+      name === 'pending_delivery_prices'
+        ? { data: { lines: [{ id: 'new', price: 13 }], discount: 7, adjustments: [] } }
+        : { data: [line, { ...line, id: 'new', price: null, amount: null }] };
   }, line);
   await page.getByRole('button', { name: 'إعادة التسعير' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('[data-price]')).toHaveCount(2);
   await expect(dialog.locator('[data-id=old][data-price]')).toHaveValue('10');
-  await expect(dialog.locator('[name=discount]')).toHaveValue('5');
+  await expect(dialog.locator('[data-id=new][data-price]')).toHaveValue('13');
+  await expect(dialog.locator('[name=discount]')).toHaveValue('7');
   await expect(dialog.getByRole('button', { name: 'اعتماد مالي' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'حفظ مسودة' })).toHaveCount(0);
 });

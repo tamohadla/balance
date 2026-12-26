@@ -271,7 +271,15 @@ test('duplicate number requires explicit confirmation and shows repricing warnin
           return { error: { code: '23505', message: 'duplicate' } };
         if (name === 'attach_delivery') {
           if (!args.p_confirmation)
-            return { data: { incoming, previous, approved: true, confirmation: 'preview' } };
+            return {
+              data: {
+                incoming,
+                previous,
+                preserve_draft: true,
+                approved: true,
+                confirmation: 'preview',
+              },
+            };
           window.joined = args;
           return { data: { id: second } };
         }
@@ -297,6 +305,7 @@ test('duplicate number requires explicit confirmation and shows repricing warnin
     await dialog.getByLabel('رقم الفاتورة المحاسبي / الورقي').fill('023B');
     await dialog.getByRole('button', { name: 'تأكيد اعتماد الكميات' }).click();
     await expect(dialog).toContainText('تبقى القيمة السابقة');
+    await expect(dialog).toContainText('ستبقى أسعار البنود');
     expect(await page.evaluate(() => window.joined)).toBeUndefined();
     await dialog
       .getByRole('button', { name: cancel ? 'إلغاء' : 'تأكيد الضمّ واعتماد الكميات' })
