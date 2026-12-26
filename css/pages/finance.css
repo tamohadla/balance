@@ -1273,13 +1273,13 @@ html[data-auth-pending] body > :not(#authGate) {
 
 .finance-home-stats > div > span,
 .finance-journal-boxes > div > span {
-  font-size: var(--ui-font-base);
+  font-size: var(--ui-font-sm);
   font-weight: 600;
 }
 
 .finance-home-stats strong,
 .finance-journal-boxes strong {
-  font-size: var(--ui-font-3xl);
+  font-size: var(--ui-font-2xl);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -1330,7 +1330,7 @@ html[data-auth-pending] body > :not(#authGate) {
 
   .finance-home-stats strong,
   .finance-journal-boxes strong {
-    font-size: var(--ui-font-2xl);
+    font-size: var(--ui-font-xl);
   }
 }
 
