@@ -1553,6 +1553,13 @@ async function loadInvoice(id, isRepricing) {
       .maybeSingle(),
   );
   const repricing = Boolean(invoice.needs_reprice && isRepricing);
+  if (repricing && saved?.approved_at) {
+    const pending = await readResult(supabase.rpc('pending_delivery_prices', { p_group: id }));
+    if (!pending) throw new Error('FINANCE_DRAFT_CHANGED');
+    saved.lines = [...saved.lines, ...pending.lines];
+    saved.discount = pending.discount;
+    saved.adjustments = pending.adjustments;
+  }
   const sourceLines =
     saved?.approved_at && !repricing
       ? saved.lines

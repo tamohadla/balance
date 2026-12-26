@@ -15,7 +15,7 @@ declare
   reviewer constant text:='33333333-3333-4333-8333-333333333333';
   denied constant text:='44444444-4444-4444-8444-444444444444';
   delivery uuid; target uuid; preview jsonb; old_total numeric; old_version integer;
-  moves_before jsonb; prices jsonb;
+  moves_before jsonb; prices jsonb; extras jsonb;
 begin
   insert into public.business_contacts(kind,name) values('customers','Audit test') returning id into customer;
   insert into public.items(main_category,item_name,color_code,unit_type)
@@ -159,6 +159,81 @@ begin
   exception when insufficient_privilege then null;end;
   perform set_config('request.jwt.claim.sub',admin,true);
   perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','001S',null,null);
+  -- A draft on just the incoming delivery must not price the other lines at zero.
+  begin
+    delivery:=gen_random_uuid();
+    perform public.create_stock_entry_with_party(delivery,'sale','manual','partial',null,jsonb_build_array(
+      jsonb_build_object('item_id',kg,'move_date',current_date,'qty_main',7,'qty_rolls',1)),customer,false);
+    select revision into rev from public.stock_entry_groups where id=delivery;
+    select jsonb_object_agg(id,12) into prices from public.finance_invoice_lines(delivery);
+    perform public.save_finance_sales_invoice(delivery,rev,0,null,prices,0,false);
+    perform set_config('request.jwt.claim.sub',reviewer,true);
+    token:=public.quantity_review_detail(delivery)->>'token';
+    preview:=public.attach_delivery(delivery,token,'001S');
+    perform public.attach_delivery(delivery,token,'001S',preview->>'confirmation',current_date);
+    perform set_config('request.jwt.claim.sub',admin,true);
+    if not exists(select from public.finance_invoice_quick_view(array[b])
+      where draft='current' and not approved and total is null and lines @> '[{"price":null},{"price":12}]')
+    then raise exception 'Partial pricing lost'; end if;
+    raise exception 'rollback partial case';
+  exception when raise_exception then if sqlerrm<>'rollback partial case' then raise; end if;end;
+  -- Keep the original regression cases below independent of the draft examples.
+  begin
+    delivery:=gen_random_uuid();
+    perform public.create_stock_entry_with_party(delivery,'sale','manual','delivery',null,jsonb_build_array(
+      jsonb_build_object('item_id',kg,'move_date',current_date,'qty_main',7,'qty_rolls',1)),customer,false);
+    select revision into rev from public.stock_entry_groups where id=b;
+    select jsonb_object_agg(id,10) into prices from public.finance_invoice_lines(b);
+    perform public.save_finance_sales_invoice(b,rev,0,'001S',prices,2,false);
+    select revision into rev from public.stock_entry_groups where id=delivery;
+    select jsonb_object_agg(id,12) into prices from public.finance_invoice_lines(delivery);
+    select jsonb_build_array(jsonb_build_object('type',id,'amount',15,'note','charge'))
+      into extras from public.finance_adjustment_types where kind='charge' limit 1;
+    perform public.save_finance_sales_invoice(delivery,rev,0,null,prices,3,false,extras);
+    select jsonb_agg(to_jsonb(m) order by id) into moves_before from public.stock_moves m;
+    perform set_config('request.jwt.claim.sub',reviewer,true);
+    token:=public.quantity_review_detail(delivery)->>'token';
+    preview:=public.attach_delivery(delivery,token,'001S');
+    if not (preview->>'preserve_draft')::boolean or preview::text like '%"price"%' then
+      raise exception 'Bad preview or price disclosure'; end if;
+    begin
+      perform public.pending_delivery_prices(a);
+      raise exception 'Reviewer read prices';
+    exception when insufficient_privilege then null; end;
+    perform set_config('request.jwt.claim.sub',admin,true);
+    perform public.save_finance_sales_invoice(delivery,rev,1,null,prices,3,false,extras);
+    perform set_config('request.jwt.claim.sub',reviewer,true);
+    begin
+      perform public.attach_delivery(delivery,token,'001S',preview->>'confirmation',current_date);
+      raise exception 'Stale draft confirmation accepted';
+    exception when raise_exception then if sqlerrm<>'REVIEW_CHANGED' then raise; end if; end;
+    for pass in 1..2 loop
+      token:=public.quantity_review_detail(delivery)->>'token';
+      preview:=public.attach_delivery(delivery,token,'001S');
+      perform public.attach_delivery(delivery,token,'001S',preview->>'confirmation',current_date);
+      perform set_config('request.jwt.claim.sub',admin,true);
+      if not exists(select from public.finance_invoice_quick_view(array[b])
+        where draft='current' and not approved and total=144 and discount=5
+          and jsonb_array_length(adjustments)=1 and jsonb_array_length(lines)=2
+          and lines @> '[{"price":10},{"price":12}]')
+        or exists(select from public.finance_sales_invoices where id=delivery)
+        or (select jsonb_agg(to_jsonb(m) order by id) from public.stock_moves m) is distinct from moves_before
+      then raise exception 'Draft lost, duplicated, approved or stock changed'; end if;
+      perform public.detach_delivery(b,delivery,public.quantity_review_detail(b)->>'token');
+      if not exists(select from public.finance_invoice_quick_view(array[b]) where draft='current' and total=48 and discount=2)
+        or not exists(select from public.finance_invoice_quick_view(array[delivery]) where draft='current' and total=96 and discount=3)
+      then raise exception 'Detach lost prices or adjustments';end if;
+      perform public.quantity_review_action(b,public.quantity_review_detail(b)->>'token','approve','001S',null,null);
+    end loop;
+    token:=public.quantity_review_detail(delivery)->>'token';
+    preview:=public.attach_delivery(delivery,token,'025B');
+    perform public.attach_delivery(delivery,token,'025B',preview->>'confirmation',current_date);
+    invoice:=public.pending_delivery_prices(a);
+    if (invoice->>'discount')::numeric<>7 or jsonb_array_length(invoice->'adjustments')<>1
+      or invoice->'lines'->0->>'price'<>'12' or (select total from public.finance_sales_invoices where id=a)<>716
+    then raise exception 'Approved snapshot overwritten or pending draft lost'; end if;
+    raise exception 'rollback draft cases';
+  exception when raise_exception then if sqlerrm<>'rollback draft cases' then raise; end if;end;
   foreach target in array array[b,a] loop
     delivery:=gen_random_uuid();
     perform public.create_stock_entry_with_party(delivery,'sale','manual','delivery',null,jsonb_build_array(
