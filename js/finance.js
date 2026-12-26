@@ -39,6 +39,7 @@ import {
   buildStatement,
   closeSeasonForm,
   deleteSeasonForm,
+  renameSeasonForm,
   salesLockForm,
   seasonOpeningForm,
   scopedLedger,
@@ -206,6 +207,9 @@ const errorMessages = {
     'لهذا الشيك حركات (إيداع أو تحصيل أو تظهير). تراجع عنها من صفحة الشيكات أولًا.',
   OPENING_INVALID: 'راجع المبلغ والتاريخ. يقبل المبلغ منزلتين عشريتين.',
   SEASON_ADMIN_ONLY: 'هذا الإجراء متاح للمدير فقط.',
+  SEASON_NAME_TAKEN: 'يوجد موسم بهذا الاسم لدى العميل. اختر اسمًا آخر.',
+  SEASON_NAME_INVALID: 'أدخل اسمًا من ١ إلى ٦٠ حرفًا.',
+  SEASON_NAME_STALE: 'تغير اسم الموسم أو أُقفل. حدّث الصفحة وحاول مجددًا.',
   SEASON_NOT_FOUND: 'لم يعد الموسم موجودًا لهذا العميل. حدّث الصفحة.',
   SEASON_DELETE_CLOSED: 'لا يمكن حذف موسم مقفل.',
   SEASON_DELETE_INVOICES: 'لا يمكن حذف الموسم لوجود فواتير أو مرتجعات أو مسودات مرتبطة به.',
@@ -1769,6 +1773,11 @@ content.addEventListener('click', async (event) => {
     if (season && !season.closed_at) openAccountForm('season-opening', season);
     return;
   }
+  if (button.dataset.renameSeason && isAdmin) {
+    const season = seasons.find(({ id }) => id === button.dataset.renameSeason);
+    if (season && !season.closed_at) openAccountForm('rename-season', season);
+    return;
+  }
   if (button.dataset.deleteSeason && isAdmin) {
     const season = seasons.find(({ id }) => id === button.dataset.deleteSeason);
     if (season && !season.closed_at) openAccountForm('delete-season', season);
@@ -2152,6 +2161,7 @@ function openAccountForm(kind, record) {
     void: () => voidForm(record, money),
     season: () => seasonForm(today, seasons.at(-1)?.starts_on, isAdmin, opening, money),
     'lock-sales': () => salesLockForm(record),
+    'rename-season': () => renameSeasonForm(record),
     'delete-season': () => deleteSeasonForm(record),
     'season-opening': () => seasonOpeningForm(record, opening, today, money),
     'close-season': () => closeSeasonForm(record, open, money),
@@ -2328,6 +2338,18 @@ accountDialog?.addEventListener('submit', async (event) => {
             p_name: field('name'),
             p_starts_on: field('date'),
             p_note: field('note') || null,
+          }),
+        );
+    } else if (kind === 'rename-season') {
+      if (!isAdmin) throw new Error('SEASON_ADMIN_ONLY');
+      if (!field('name')) throw new Error('SEASON_NAME_INVALID');
+      run = () =>
+        readResult(
+          supabase.rpc('rename_finance_season', {
+            p_party: customerId,
+            p_season: form.dataset.season,
+            p_expected: form.dataset.expected,
+            p_name: field('name'),
           }),
         );
     } else if (kind === 'delete-season') {
