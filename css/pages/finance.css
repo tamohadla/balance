@@ -383,7 +383,35 @@ html[data-auth-pending] body > :not(#authGate) {
 }
 
 .finance-profile-stats {
-  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+
+.finance-profile-stats > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 16px;
+}
+
+/* Amounts reach millions with a currency suffix; keep them on one or two lines. */
+.finance-profile-stats strong {
+  font-size: var(--ui-font-2xl);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.finance-profile-stats > div > button {
+  margin-top: 6px;
+  padding: 6px 12px;
+  font-size: var(--ui-font-sm);
+}
+
+#finance-last-sale {
+  white-space: nowrap;
 }
 
 #finance-overview h2 {
