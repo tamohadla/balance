@@ -97,6 +97,7 @@ const validPermissions = (p) =>
   );
 const origins = new Map([
   ['https://tamohadla.github.io', 'https://tamohadla.github.io/balance/login.html?mode=password'],
+  ['https://app.adlatex.com', 'https://app.adlatex.com/login.html?mode=password'],
   ['http://127.0.0.1:49165', 'http://127.0.0.1:49165/login.html?mode=password'],
 ]);
 const uuid = (value) =>
