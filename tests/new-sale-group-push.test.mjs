@@ -164,3 +164,61 @@ test('the device check asks iPhone users to install the app first', () => {
   );
   assert.deepEqual([...keyBytes('AQID_w')], [1, 2, 3, 255]);
 });
+
+test('audited invoices are announced once when they turn approved, not to the auditor', async () => {
+  const db = await database();
+  await db.exec(`
+    create table app_private.quantity_reviews(group_id uuid primary key, state text, version bigint);
+    create table app_private.sale_invoice_numbers(group_id uuid primary key, number text);
+    create table public.operation_events(id bigserial primary key, entity text, record_id text,
+      action text, actor_id uuid);`);
+  const old = (
+    await db.query(`insert into public.stock_entry_groups(type) values ('sale') returning id`)
+  ).rows[0].id;
+  await db.exec(`insert into app_private.quantity_reviews values ('${old}', 'approved', 1)`);
+  await db.exec(
+    readFileSync(
+      new URL('../supabase/migrations/20261228210000_audited_invoice_push.sql', import.meta.url),
+      'utf8',
+    ),
+  );
+  const audited = async () =>
+    (await db.query('select app_private.claim_audited_invoice_push() as m')).rows[0].m;
+  await subscribe(db, admin1, 'https://push.example/a1');
+  await subscribe(db, staff, 'https://push.example/staff');
+  assert.equal(await audited(), null, 'invoices audited before the migration are not announced');
+
+  const group = (
+    await db.query(`insert into public.stock_entry_groups(type) values ('sale') returning id`)
+  ).rows[0].id;
+  await db.exec(`insert into app_private.quantity_reviews values ('${group}', 'pending', 1)`);
+  assert.equal(await audited(), null, 'a review that is not approved is not announced');
+  await db.exec(`update app_private.quantity_reviews set state = 'approved', version = 2
+      where group_id = '${group}';
+    insert into app_private.sale_invoice_numbers values ('${group}', '288B');
+    insert into public.operation_events(entity, record_id, action, actor_id)
+      values ('invoice_quantity_review', '${group}', 'approved', '${staff}')`);
+  const one = await audited();
+  assert.deepEqual(
+    one.map((m) => [m.endpoint, m.body, m.url]),
+    [['https://push.example/a1', 'تم تدقيق الفاتورة رقم 288B', 'finance-invoices.html']],
+  );
+  await db.exec(`update app_private.quantity_reviews set version = 3 where group_id = '${group}'`);
+  assert.equal(await audited(), null, 'a new version that stays approved is not announced again');
+
+  await db.exec(
+    `update app_private.quantity_reviews set state = 'recheck' where group_id = '${group}'`,
+  );
+  assert.equal(await audited(), null);
+  await db.exec(`update app_private.quantity_reviews set state = 'approved' where group_id = '${group}';
+    update app_private.quantity_reviews set state = 'recheck' where group_id = '${old}'`);
+  await audited();
+  await db.exec(`update app_private.quantity_reviews set state = 'approved' where group_id = '${old}';
+    insert into app_private.sale_invoice_numbers values ('${old}', '101B')`);
+  const direct = await audited();
+  assert.deepEqual(
+    direct.map((m) => m.body).sort(),
+    ['تم تدقيق الفاتورة رقم 101B', 'تم تدقيق الفاتورة رقم 101B'],
+    'a review approved directly in the database, with no recorded auditor, reaches everyone',
+  );
+});
