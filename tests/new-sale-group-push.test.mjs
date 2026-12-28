@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { makeHandler } from '../supabase/functions/send-push/handler.js';
+import { keyBytes, pushEnvironment } from '../js/push-notifications.js';
+
+const admin1 = '11111111-1111-4111-8111-111111111111';
+const admin2 = '22222222-2222-4222-8222-222222222222';
+const staff = '33333333-3333-4333-8333-333333333333';
+const migration = readFileSync(
+  new URL('../supabase/migrations/20261228170000_new_sale_group_push.sql', import.meta.url),
+  'utf8',
+);
+
+async function database() {
+  const db = new PGlite();
+  await db.exec(`create role anon; create role authenticated;
+    create schema auth; create schema app_private;
+    create table auth.users(id uuid primary key);
+    create function auth.uid() returns uuid language sql stable as
+      $$select nullif(current_setting('test.uid', true), '')::uuid$$;
+    grant usage on schema public, auth to authenticated;
+    insert into auth.users values ('${admin1}'), ('${admin2}'), ('${staff}');
+    create table public.app_members(user_id uuid primary key, role text, is_active boolean);
+    insert into public.app_members values ('${admin1}','admin',true), ('${admin2}','admin',true),
+      ('${staff}','assistant',true);
+    create table public.stock_entry_groups(id uuid primary key default gen_random_uuid(),
+      type text, created_at timestamptz default now(), created_by uuid, deleted_at timestamptz,
+      party_name text, cash_customer boolean default false, is_return boolean default false);
+    insert into public.stock_entry_groups(type, created_by, party_name)
+      values ('sale', '${staff}', 'قبل التفعيل');`);
+  await db.exec(migration);
+  return db;
+}
+async function as(db, uid, sql, params) {
+  await db.exec('begin');
+  try {
+    await db.exec(`set local role authenticated; select set_config('test.uid', '${uid}', true)`);
+    const result = await db.query(sql, params);
+    await db.exec('commit');
+    return result;
+  } catch (error) {
+    await db.exec('rollback');
+    throw error;
+  }
+}
+const claim = async (db) =>
+  (await db.query('select app_private.claim_new_sale_group_push() as m')).rows[0].m;
+const subscribe = (db, uid, endpoint) =>
+  as(db, uid, `select public.save_push_subscription($1, 'p', 'a', 'test')`, [endpoint]);
+
+test('only administrators can register a device, and only for themselves', async () => {
+  const db = await database();
+  await assert.rejects(subscribe(db, staff, 'https://push.example/s'), /ADMIN_REQUIRED/);
+  await assert.rejects(
+    as(db, admin1, 'select * from public.push_subscriptions'),
+    /permission denied/,
+  );
+  await subscribe(db, admin1, 'https://push.example/shared');
+  await subscribe(db, admin2, 'https://push.example/shared');
+  const owners = await db.query('select user_id from public.push_subscriptions');
+  assert.deepEqual(owners.rows, [{ user_id: admin2 }]);
+  await as(db, admin1, `select public.delete_push_subscription('https://push.example/shared')`);
+  assert.equal((await db.query('select * from public.push_subscriptions')).rows.length, 1);
+  await as(db, admin2, `select public.delete_push_subscription('https://push.example/shared')`);
+  assert.equal((await db.query('select * from public.push_subscriptions')).rows.length, 0);
+});
+
+test('new sales groups are announced once, grouped, and not to the admin who saved them', async () => {
+  const db = await database();
+  await subscribe(db, admin1, 'https://push.example/a1');
+  await subscribe(db, admin2, 'https://push.example/a2');
+  assert.equal(await claim(db), null, 'groups before the migration are not announced');
+
+  await db.exec(`insert into public.stock_entry_groups(type, created_by, party_name) values
+    ('sale', '${admin1}', 'محل النور'), ('purchase', '${staff}', 'مورد')`);
+  const one = await claim(db);
+  assert.equal(one.length, 1);
+  assert.equal(one[0].endpoint, 'https://push.example/a2');
+  assert.equal(one[0].body, 'تم تسجيل مجموعة مبيعات جديدة بانتظار التدقيق: محل النور');
+  assert.equal(one[0].url, 'invoice-audit.html?state=pending');
+  assert.equal(await claim(db), null, 'a claimed group is never sent twice');
+
+  await db.exec(`insert into public.stock_entry_groups(type, created_by) values
+    ('sale', '${staff}'), ('sale', '${staff}'), ('sale', '${staff}');
+    insert into public.stock_entry_groups(type, created_by, deleted_at)
+    values ('sale', '${staff}', now())`);
+  const many = await claim(db);
+  assert.equal(many.length, 2);
+  for (const m of many) assert.equal(m.body, 'تم تسجيل 3 مجموعات مبيعات جديدة بانتظار التدقيق');
+});
+
+test('the sender checks the secret, validates messages and drops expired devices', async () => {
+  const sent = [];
+  const removed = [];
+  const handler = makeHandler({
+    secret: 's3cret',
+    publicKey: 'PUB',
+    send: async (subscription, payload) => {
+      if (subscription.endpoint.endsWith('gone')) throw Object.assign(Error(), { statusCode: 410 });
+      sent.push(JSON.parse(payload));
+    },
+    removeEndpoint: async (endpoint) => removed.push(endpoint),
+  });
+  const key = await handler(
+    new Request('https://f/', { headers: { origin: 'https://app.adlatex.com' } }),
+  );
+  assert.deepEqual(await key.json(), { publicKey: 'PUB' });
+  assert.equal(
+    (await handler(new Request('https://f/', { headers: { origin: 'https://evil.example' } })))
+      .status,
+    403,
+  );
+  const post = (auth, body) =>
+    handler(
+      new Request('https://f/', {
+        method: 'POST',
+        headers: { authorization: auth, 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      }),
+    );
+  assert.equal((await post('Bearer wrong', { messages: [] })).status, 401);
+  const message = { endpoint: 'https://push.example/a', p256dh: 'p', auth: 'a', body: 'نص' };
+  const result = await post('Bearer s3cret', {
+    messages: [
+      { ...message, url: 'https://evil.example/' },
+      { ...message, endpoint: 'https://push.example/gone' },
+      { ...message, endpoint: 'http://insecure' },
+    ],
+  });
+  assert.deepEqual(await result.json(), { sent: 1, removed: 1, failed: 1 });
+  assert.equal(sent[0].url, 'index.html', 'links stay inside the site');
+  assert.deepEqual(removed, ['https://push.example/gone']);
+});
+
+test('the device check asks iPhone users to install the app first', () => {
+  const win = (standalone) => ({
+    PushManager: 1,
+    Notification: { permission: 'default' },
+    matchMedia: () => ({ matches: standalone }),
+  });
+  const iphone = { userAgent: 'iPhone', serviceWorker: {}, maxTouchPoints: 5, platform: 'iPhone' };
+  assert.equal(pushEnvironment(iphone, win(false)).needsInstall, true);
+  assert.equal(pushEnvironment(iphone, win(true)).needsInstall, false);
+  assert.equal(
+    pushEnvironment({ userAgent: 'Android', serviceWorker: {} }, win(false)).supported,
+    true,
+  );
+  assert.deepEqual([...keyBytes('AQID_w')], [1, 2, 3, 255]);
+});

@@ -60,3 +60,47 @@ $('changePasswordForm').addEventListener('submit', async (event) => {
     button.disabled = false;
   }
 });
+
+if (access.member.role === 'admin') {
+  const { pushEnvironment, currentSubscription, enablePush, disablePush } =
+    await import('./push-notifications.js');
+  const env = pushEnvironment();
+  const status = (text, error = false) => {
+    $('pushStatus').textContent = text;
+    $('pushStatus').toggleAttribute('data-error', error);
+  };
+  $('pushPanel').hidden = false;
+  const toggle = $('pushToggle');
+  const show = async () => {
+    const on = Boolean(await currentSubscription().catch(() => null));
+    toggle.textContent = on ? 'إيقاف الإشعارات على هذا الجهاز' : 'تفعيل الإشعارات على هذا الجهاز';
+    toggle.dataset.on = on ? '1' : '';
+    toggle.hidden = false;
+    status(on ? 'الإشعارات مفعلة على هذا الجهاز.' : '');
+  };
+  if (env.needsInstall)
+    status(
+      'على iPhone: افتح الموقع في Safari، ثم زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»، وافتحه من الأيقونة.',
+    );
+  else if (!env.supported) status('هذا المتصفح لا يدعم الإشعارات.');
+  else {
+    await show();
+    toggle.addEventListener('click', async () => {
+      toggle.disabled = true;
+      try {
+        if (toggle.dataset.on) await disablePush(supabase);
+        else await enablePush(supabase);
+        await show();
+      } catch (error) {
+        status(
+          error?.message === 'PERMISSION_DENIED'
+            ? 'لم يُسمح بالإشعارات. فعّلها من إعدادات المتصفح أو الهاتف ثم أعد المحاولة.'
+            : 'تعذر تغيير الإشعارات. أعد المحاولة.',
+          true,
+        );
+      } finally {
+        toggle.disabled = false;
+      }
+    });
+  }
+}
