@@ -22,8 +22,10 @@ export async function exportSalesGroupPdf({ title, group, table, totals, heading
 
   try {
     const rows = [...table.tBodies[0].rows];
+    // At most the five document columns; the WhatsApp copy leaves out the notes.
+    const count = Math.min(5, table.tHead.rows[0].cells.length);
     for (const row of table.rows) {
-      while (row.cells.length > 5) row.deleteCell(-1);
+      while (row.cells.length > count) row.deleteCell(-1);
     }
     const images = table.querySelectorAll('img');
     for (const image of images) {
@@ -33,7 +35,7 @@ export async function exportSalesGroupPdf({ title, group, table, totals, heading
     for (const row of rows) row.remove();
 
     const columns = document.createElement('colgroup');
-    for (let index = 0; index < 5; index++) columns.append(document.createElement('col'));
+    for (let index = 0; index < count; index++) columns.append(document.createElement('col'));
     table.prepend(columns);
 
     function addPage(first = false) {

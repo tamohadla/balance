@@ -73,6 +73,19 @@
   width: 12%;
 }
 
+/* Without the notes column the dates and quantities get room for one line. */
+.sales-pdf-page colgroup:not(:has(col:nth-child(5))) col:nth-child(1) {
+  width: 54%;
+}
+
+.sales-pdf-page colgroup:not(:has(col:nth-child(5))) :is(col:nth-child(2), col:nth-child(3)) {
+  width: 18%;
+}
+
+.sales-pdf-page colgroup:not(:has(col:nth-child(5))) col:nth-child(4) {
+  width: 10%;
+}
+
 .sales-pdf-page th,
 .sales-pdf-page td {
   padding: 12px 10px;

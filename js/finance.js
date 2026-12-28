@@ -1906,7 +1906,6 @@ async function invoiceShareFile(id) {
     const { exportInvoicePdf } = await import('./finance-invoice-pdf.js');
     blob = await exportInvoicePdf(sheet, name.replace(/\.pdf$/, ''));
   } else {
-    const notes = await lineNotes(lines);
     ({ blob } = await quantitiesPdf({
       title: groupName(invoice),
       number: invoice.accountant_number,
@@ -1916,23 +1915,10 @@ async function invoiceShareFile(id) {
       lines: lines.map((line) => ({
         ...line,
         items: items.get(line.item_id) || { ...line, item_name: line.material },
-        note: notes.get(line.id),
       })),
     }));
   }
   return new File([blob], name, { type: 'application/pdf' });
-}
-
-async function lineNotes(lines) {
-  const notes = new Map();
-  for (let start = 0; start < lines.length; start += 100) {
-    const ids = lines.slice(start, start + 100).map(({ id }) => id);
-    for (const { id, note } of await readResult(
-      supabase.from('stock_moves').select('id,note').in('id', ids),
-    ))
-      notes.set(id, note);
-  }
-  return notes;
 }
 
 // Prepared files wait on their button when the browser asks for another tap.
