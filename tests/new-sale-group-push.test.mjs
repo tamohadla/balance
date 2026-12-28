@@ -95,14 +95,13 @@ test('the sender checks the secret, validates messages and drops expired devices
   const sent = [];
   const removed = [];
   const handler = makeHandler({
-    secret: 's3cret',
-    publicKey: 'PUB',
-    send: async (subscription, payload) => {
-      if (subscription.endpoint.endsWith('gone')) throw Object.assign(Error(), { statusCode: 410 });
-      sent.push(JSON.parse(payload));
-    },
+    getConfig: async () => ({ secret: 's3cret', publicKey: 'PUB', send }),
     removeEndpoint: async (endpoint) => removed.push(endpoint),
   });
+  async function send(subscription, payload) {
+    if (subscription.endpoint.endsWith('gone')) throw Object.assign(Error(), { statusCode: 410 });
+    sent.push(JSON.parse(payload));
+  }
   const key = await handler(
     new Request('https://f/', { headers: { origin: 'https://app.adlatex.com' } }),
   );
@@ -121,6 +120,13 @@ test('the sender checks the secret, validates messages and drops expired devices
       }),
     );
   assert.equal((await post('Bearer wrong', { messages: [] })).status, 401);
+  const broken = makeHandler({
+    getConfig: async () => {
+      throw new Error('vault unavailable');
+    },
+    removeEndpoint: async () => {},
+  });
+  assert.equal((await broken(new Request('https://f/'))).status, 503);
   const message = { endpoint: 'https://push.example/a', p256dh: 'p', auth: 'a', body: 'نص' };
   const result = await post('Bearer s3cret', {
     messages: [
