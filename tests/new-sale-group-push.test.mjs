@@ -8,10 +8,11 @@ import { keyBytes, pushEnvironment } from '../js/push-notifications.js';
 const admin1 = '11111111-1111-4111-8111-111111111111';
 const admin2 = '22222222-2222-4222-8222-222222222222';
 const staff = '33333333-3333-4333-8333-333333333333';
-const migration = readFileSync(
-  new URL('../supabase/migrations/20261228170000_new_sale_group_push.sql', import.meta.url),
-  'utf8',
-);
+const migrations = [
+  '20261228170000_new_sale_group_push.sql',
+  '20261228190000_sale_group_push_for_assistants.sql',
+].map((name) => readFileSync(new URL('../supabase/migrations/' + name, import.meta.url), 'utf8'));
+const viewer = '44444444-4444-4444-8444-444444444444';
 
 async function database() {
   const db = new PGlite();
@@ -21,16 +22,16 @@ async function database() {
     create function auth.uid() returns uuid language sql stable as
       $$select nullif(current_setting('test.uid', true), '')::uuid$$;
     grant usage on schema public, auth to authenticated;
-    insert into auth.users values ('${admin1}'), ('${admin2}'), ('${staff}');
+    insert into auth.users values ('${admin1}'), ('${admin2}'), ('${staff}'), ('${viewer}');
     create table public.app_members(user_id uuid primary key, role text, is_active boolean);
     insert into public.app_members values ('${admin1}','admin',true), ('${admin2}','admin',true),
-      ('${staff}','assistant',true);
+      ('${staff}','assistant',true), ('${viewer}','viewer',true);
     create table public.stock_entry_groups(id uuid primary key default gen_random_uuid(),
       type text, created_at timestamptz default now(), created_by uuid, deleted_at timestamptz,
       party_name text, cash_customer boolean default false, is_return boolean default false);
     insert into public.stock_entry_groups(type, created_by, party_name)
       values ('sale', '${staff}', 'قبل التفعيل');`);
-  await db.exec(migration);
+  for (const sql of migrations) await db.exec(sql);
   return db;
 }
 async function as(db, uid, sql, params) {
@@ -50,9 +51,11 @@ const claim = async (db) =>
 const subscribe = (db, uid, endpoint) =>
   as(db, uid, `select public.save_push_subscription($1, 'p', 'a', 'test')`, [endpoint]);
 
-test('only administrators can register a device, and only for themselves', async () => {
+test('administrators and assistants can register a device, only for themselves', async () => {
   const db = await database();
-  await assert.rejects(subscribe(db, staff, 'https://push.example/s'), /ADMIN_REQUIRED/);
+  await assert.rejects(subscribe(db, viewer, 'https://push.example/v'), /MEMBER_REQUIRED/);
+  await subscribe(db, staff, 'https://push.example/staff');
+  await as(db, staff, `select public.delete_push_subscription('https://push.example/staff')`);
   await assert.rejects(
     as(db, admin1, 'select * from public.push_subscriptions'),
     /permission denied/,
@@ -67,17 +70,20 @@ test('only administrators can register a device, and only for themselves', async
   assert.equal((await db.query('select * from public.push_subscriptions')).rows.length, 0);
 });
 
-test('new sales groups are announced once, grouped, and not to the admin who saved them', async () => {
+test('new sales groups are announced once, grouped, and not to whoever saved them', async () => {
   const db = await database();
   await subscribe(db, admin1, 'https://push.example/a1');
   await subscribe(db, admin2, 'https://push.example/a2');
+  await subscribe(db, staff, 'https://push.example/staff');
   assert.equal(await claim(db), null, 'groups before the migration are not announced');
 
   await db.exec(`insert into public.stock_entry_groups(type, created_by, party_name) values
     ('sale', '${admin1}', 'محل النور'), ('purchase', '${staff}', 'مورد')`);
   const one = await claim(db);
-  assert.equal(one.length, 1);
-  assert.equal(one[0].endpoint, 'https://push.example/a2');
+  assert.deepEqual(one.map((m) => m.endpoint).sort(), [
+    'https://push.example/a2',
+    'https://push.example/staff',
+  ]);
   assert.equal(one[0].body, 'تم تسجيل مجموعة مبيعات جديدة بانتظار التدقيق: محل النور');
   assert.equal(one[0].url, 'invoice-audit.html?state=pending');
   assert.equal(await claim(db), null, 'a claimed group is never sent twice');
@@ -87,7 +93,10 @@ test('new sales groups are announced once, grouped, and not to the admin who sav
     insert into public.stock_entry_groups(type, created_by, deleted_at)
     values ('sale', '${staff}', now())`);
   const many = await claim(db);
-  assert.equal(many.length, 2);
+  assert.deepEqual(many.map((m) => m.endpoint).sort(), [
+    'https://push.example/a1',
+    'https://push.example/a2',
+  ]);
   for (const m of many) assert.equal(m.body, 'تم تسجيل 3 مجموعات مبيعات جديدة بانتظار التدقيق');
 });
 

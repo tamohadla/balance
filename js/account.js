@@ -61,7 +61,7 @@ $('changePasswordForm').addEventListener('submit', async (event) => {
   }
 });
 
-if (access.member.role === 'admin') {
+if (['admin', 'assistant'].includes(access.member.role)) {
   const { pushEnvironment, currentSubscription, enablePush, disablePush } =
     await import('./push-notifications.js');
   const env = pushEnvironment();
