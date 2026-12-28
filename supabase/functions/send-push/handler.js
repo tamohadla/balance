@@ -1,6 +1,7 @@
 // GET returns the public VAPID key for the browser. POST, called only by the scheduled
 // database job with the shared secret, delivers the messages it carries. Devices the
-// push service reports as gone (404/410) are removed.
+// push service reports as gone (404/410) are removed. getConfig() resolves the keys and
+// secret, which live only in the database Vault.
 const origins = new Set([
   'https://app.adlatex.com',
   'https://tamohadla.github.io',
@@ -14,7 +15,7 @@ const sameSecret = (a, b) => {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
 };
-export function makeHandler({ secret, publicKey, send, removeEndpoint }) {
+export function makeHandler({ getConfig, removeEndpoint }) {
   return async (req) => {
     const origin = req.headers.get('origin') || '';
     const headers = {
@@ -27,11 +28,18 @@ export function makeHandler({ secret, publicKey, send, removeEndpoint }) {
     };
     const reply = (status, body) => new Response(JSON.stringify(body), { status, headers });
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-    if (req.method === 'GET') {
-      if (origin && !origins.has(origin)) return reply(403, { error: 'ORIGIN_DENIED' });
-      return publicKey ? reply(200, { publicKey }) : reply(503, { error: 'NOT_CONFIGURED' });
+    if (req.method !== 'GET' && req.method !== 'POST')
+      return reply(405, { error: 'METHOD_DENIED' });
+    if (req.method === 'GET' && origin && !origins.has(origin))
+      return reply(403, { error: 'ORIGIN_DENIED' });
+    let config;
+    try {
+      config = await getConfig();
+    } catch {
+      return reply(503, { error: 'NOT_CONFIGURED' });
     }
-    if (req.method !== 'POST') return reply(405, { error: 'METHOD_DENIED' });
+    const { secret, publicKey, send } = config;
+    if (req.method === 'GET') return reply(200, { publicKey });
     const token = req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1];
     if (!sameSecret(token, secret)) return reply(401, { error: 'UNAUTHORIZED' });
     let messages;
