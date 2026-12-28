@@ -169,7 +169,8 @@ test('an unapproved invoice is shared from its card with quantities only', async
   expect(text).toContain('24-12-2026');
   expect(text).toContain('اسم الزبون: عمرو لطفي');
   expect(text).toContain('707.05 كغ');
-  expect(text).toContain('ملاحظة أولى');
+  // The notes stay in the system; the customer's copy has no notes column.
+  expect(text).not.toContain('ملاحظة');
   expect(text).toContain('إجمالي عدد الأتواب 35 توب');
   expect(text).not.toMatch(/ج\.م|77|205|5,?000|سعر|مسودة|معتمد/);
   // Neither the pricing dialog nor the quick view opened.

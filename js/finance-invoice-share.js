@@ -15,16 +15,16 @@ export function shareFileName({ number, customer, day }) {
   return safeName(number || [customer, day].filter(Boolean).join(' - ')) + '.pdf';
 }
 
-/** Quantities only: the sales register's PDF, without prices, links or states. */
+/** Quantities only: the sales register's PDF, without prices, notes, links or states. */
 export async function quantitiesPdf({ title, number, customer, day, isReturn, lines }) {
   const { exportSalesGroupPdf } = await import('./sales-group-pdf.js');
   const table = document.createElement('table');
-  table.innerHTML = `<thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأتواب</th><th>ملاحظة</th></tr></thead>
+  table.innerHTML = `<thead><tr><th>المادة واللون</th><th>تاريخ الحركة</th><th>الكمية</th><th>الأتواب</th></tr></thead>
     <tbody>${lines
       .map((line) => {
         const photo = line.items?.image_path && getThumbnailImageUrl(line.items.image_path);
         const color = [line.items?.color_code, line.items?.color_name].filter(Boolean).join(' · ');
-        return `<tr><td>${photo ? `<img src="${esc(photo)}" width="56" height="56" alt="">` : ''}${esc(materialLabel(line.items))}<div class="helper">${esc(color)}</div></td><td>${esc(line.move_date || '—')}</td><td>${esc(formatNumber(line.quantity))} ${esc(unitLabel(line.unit))}</td><td>${esc(formatNumber(line.rolls))}</td><td>${esc(line.note || '—')}</td></tr>`;
+        return `<tr><td>${photo ? `<img src="${esc(photo)}" width="56" height="56" alt="">` : ''}${esc(materialLabel(line.items))}<div class="helper">${esc(color)}</div></td><td>${esc(line.move_date || '—')}</td><td>${esc(formatNumber(line.quantity))} ${esc(unitLabel(line.unit))}</td><td>${esc(formatNumber(line.rolls))}</td></tr>`;
       })
       .join('')}</tbody>`;
   const units = {};
